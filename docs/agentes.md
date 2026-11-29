@@ -109,6 +109,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 18:30 | AF | **integrado** en `main` (`f10c0c4`): tercer clip descendente (90 checks), suite 19. |
 | 2026-11-29 18:45 | J+++++ | **integrado** en `main` (`a5b1256`): KO por sangre; sim 56 % sangre / 40 % órgano / 4 % vida. |
 | 2026-11-29 19:00 | AK | **integrado** en `main` (`fc8ee06`): botín en arena (68 checks), suite 20. |
+| 2026-11-29 19:15 | AJ | **integrado** en `main` (`9708c66`): calidad de armadura (133 checks), suite 21. |
 
 ## Datos de trabajo en `lane-b`
 
