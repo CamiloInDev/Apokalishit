@@ -82,6 +82,11 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 13:20 | H | **integrado** en `main` (`7e72411`): 42 esqueletos de mods, 821 nombres nuevos, top 3 de katana. |
 | 2026-11-29 13:20 | U | **en curso**: spike de retarget de `katana_zangeki1` (MCA) a nuestro rig; sin tocar el juego. |
 | 2026-11-29 13:35 | T | **en curso**: facciones, escuadras y paquetes de IA (M2) + modelo mínimo; sin tocar `game.ps1`. |
+| 2026-11-29 13:50 | N | **integrado** en `main` (`faff517`): tabla clase×material y `reach = 0.05 × length` medidos. |
+| 2026-11-29 14:00 | J+ | **integrado** en `main` (`f8789ef` + `a896c21`): vida por zona, efectos, stun/KO; 112 checks. |
+| 2026-11-29 14:00 | U | **integrado** en `main` (`30c0475`): retarget de MCA (19/20 huesos, 37 checks, solo referencia). |
+| 2026-11-29 14:05 | V | **en curso**: tabla de armadura y `reach` en `damage.gd` v3. |
+| 2026-11-29 14:05 | W | **en curso**: segundo clip propio lateral (`kiriharai`) a partir de las medidas. |
 
 ## Datos de trabajo en `lane-b`
 

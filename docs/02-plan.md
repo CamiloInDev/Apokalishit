@@ -59,6 +59,10 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
       (`ogre_keyframes.py`), 14 clips de katana volcados y comparados
 - [x] **Mods de animación**: 42 esqueletos, 2.579 filas, 821 nombres nuevos; el
       impacto visual real cae al 47–63 %, no al 77 % del FCS (`docs/anim-mods.md`)
+- [x] **Retarget**: clip de MCA a nuestro rig (19/20 huesos, arcos y tiempos
+      exactos); solo referencia, no se hornea (`docs/anim-retarget.md`)
+- [ ] **Segundo clip propio** lateral (`kiriharai`) a partir de las medidas, sin
+      copiar la animación del mod (carril W)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial): falta el voto humano
 - [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)
@@ -79,6 +83,9 @@ Lo que falta extraer, por orden de valor:
    - [x] Estructura confirmada en Ghidra (`docs/m1-formula-ghidra.md`): 0.75 al
          cargar (topes 15/75), corte por skill, contundente por fuerza,
          armadura 0..0.9/0..0.8, perforante multiplica.
+   - [x] Tabla clase × material y `reach = 0.05 × length` medidas
+         (`docs/m1-formula-ghidra-2.md`); la integración en `damage.gd` está en
+         curso (carril V).
    - [x] Gradas de arma: 10 fabricantes y 29 modelos/materiales con mods de
          precio, peso y daño (`game/data/weapon_grades.json`).
    - [x] Instancias tipo × fabricante × modelo, con `strength_required`

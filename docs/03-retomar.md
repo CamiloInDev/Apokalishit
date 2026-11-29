@@ -82,12 +82,13 @@ re game -Test
 ```
 Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==`, `== DANO OK ==`,
-`== LUCHADOR OK ==`, `== AMAGO OK ==` y `== INSTANCIAS OK ==`, y exit 0. Cubre:
-hesitate, impacto, bloqueo, cancelación, combo, eventos, selector por pesos,
-remapeo temporal, recorte a `playback_s`, las 44 técnicas, el `.glb` (huesos,
-skin, katana en `hand.R`), el clip de hueso retimeado, la coreografía de la
-hoja, el esqueleto de daño (fórmula de Ghidra), el luchador (vida, bloqueo, KO),
-el amago y las instancias arma×grada.
+`== LUCHADOR OK ==`, `== AMAGO OK ==`, `== INSTANCIAS OK ==`, `== MODS OK ==` y
+`== ZONAS OK ==`, y exit 0. Cubre: hesitate, impacto, bloqueo, cancelación,
+combo, eventos, selector por pesos, remapeo temporal, recorte a `playback_s`,
+las 44 técnicas, el `.glb` (huesos, skin, katana en `hand.R`), el clip de hueso
+retimeado, la coreografía de la hoja, el esqueleto de daño (fórmula de Ghidra),
+el luchador (vida, bloqueo, KO), el amago, las instancias arma×grada, las 38
+técnicas de mods y la vida por zona con stun.
 
 Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 
