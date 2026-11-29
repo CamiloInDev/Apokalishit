@@ -1,7 +1,9 @@
 class_name Damage
 extends RefCounted
 ## Modelo de dano M1 v2: estructura CONFIRMADA en Ghidra y entradas ASUMIDAS
-## marcadas como tales. Fuente: `docs/m1-formula-ghidra.md` (carril F).
+## marcadas como tales. Fuentes: `docs/m1-formula-ghidra.md` (carril F) y
+## `docs/m1-formula-ghidra-2.md` (segunda pasada: tabla clase x material y
+## escala de reach, carril N).
 ##
 ## QUE ESTA CONFIRMADO (docs/m1-formula-ghidra.md §3–§6)
 ## -----------------------------------------------------
@@ -29,14 +31,27 @@ extends RefCounted
 ##   **sin negativos**; el perforante **multiplica** (`base*pierce_def_mult`),
 ##   no resta. Los +-0.5 de `damage resistance min/max` son dureza/toughness del
 ##   personaje, no armadura (por eso siguen en constants.json, sin usar aqui).
+## - Tabla de armadura (docs/m1-formula-ghidra-2.md §2):
+##       t          = clamp(0.01*level_bonus + calidad, 0, 1)
+##       base(m,k)  = lerp(A, B, t)          # A = grado 0, B = grado 100
+##       cut        = clamp(cut_bonus   + clase_cut   * base_cut,   0, 0.9)
+##       blunt      = clamp(blunt_bonus + clase_blunt * base_blunt, 0, 0.8)
+##       pierce     = clamp(pierce_def_mult * base_pierce, 0, 0.8)
+##   Las 16 entradas (4 clases x 2 mapas + 4 materiales x 2 grados) son
+##   literales del binario, no estimaciones. El perforante se guarda en % y se
+##   normaliza a fraccion antes del tope (ver `material_base`).
+## - Slot 8 ("shirt"): las tres resistencias se multiplican por 0.8 / 0.8 / 0.5
+##   DESPUES del clamp (el loader lo hace al final, §2.7).
+## - `reach`: `reach_m = 0.05 * reach` (= factor 0.5 confirmado x 0.1 m/unidad
+##   probable, §3). `reach_units = 0.5 * reach` es la comparacion del motor.
 ## - Bloqueo: base 70 con +1.2 / -1.5 **por nivel** (el loader ya divide 12/15
 ##   entre 10).
 ##
 ## QUE SIGUE ABIERTO (`PENDING`, se devuelve en cada golpe)
 ## --------------------------------------------------------
-## - Tabla clase x material de resistencia de armadura (mapas en runtime).
 ## - `weapon_base` (+0x18), `mulChar` (+0x34) y `type_mult` (+0x19C): asumidos.
-## - Escala de `reach` y recorte final de bloqueo (+ multiplicador por arma).
+## - Calidad (`Armour+0x220`): el setter no esta localizado; 1.0 por defecto.
+## - Recorte final de bloqueo (+ multiplicador por arma).
 ##
 ## Regla: ningun numero de aqui es de balance. Sale de `type_27` o del binario;
 ## lo que no se midio esta en `MODEL_INPUTS` con estado "asumido".
@@ -45,19 +60,21 @@ const CONSTANTS_PATH := "res://data/constants.json"
 const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
 
-## Estado del modelo: la estructura esta confirmada en Ghidra; la tabla de
-## armadura y las entradas de `MODEL_INPUTS`, no.
+## Estado del modelo: la estructura, la tabla clase x material y la escala de
+## `reach` estan confirmadas en Ghidra; las entradas de `MODEL_INPUTS` y el
+## origen de la calidad (`Armour+0x220`) no.
 const MODEL_STATUS := "confirmado_parcial"
 
 ## Lo que falta por medir. Viaja en cada `hit()` para que no se pierda de vista.
 const PENDING := [
-	"tabla clase x material de resistencia de armadura (mapas 0x142134DA0/0x142134D60/0x142134CE0)",
 	"weapon_base (CharStats +0x18) y mulChar (+0x34): asumidos 0.0 y 1.0",
 	"type_mult (CharStats +0x19C): asumido 1.0",
-	"escala de reach (long.length guardado crudo en +0x200)",
 	"recorte final de bloqueo y multiplicador de bloqueo por arma (+0x70)",
 	"donde aplica el motor `unarmed damage mult` (1.5): la rama desnuda de la formula no lo incluye",
 	"orden de los argumentos del lerp desnudo (§4.5): tal cual, r=0.25 y mix=0.55 constantes",
+	"calidad del item (Armour+0x220): setter no localizado; se usa 1.0 (extremo grado 100)",
+	"el binario NO recorta `t`: aqui se recorta 0..1, asi que level bonus +-10 no extrapola",
+	"tope 0.8 del perforante: lo pide el carril V, el binario no lo recorta",
 ]
 
 ## Entradas de la formula que NO se leyeron del binario (§4 de la ficha).
@@ -111,6 +128,32 @@ const DEFAULT_BLUNT_99 := 75.0
 const DEFAULT_PIERCE_GLOBAL := 0.75
 const DEFAULT_ARMOUR_CAP_CUT := 0.9
 const DEFAULT_ARMOUR_CAP_BLUNT_PIERCE := 0.8
+
+# Tabla clase x material (docs/m1-formula-ghidra-2.md §2.2/§2.3). Los fallbacks
+# son los mismos valores medidos: si constants.json viene viejo, la tabla
+# sigue siendo la del binario y no una invencion.
+const CLASS_ORDER := ["cloth", "light", "medium", "heavy"]
+const MATERIAL_ORDER := ["cloth", "leather", "chain", "plate"]
+const DEFAULT_CLASS_FACTORS := {
+	"cloth": {"cut": 0.4, "blunt": 0.1},
+	"light": {"cut": 0.8, "blunt": 0.7},
+	"medium": {"cut": 0.9, "blunt": 0.9},
+	"heavy": {"cut": 1.0, "blunt": 1.0},
+}
+const DEFAULT_MATERIAL_BASE := {
+	"cloth": {"cut": [0.0, 0.10], "blunt": [0.0, 0.30], "pierce": [0.0, 0.0]},
+	"leather": {"cut": [0.0, 0.55], "blunt": [0.0, 0.40], "pierce": [0.0, 35.0]},
+	"chain": {"cut": [0.05, 0.65], "blunt": [0.0, 0.30], "pierce": [0.0, 60.0]},
+	"plate": {"cut": [0.10, 0.85], "blunt": [0.0, 0.60], "pierce": [0.0, 90.0]},
+}
+const DEFAULT_SLOT8_MULT := {"cut": 0.8, "blunt": 0.8, "pierce": 0.5}
+const DEFAULT_QUALITY_SCALE := 0.01
+const DEFAULT_QUALITY := 1.0
+const SLOT_SHIRT := 8
+const PIERCE_PERCENT := 100.0
+const DEFAULT_REACH_FACTOR := 0.5
+const DEFAULT_REACH_UNIT_M := 0.05
+const DEFAULT_M_PER_UNIT := 0.1
 
 
 static func load_json(path: String) -> Variant:
@@ -298,8 +341,55 @@ static func part_group(part: String) -> String:
 	return String(PART_GROUPS.get(part, part))
 
 
-## Tope de resistencia de la armadura: 0.9 corte, 0.8 contundente/perforante.
+static func armour_group(consts: Dictionary) -> Dictionary:
+	var a = consts.get("armour", {})
+	return a if a is Dictionary else {}
+
+
+static func reach_group(consts: Dictionary) -> Dictionary:
+	var r = consts.get("reach", {})
+	return r if r is Dictionary else {}
+
+
+static func table_of(consts: Dictionary, key: String, fallback: Dictionary) -> Dictionary:
+	var table = armour_group(consts).get(key, fallback)
+	return table if table is Dictionary else fallback
+
+
+## Acepta el nombre ("plate") o el enum numerico (`material_raw` 0..3).
+static func enum_key(value: Variant, order: Array) -> String:
+	var name := str(value).to_lower().strip_edges()
+	if name in order:
+		return name
+	var idx := -1
+	if value is int or value is float:
+		idx = int(value)
+	elif name.is_valid_int():
+		idx = int(name)
+	if idx >= 0 and idx < order.size():
+		return String(order[idx])
+	return ""
+
+
+static func order_of(consts: Dictionary, key: String, fallback: Array) -> Array:
+	var order = armour_group(consts).get(key, fallback)
+	return order if order is Array and not order.is_empty() else fallback
+
+
+static func material_key(material: Variant, consts: Dictionary) -> String:
+	return enum_key(material, order_of(consts, "material_order", MATERIAL_ORDER))
+
+
+static func class_key(armour_class: Variant, consts: Dictionary) -> String:
+	return enum_key(armour_class, order_of(consts, "class_order", CLASS_ORDER))
+
+
+## Tope de resistencia de la armadura: 0.9 corte, 0.8 contundente/perforante
+## (`armour.caps`; las claves viejas `damage.armour_cap_*` siguen valiendo).
 static func armour_cap(kind: String, consts: Dictionary) -> float:
+	var caps = armour_group(consts).get("caps", {})
+	if caps is Dictionary and caps.has(kind):
+		return float(caps[kind])
 	var d := damage_group(consts)
 	if kind == "cut":
 		return float(d.get("armour_cap_cut", DEFAULT_ARMOUR_CAP_CUT))
@@ -313,14 +403,91 @@ static func covered(armor: Dictionary, part: String) -> bool:
 	return float(groups.get(part_group(part), 0.0)) > 0.0
 
 
+# --- Tabla clase x material (§2.2 / §2.3) ---------------------------------
+
+## Extremos [A (grado 0), B (grado 100)] del material para un eje. Vacio si el
+## material no se conoce: no se inventa una fila.
+static func material_endpoints(material: Variant, kind: String,
+		consts: Dictionary) -> Array:
+	var key := material_key(material, consts)
+	if key == "":
+		return []
+	var table := table_of(consts, "material_base", DEFAULT_MATERIAL_BASE)
+	var row = table.get(key, DEFAULT_MATERIAL_BASE.get(key, {}))
+	var ends = (row as Dictionary).get(kind, [])
+	if ends is Array and (ends as Array).size() == 2:
+		return ends
+	return []
+
+
+## base(material, eje) = lerp(A, B, t).
+## El perforante esta medido en **porcentaje** (0..90) y aqui se normaliza a
+## fraccion 0..0.9: el binario lo deja crudo y el dano se aplica como fraccion
+## (docs/m1-formula-ghidra-2.md §2.4 y §5.3, "dividir entre 100").
+static func material_base(material: Variant, kind: String, t: float,
+		consts: Dictionary) -> float:
+	var ends := material_endpoints(material, kind, consts)
+	if ends.is_empty():
+		return 0.0
+	var value := lerpf(float(ends[0]), float(ends[1]), t)
+	if kind == "pierce":
+		value /= PIERCE_PERCENT
+	return value
+
+
+## Factor de clase: solo corte y contundente (§2.2). El perforante NO tiene
+## factor de clase (confirmado: no hay segunda consulta en ese bloque).
+static func class_factor(armour_class: Variant, kind: String,
+		consts: Dictionary) -> float:
+	if kind != "cut" and kind != "blunt":
+		return 0.0
+	var key := class_key(armour_class, consts)
+	if key == "":
+		return 0.0
+	var table := table_of(consts, "class_factors", DEFAULT_CLASS_FACTORS)
+	var row = table.get(key, DEFAULT_CLASS_FACTORS.get(key, {}))
+	return float((row as Dictionary).get(kind, 0.0))
+
+
+static func quality_scale(consts: Dictionary) -> float:
+	return float(armour_group(consts).get("quality_scale", DEFAULT_QUALITY_SCALE))
+
+
+static func default_quality(consts: Dictionary) -> float:
+	return float(armour_group(consts).get("default_quality", DEFAULT_QUALITY))
+
+
+## Calidad/interpolante de grado: `t = clamp(0.01*level_bonus + calidad, 0, 1)`.
+## `quality` = `Armour+0x220` si el objeto lo trae; por defecto 1.0, que es el
+## valor que escribe el loader y el extremo "grado 100" (§2.5). OJO: el binario
+## NO recorta `t` (con level bonus +-10 extrapola); aqui se recorta 0..1.
+static func quality_t(armor: Dictionary, consts: Dictionary) -> float:
+	var scale := quality_scale(consts)
+	var bonus := float(armor.get("level_bonus", 0.0))
+	var quality := float(armor.get("quality", default_quality(consts)))
+	return clampf(scale * bonus + quality, 0.0, 1.0)
+
+
+## Correctivo por slot (§2.7): solo el 8 ("shirt") toca resistencias y lo hace
+## despues del clamp, asi que aqui se aplica sobre la resistencia ya recortada.
+static func slot_factor(kind: String, slot: int, consts: Dictionary) -> float:
+	if slot != SLOT_SHIRT:
+		return 1.0
+	var mult = armour_group(consts).get("slot8_mult", DEFAULT_SLOT8_MULT)
+	if mult is Dictionary and (mult as Dictionary).has(kind):
+		return float(mult[kind])
+	return float(DEFAULT_SLOT8_MULT.get(kind, 1.0))
+
+
 ## Resistencia pura (sin mirar cobertura), con las piezas que usa el loader:
 ##   corte       = clamp(cut_bonus  + class_cut  * base_material, 0, 0.9)
 ##   contundente = clamp(blunt_bonus + class_blunt * base_material, 0, 0.8)
-##   perforante  = clamp(pierce_def_mult * base_material, 0, 0.8)   [MULTIPLICA]
+##   perforante  = clamp(pierce_def_mult * base_material, 0, 0.8)  [MULTIPLICA]
+## `slot` >= 0 aplica el correctivo del slot 8 (0.8 / 0.8 / 0.5).
 static func armour_resistance_parts(kind: String, material_base: float,
 		class_cut: float, class_blunt: float, cut_bonus: float,
 		blunt_bonus: float, pierce_def_mult: float,
-		consts: Dictionary) -> float:
+		consts: Dictionary, slot := -1) -> float:
 	var raw := 0.0
 	match kind:
 		"cut":
@@ -331,38 +498,25 @@ static func armour_resistance_parts(kind: String, material_base: float,
 			raw = pierce_def_mult * material_base
 		_:
 			return 0.0
-	return clampf(raw, 0.0, armour_cap(kind, consts))
+	var resist := clampf(raw, 0.0, armour_cap(kind, consts))
+	if slot >= 0:
+		resist *= slot_factor(kind, slot, consts)
+	return resist
 
 
-## TODO(ghidra): tabla material -> resistencia base (mapas 0x142134DA0 /
-## 0x142134D60, dos tablas interpoladas). Sin extraer: 0.0, no inventar.
-static func material_base_resistance(_material_type: String) -> float:
-	return 0.0
-
-
-## TODO(ghidra): factor de clase para corte (mapa 0x142134CE0, entrada +8).
-## Neutro 1.0 hasta tener la tabla.
-static func class_factor_cut(_armour_class: String) -> float:
-	return 1.0
-
-
-## TODO(ghidra): factor de clase para contundente (misma entrada, +0xC).
-static func class_factor_blunt(_armour_class: String) -> float:
-	return 1.0
-
-
-## Parte de la resistencia que aportan clase x material. Hoy 0.0 (tabla pendiente).
+## Parte de la resistencia que aportan clase x material, sin bonus del FCS.
+## `t` es el interpolante (0 = grado 0, 1 = grado 100); por defecto el extremo
+## alto, que es el que reproduce el juego para armaduras normales.
 static func class_material_resistance(armour_class: String,
-		material_type: String, kind: String) -> float:
-	var base := material_base_resistance(material_type)
-	match kind:
-		"cut":
-			return class_factor_cut(armour_class) * base
-		"blunt":
-			return class_factor_blunt(armour_class) * base
-		"pierce":
-			return base
-	return 0.0
+		material_type: String, kind: String, consts: Dictionary,
+		t := 1.0) -> float:
+	if kind != "cut" and kind != "blunt" and kind != "pierce":
+		return 0.0
+	return armour_resistance_parts(kind,
+			material_base(material_type, kind, t, consts),
+			class_factor(armour_class, "cut", consts),
+			class_factor(armour_class, "blunt", consts),
+			0.0, 0.0, 1.0, consts)
 
 
 ## Resistencia 0..(tope) de una armadura en una parte. Sin cobertura -> 0.
@@ -370,15 +524,20 @@ static func armor_resistance(armor: Dictionary, part: String,
 		kind: String, consts: Dictionary) -> float:
 	if not covered(armor, part):
 		return 0.0
+	var material = armor.get("material_type", "")
+	if String(material) == "":
+		material = armor.get("material_raw", "")
+	var t := quality_t(armor, consts)
 	var cls := String(armor.get("armour_class", ""))
 	return armour_resistance_parts(kind,
-			material_base_resistance(String(armor.get("material_type", ""))),
-			class_factor_cut(cls),
-			class_factor_blunt(cls),
+			material_base(material, kind, t, consts),
+			class_factor(cls, "cut", consts),
+			class_factor(cls, "blunt", consts),
 			float(armor.get("cut_def_bonus", 0.0)),
 			float(armor.get("blunt_def_bonus", 0.0)),
 			float(armor.get("pierce_def_mult", 1.0)),
-			consts)
+			consts,
+			int(armor.get("slot_raw", -1)))
 
 
 ## Fraccion del corte final que pasa a aturdimiento en esa parte (0..1).
@@ -386,6 +545,33 @@ static func cut_into_stun(armor: Dictionary, part: String) -> float:
 	if not covered(armor, part):
 		return 0.0
 	return clampf(float(armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
+
+
+# --- Reach (§3) -----------------------------------------------------------
+
+static func reach_factor(consts: Dictionary) -> float:
+	return float(reach_group(consts).get("factor", DEFAULT_REACH_FACTOR))
+
+
+static func reach_unit_m(consts: Dictionary) -> float:
+	return float(reach_group(consts).get("unit_m", DEFAULT_REACH_UNIT_M))
+
+
+static func m_per_unit(consts: Dictionary) -> float:
+	return float(reach_group(consts).get("m_per_unit", DEFAULT_M_PER_UNIT))
+
+
+## `weaponReach` del motor: `0.5 * long.length` en unidades de mundo (0x140608320,
+## constante 0x14167E8D8 = 0.5, **confirmado**). Es la unidad en la que el motor
+## compara distancias (`0x14060A190`).
+static func reach_units(weapon: Dictionary, consts: Dictionary) -> float:
+	return reach_factor(consts) * float(weapon.get("reach", 0.0))
+
+
+## Metros: `reach_m = 0.05 * reach` (katana 21 -> 1.05 m). El 0.5 esta
+## confirmado; 1 unidad = 0.1 m es **probable** (docs/m1-formula-ghidra-2.md §3.2).
+static func reach_m(weapon: Dictionary, consts: Dictionary) -> float:
+	return reach_unit_m(consts) * float(weapon.get("reach", 0.0))
 
 
 # --- Golpe ----------------------------------------------------------------

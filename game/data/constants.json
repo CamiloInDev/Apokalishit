@@ -1,6 +1,6 @@
 {
  "meta": {
-  "version": 2,
+  "version": 3,
   "generated_by": "scripts/export_constants_json.py",
   "source": "re/kenshi/dumps/type_27.csv (typecode 27 = GLOBAL CONSTANTS, 110-gamedata.quack)",
   "status": "medido",
@@ -10,6 +10,7 @@
    "damage_multiplier (0.75) se aplica al cargar, no al dano final",
    "resistance_min/max (0.5) es dureza/toughness del personaje, NO resistencia de armadura",
    "resistencia de armadura: clamp 0..0.9 corte, 0..0.8 contundente/perforante",
+   "tabla clase x material, slot 8 y reach: docs/m1-formula-ghidra-2.md (confirmado)",
    "ver docs/m1-dano.md y game/scripts/damage.gd"
   ]
  },
@@ -37,7 +38,21 @@
   "armour_cap_cut": "clamp literal de 0x140898E90 (+0x114, docs/m1-formula-ghidra.md §5)",
   "armour_cap_blunt_pierce": "clamp literal de 0x140898E90 (+0x118/+0x22C, docs/m1-formula-ghidra.md §5)",
   "block_per_level_up": "float.block chance increase per 10levels / 10 (el loader 0x14086B2B0 lo guarda ya dividido: docs/m1-formula-ghidra.md §3)",
-  "block_per_level_down": "float.block chance reduction per 10levels / 10 (el loader 0x14086B2B0 lo guarda ya dividido: docs/m1-formula-ghidra.md §3)"
+  "block_per_level_down": "float.block chance reduction per 10levels / 10 (el loader 0x14086B2B0 lo guarda ya dividido: docs/m1-formula-ghidra.md §3)",
+  "armour.class_factors": "literales del inicializador 0x1408A8F90, entradas de clase +0x08/+0x0C (confirmado, docs/m1-formula-ghidra-2.md §2.2)",
+  "armour.material_base": "literales del inicializador 0x1408A8F90, mapas 0x142134D60 (grado 0) y 0x142134DA0 (grado 100); perforante en % (confirmado, docs/m1-formula-ghidra-2.md §2.3/§2.4)",
+  "armour.class_order": "enum ArmourClass 0-3 de armors.json (class_raw); docs/m1-formula-ghidra-2.md §2.2",
+  "armour.material_order": "enum ArmourType 0-3 de armors.json (material_raw); docs/m1-formula-ghidra-2.md §2.3",
+  "armour.caps.cut": "clamp 0..0.9 en 0x1408993BA (const 0x14168A25C); confirmado, docs/m1-formula-ghidra-2.md §2.4",
+  "armour.caps.blunt": "clamp 0..0.8 en 0x140899583 (const 0x14168A178); confirmado, docs/m1-formula-ghidra-2.md §2.4",
+  "armour.caps.pierce": "0.8 por encargo del carril V; el binario NO recorta el perforante (docs/m1-formula-ghidra-2.md §2.4): el tope se aplica aqui a la fraccion normalizada",
+  "armour.slot8_mult": "correctivo del slot 8 (shirt) en 0x14089A09D: corte/contundente x0.8, perforante x0.5 (confirmado, docs/m1-formula-ghidra-2.md §2.7)",
+  "armour.slot8_weight_mult": "slot 8: peso x0.5 (0x14172381C), docs/m1-formula-ghidra-2.md §2.7",
+  "armour.quality_scale": "t = 0.01*level bonus + calidad (const 0x141682AD8); forma confirmada, origen de Armour+0x220 probable (docs/m1-formula-ghidra-2.md §2.5)",
+  "armour.default_quality": "Armour+0x220 = 1.0 cuando no hay part coverage (0x14089924A); es el extremo grado 100 y el unico que da resistencias no nulas (docs/m1-formula-ghidra-2.md §2.5/§4.6)",
+  "reach.factor": "getter de alcance 0x140608320 = long.length * 0.5 (const 0x14167E8D8); confirmado, docs/m1-formula-ghidra-2.md §3.1",
+  "reach.m_per_unit": "1 unidad de mundo = 0.1 m: probable (dos vias: alcances y mapa), docs/m1-formula-ghidra-2.md §3.2",
+  "reach.unit_m": "reach_m = 0.05 * reach = factor 0.5 x 0.1 m/unidad (0.5 confirmado, 0.1 m probable); docs/m1-formula-ghidra-2.md §3.3"
  },
  "damage": {
   "cut_damage_1_fcs": 20,
@@ -68,5 +83,115 @@
   "weight_strength_1x": 20,
   "weight_strength_max": 1,
   "encumbrance_base": 15
+ },
+ "armour": {
+  "status": "confirmado",
+  "class_factors": {
+   "cloth": {
+    "cut": 0.4,
+    "blunt": 0.1
+   },
+   "light": {
+    "cut": 0.8,
+    "blunt": 0.7
+   },
+   "medium": {
+    "cut": 0.9,
+    "blunt": 0.9
+   },
+   "heavy": {
+    "cut": 1.0,
+    "blunt": 1.0
+   }
+  },
+  "material_base": {
+   "cloth": {
+    "cut": [
+     0.0,
+     0.1
+    ],
+    "blunt": [
+     0.0,
+     0.3
+    ],
+    "pierce": [
+     0.0,
+     0.0
+    ]
+   },
+   "leather": {
+    "cut": [
+     0.0,
+     0.55
+    ],
+    "blunt": [
+     0.0,
+     0.4
+    ],
+    "pierce": [
+     0.0,
+     35.0
+    ]
+   },
+   "chain": {
+    "cut": [
+     0.05,
+     0.65
+    ],
+    "blunt": [
+     0.0,
+     0.3
+    ],
+    "pierce": [
+     0.0,
+     60.0
+    ]
+   },
+   "plate": {
+    "cut": [
+     0.1,
+     0.85
+    ],
+    "blunt": [
+     0.0,
+     0.6
+    ],
+    "pierce": [
+     0.0,
+     90.0
+    ]
+   }
+  },
+  "class_order": [
+   "cloth",
+   "light",
+   "medium",
+   "heavy"
+  ],
+  "material_order": [
+   "cloth",
+   "leather",
+   "chain",
+   "plate"
+  ],
+  "caps": {
+   "cut": 0.9,
+   "blunt": 0.8,
+   "pierce": 0.8
+  },
+  "slot8_mult": {
+   "cut": 0.8,
+   "blunt": 0.8,
+   "pierce": 0.5
+  },
+  "slot8_weight_mult": 0.5,
+  "quality_scale": 0.01,
+  "default_quality": 1.0
+ },
+ "reach": {
+  "status": "confirmado_parcial",
+  "factor": 0.5,
+  "m_per_unit": 0.1,
+  "unit_m": 0.05
  }
 }

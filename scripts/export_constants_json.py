@@ -55,6 +55,50 @@ ARMOUR_CAPS = {
     "armour_cap_blunt_pierce": (0.8, "clamp literal de 0x140898E90 (+0x118/+0x22C, docs/m1-formula-ghidra.md §5)"),
 }
 
+# --- Tabla clase x material y escala de reach (segunda pasada de Ghidra) -----
+#
+# Los 16 valores son literales del inicializador estatico de los mapas de
+# armadura (0x1408A8F90), no campos del FCS: ver docs/m1-formula-ghidra-2.md
+# §2.2 (factores de clase) y §2.3 (material A = grado 0, B = grado 100).
+# Estado: confirmado. Aqui solo se transportan a JSON; no hay invencion.
+ARMOUR_CLASS_FACTORS = {
+    "cloth": {"cut": 0.4, "blunt": 0.1},
+    "light": {"cut": 0.8, "blunt": 0.7},
+    "medium": {"cut": 0.9, "blunt": 0.9},
+    "heavy": {"cut": 1.0, "blunt": 1.0},
+}
+
+# material -> {eje: [A (grado 0), B (grado 100)]}. Perforante en % (0..90),
+# tal cual esta en el binario (§2.4: la escala es porcentaje, confirmado por el
+# tooltip "Harpoon resistance", que no multiplica por 100).
+ARMOUR_MATERIAL_BASE = {
+    "cloth": {"cut": [0.0, 0.10], "blunt": [0.0, 0.30], "pierce": [0.0, 0.0]},
+    "leather": {"cut": [0.0, 0.55], "blunt": [0.0, 0.40], "pierce": [0.0, 35.0]},
+    "chain": {"cut": [0.05, 0.65], "blunt": [0.0, 0.30], "pierce": [0.0, 60.0]},
+    "plate": {"cut": [0.10, 0.85], "blunt": [0.0, 0.60], "pierce": [0.0, 90.0]},
+}
+
+# Orden de los enums: coincide con `class_raw` / `material_raw` de armors.json.
+ARMOUR_CLASS_ORDER = ["cloth", "light", "medium", "heavy"]
+ARMOUR_MATERIAL_ORDER = ["cloth", "leather", "chain", "plate"]
+
+# Slot 8 ("shirt"): correctivo posterior del loader (0x14089A09D); multiplica
+# las tres resistencias. El peso tambien cae a la mitad (0x14172381C = 0.5).
+ARMOUR_SLOT8_MULT = {"cut": 0.8, "blunt": 0.8, "pierce": 0.5}
+ARMOUR_SLOT8_WEIGHT_MULT = 0.5
+
+# t = 0.01 * level bonus + calidad del item (0x141682AD8 = 0.01, Armour+0x220).
+ARMOUR_QUALITY_SCALE = 0.01
+# Valor por defecto de Armour+0x220: 1.0 (el loader lo escribe asi cuando la
+# armadura no tiene part coverage, docs/m1-formula-ghidra-2.md §2.5/§4.6).
+ARMOUR_DEFAULT_QUALITY = 1.0
+
+# reach: la conversion `long.length -> unidades de mundo` es x0.5 (constante
+# 0x14167E8D8, confirmado). 1 unidad = 0.1 m es probable (§3.2), asi que
+# reach_m = 0.05 * length. Se exportan las dos piezas por separado.
+REACH_FACTOR = 0.5
+REACH_M_PER_UNIT = 0.1
+
 
 def to_number(raw: str):
     try:
@@ -129,9 +173,76 @@ def main() -> int:
             "docs/m1-formula-ghidra.md §3)"
         )
 
+    # Tabla clase x material, correctivos de slot, calidad y reach. Todos los
+    # numeros salen de docs/m1-formula-ghidra-2.md (medidos en el binario).
+    armour = {
+        "status": "confirmado",
+        "class_factors": ARMOUR_CLASS_FACTORS,
+        "material_base": ARMOUR_MATERIAL_BASE,
+        "class_order": ARMOUR_CLASS_ORDER,
+        "material_order": ARMOUR_MATERIAL_ORDER,
+        "caps": {
+            "cut": ARMOUR_CAPS["armour_cap_cut"][0],
+            "blunt": ARMOUR_CAPS["armour_cap_blunt_pierce"][0],
+            "pierce": ARMOUR_CAPS["armour_cap_blunt_pierce"][0],
+        },
+        "slot8_mult": ARMOUR_SLOT8_MULT,
+        "slot8_weight_mult": ARMOUR_SLOT8_WEIGHT_MULT,
+        "quality_scale": ARMOUR_QUALITY_SCALE,
+        "default_quality": ARMOUR_DEFAULT_QUALITY,
+    }
+    docs2 = "docs/m1-formula-ghidra-2.md"
+    source["armour.class_factors"] = (
+        f"literales del inicializador 0x1408A8F90, entradas de clase +0x08/+0x0C "
+        f"(confirmado, {docs2} §2.2)"
+    )
+    source["armour.material_base"] = (
+        f"literales del inicializador 0x1408A8F90, mapas 0x142134D60 (grado 0) y "
+        f"0x142134DA0 (grado 100); perforante en % (confirmado, {docs2} §2.3/§2.4)"
+    )
+    source["armour.class_order"] = f"enum ArmourClass 0-3 de armors.json (class_raw); {docs2} §2.2"
+    source["armour.material_order"] = f"enum ArmourType 0-3 de armors.json (material_raw); {docs2} §2.3"
+    source["armour.caps.cut"] = f"clamp 0..0.9 en 0x1408993BA (const 0x14168A25C); confirmado, {docs2} §2.4"
+    source["armour.caps.blunt"] = f"clamp 0..0.8 en 0x140899583 (const 0x14168A178); confirmado, {docs2} §2.4"
+    source["armour.caps.pierce"] = (
+        f"0.8 por encargo del carril V; el binario NO recorta el perforante "
+        f"({docs2} §2.4): el tope se aplica aqui a la fraccion normalizada"
+    )
+    source["armour.slot8_mult"] = (
+        f"correctivo del slot 8 (shirt) en 0x14089A09D: corte/contundente x0.8, "
+        f"perforante x0.5 (confirmado, {docs2} §2.7)"
+    )
+    source["armour.slot8_weight_mult"] = f"slot 8: peso x0.5 (0x14172381C), {docs2} §2.7"
+    source["armour.quality_scale"] = (
+        f"t = 0.01*level bonus + calidad (const 0x141682AD8); forma confirmada, "
+        f"origen de Armour+0x220 probable ({docs2} §2.5)"
+    )
+    source["armour.default_quality"] = (
+        f"Armour+0x220 = 1.0 cuando no hay part coverage (0x14089924A); es el "
+        f"extremo grado 100 y el unico que da resistencias no nulas ({docs2} §2.5/§4.6)"
+    )
+
+    reach = {
+        "status": "confirmado_parcial",
+        "factor": REACH_FACTOR,
+        "m_per_unit": REACH_M_PER_UNIT,
+        "unit_m": round(REACH_FACTOR * REACH_M_PER_UNIT, 6),
+    }
+    source["reach.factor"] = (
+        f"getter de alcance 0x140608320 = long.length * 0.5 (const 0x14167E8D8); "
+        f"confirmado, {docs2} §3.1"
+    )
+    source["reach.m_per_unit"] = (
+        f"1 unidad de mundo = 0.1 m: probable (dos vias: alcances y mapa), {docs2} §3.2"
+    )
+    source["reach.unit_m"] = (
+        f"reach_m = 0.05 * reach = factor 0.5 x 0.1 m/unidad (0.5 confirmado, "
+        f"0.1 m probable); {docs2} §3.3"
+    )
+
     out = {
         "meta": {
-            "version": 2,
+            "version": 3,
             "generated_by": "scripts/export_constants_json.py",
             "source": "re/kenshi/dumps/type_27.csv (typecode 27 = GLOBAL CONSTANTS, 110-gamedata.quack)",
             "status": "medido",
@@ -141,11 +252,14 @@ def main() -> int:
                 "damage_multiplier (0.75) se aplica al cargar, no al dano final",
                 "resistance_min/max (0.5) es dureza/toughness del personaje, NO resistencia de armadura",
                 "resistencia de armadura: clamp 0..0.9 corte, 0..0.8 contundente/perforante",
+                "tabla clase x material, slot 8 y reach: docs/m1-formula-ghidra-2.md (confirmado)",
                 "ver docs/m1-dano.md y game/scripts/damage.gd",
             ],
         },
         "source_fields": source,
         **groups,
+        "armour": armour,
+        "reach": reach,
     }
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
