@@ -132,6 +132,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Saludo NPC**: elige línea del grafo por facción/relación y muestra opciones
   con `T`, sin texto de Kenshi (`game/scripts/npc_talk.gd`,
   `docs/m3-dialogo.md`, 130 checks).
+- **Enums de diálogo**: 81 condiciones, 60 acciones, 8 hablantes y comparadores;
+  151/151 valores con nombre (`game/data/dialogue_enums.json`,
+  `docs/m3-dialogo-ghidra.md`). falta cablearlos en la evaluación.
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

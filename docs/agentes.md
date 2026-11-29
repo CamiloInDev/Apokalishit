@@ -123,6 +123,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 22:00 | AU | **integrado** en `main` (`1780429`): clip sagital calibrado (1.39/4.53). |
 | 2026-11-29 22:15 | AV | **integrado** en `main` (`2b2d14f`): IA de enemigo (94 checks), suite 27. |
 | 2026-11-29 22:30 | AW | **integrado** en `main` (`75dcd6e`): saludo NPC (130 checks), suite 28. |
+| 2026-11-29 22:45 | AX | **integrado** en `main` (`3e96435`): enums de diálogo (151/151 valores). |
 
 ## Datos de trabajo en `lane-b`
 
