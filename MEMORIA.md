@@ -44,6 +44,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
 | Clip de hueso real | ✅ 12 tracks (5 poses, pico al 55 % del hesitate, yaw y cadera), 78 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
 | Coreografía de la hoja | ✅ amago con la punta a y=1.55 y golpe a y=1.19, z=-1.47; barrido lateral 0.75 m | `bone_clip.gd` (`WRIST`, yaw) |
+| Clip lateral propio | ✅ `kiriharai` medido: 75 checks, arco lateral 0.75 m, 13 tracks | `game/scripts/clip_lateral.gd`, `docs/m0-clip-lateral.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -371,6 +372,7 @@ el juego.
 | 2026-11-29 | **Retarget** (carril U): clip de MCA a los 20 huesos, 19 mapeados; arcos y tiempos exactos (37 checks); sirve de referencia, no se hornea |
 | 2026-11-29 | **Facciones/IA** (carril T): 103 facciones, 967 escuadras, 220 paquetes de IA y 202 relaciones; 87 checks. `type_63` no son escuadras únicas; 3 parejas de relación se contradicen |
 | 2026-11-29 | **Armadura y reach** (carril V): tabla clase×material en `damage.gd` (katana 15 → 14.4 cloth / 3.5 plate), slot 8, calidad y `reach` en metros; 255 checks |
+| 2026-11-29 | **Clip lateral** (carril W): `katana_kiriharai` medido (1.667 s, pico 59.4 %, arco 0.89 m); clip propio de 13 tracks, arco 0.75 m, 75 checks. Se elige por técnica en AA |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

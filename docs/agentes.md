@@ -88,6 +88,9 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 14:05 | V | **integrado** en `main` (`975e426`): tabla clase×material, calidad, slot 8 y `reach` en `damage.gd`; 255 checks, 12 suites. |
 | 2026-11-29 14:05 | W | **en curso**: segundo clip propio lateral (`kiriharai`) a partir de las medidas. |
 | 2026-11-29 14:20 | T | **integrado** en `main` (`cbf9d91`): 103 facciones, 967 escuadras, 220 paquetes de IA; 87 checks, suite 12. |
+| 2026-11-29 14:40 | W | **integrado** en `main` (`11fc48e`): clip lateral `kiriharai` (13 tracks, arco 0.75 m, 75 checks). |
+| 2026-11-29 14:45 | AA | **en curso**: selector sagital/lateral en arena y A/B (suite 13). |
+| 2026-11-29 14:45 | AB | **en curso**: economía/loot (`economy.json`, `economy.gd`). |
 
 ## Datos de trabajo en `lane-b`
 

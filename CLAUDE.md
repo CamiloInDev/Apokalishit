@@ -30,6 +30,9 @@ tiempos y fórmulas, y se reimplementa.
   de pecho y cadera), retimeados por técnica; la hoja sube en el amago y el
   cuerpo acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`,
   78 checks).
+- **Clip lateral propio**: `kiriharai` medido y recreado (13 tracks, arco
+  lateral 0.75 m, 75 checks; `game/scripts/clip_lateral.gd`,
+  `docs/m0-clip-lateral.md`). El selector por técnica está en AA.
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
