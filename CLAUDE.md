@@ -43,6 +43,9 @@ tiempos y fórmulas, y se reimplementa.
   564 animaciones, 997k keyframes, 14 clips de katana volcados y medidos. Nuestro
   clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla
   (`docs/referencia-kenshi.md`).
+- **Skills/atributos M1**: 33 skills (13 familias), 51 plantillas `STATS`, 54 razas
+  y 647 personajes en JSON (`game/data/skills.json`, `stat_presets.json`,
+  `race_stats.json`, `docs/m1-skills.md`). El juego aún no los consume.
 
 ## Reglas duras
 

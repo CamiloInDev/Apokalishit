@@ -138,6 +138,7 @@ proyecto y reiniciar). Verificar con `re ghidra-status`.
 - [x] M0: clip de hueso propio (9 tracks) y test A/B ciego
 - [x] M1: equipo (19 armas, 94 armaduras) con exportador y validador
 - [x] M1: esqueleto de daño con constantes medidas (fórmula por confirmar)
+- [x] M1: skills, plantillas de stats y razas extraídas (sin conectar aún)
 - [ ] M1: tabla clase×material, escala de reach y fórmula confirmada en Ghidra
 - [ ] M0: pasar el test A/B ciego (necesita ojos humanos)
 
