@@ -18,9 +18,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Equipo M1**: 48 armas (36 jugables) + 144 armaduras con mods, con exportador
   reproducible y validador (`game/data/weapons.json`, `armors.json`,
   `docs/m1-equipo.md`).
-- **Daño M1**: fórmula de Ghidra implementada (topes 15/75, corte por skill,
-  contundente por fuerza, armadura 0..0.9/0..0.8, perforante multiplica, stun);
-  107 checks (`game/scripts/damage.gd`, `docs/m1-dano.md`).
+- **Daño M1**: fórmula de Ghidra + tabla clase×material y `reach` implementados
+  (katana 15 → 14.4 cloth / 3.5 plate; `reach = 0.05 × length`), con capacidad
+  por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
+  `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
   con rig articulado. 12 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
@@ -58,7 +59,7 @@ tiempos y fórmulas, y se reimplementa.
 - **Vida por zona**: 7 partes con fracciones, `affects skills/move`, `death` y
   `severance`, stun/KO (`game/scripts/fighter.gd`, `docs/m2-combate.md`).
 - **Armadura y reach medidos**: tabla clase×material y `reach = 0.05 × length`
-  (`docs/m1-formula-ghidra-2.md`); la integración en `damage.gd` está en curso.
+  integrados en `damage.gd` (`docs/m1-formula-ghidra-2.md`).
 - **Retarget de referencia**: clip de MCA a nuestro rig (19/20 huesos, arcos y
   tiempos exactos; 37 checks). Solo referencia: no se hornea en el juego
   (`scripts/retarget_mca.py`, `docs/anim-retarget.md`).

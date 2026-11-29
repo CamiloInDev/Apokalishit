@@ -23,12 +23,12 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Equipo M1 | ✅ 48 armas (36 jugables) + 144 armaduras con mods, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
-| Daño M1 | ✅ modelo v2 con la fórmula de Ghidra (katana 15/30/45, mazo 18.6/33/75), 107 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
+| Daño M1 | ✅ modelo v3 con la tabla de armadura y `reach`, 255 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Fórmula de daño (Ghidra) | ✅ estructura confirmada: 0.75 al cargar (topes 15/75), corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8; tabla clase×material pendiente | `docs/m1-formula-ghidra.md`, `scripts/ghidra/` |
 | Skills/atributos M1 | ✅ 33 skills, 51 plantillas, 54 razas y 647 personajes (con mods) | `game/data/skills.json`, `stat_presets.json`, `race_stats.json`, `docs/m1-skills.md` |
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
 | Combate jugable M2 | ✅ HP, bloqueo, daño, KO, amago y vida por zona con stun/KO (112 checks) | `game/scripts/fighter.gd`, `arena_model.gd`, `attack_timeline.gd`, `docs/m2-combate.md` |
-| Armadura y reach (Ghidra) | ✅ tabla clase×material y `reach = 0.05 × length` medidos; integración en `damage.gd` en curso (V) | `docs/m1-formula-ghidra-2.md` |
+| Armadura y reach (Ghidra) | ✅ integrados: katana 15 → 14.4 (cloth) / 3.5 (plate medium); `reach = 0.05 × length` (katana 1.05 m) | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Retarget de referencia | ✅ clip de MCA a nuestro rig: 19/20 huesos, arcos y tiempos exactos (37 checks) | `scripts/retarget_mca.py`, `docs/anim-retarget.md` |
 | Facciones/IA M2 | ✅ 103 facciones, 967 escuadras y 220 paquetes de IA; 87 checks | `game/data/factions.json`, `squads.json`, `ai_packages.json`, `docs/m2-facciones.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
@@ -370,6 +370,7 @@ el juego.
 | 2026-11-29 | **Vida por zona** (carril J+): 7 partes con fracciones, `affects skills/move`, `death`/`severance`, stun/KO; 112 checks |
 | 2026-11-29 | **Retarget** (carril U): clip de MCA a los 20 huesos, 19 mapeados; arcos y tiempos exactos (37 checks); sirve de referencia, no se hornea |
 | 2026-11-29 | **Facciones/IA** (carril T): 103 facciones, 967 escuadras, 220 paquetes de IA y 202 relaciones; 87 checks. `type_63` no son escuadras únicas; 3 parejas de relación se contradicen |
+| 2026-11-29 | **Armadura y reach** (carril V): tabla clase×material en `damage.gd` (katana 15 → 14.4 cloth / 3.5 plate), slot 8, calidad y `reach` en metros; 255 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -235,9 +235,14 @@ func _test_effects() -> void:
 	_check(absf(i.move_speed_factor() - 0.25) <= TOL,
 			"las dos piernas se multiplican (0.5 x 0.5)")
 
-	# KO mult: la cabeza acumula el doble de aturdimiento que el pecho
+	# KO mult: la cabeza acumula el doble de aturdimiento que el pecho.
+	# Sin armadura: el corte que llega es el mismo y solo cambia el KO mult
+	# (con `armoured_rags` el pecho resiste .765 y la cabeza no, y el ratio
+	# compararia cosas distintas).
 	var a = _fighter()
 	var b = _fighter()
+	a.armor = {}
+	b.armor = {}
 	var da := _hit(a, "head")
 	var db := _hit(b, "chest")
 	_check(absf(a.stun_for(da, "head") - 2.0 * b.stun_for(db, "chest")) <= TOL,

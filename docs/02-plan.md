@@ -83,9 +83,8 @@ Lo que falta extraer, por orden de valor:
    - [x] Estructura confirmada en Ghidra (`docs/m1-formula-ghidra.md`): 0.75 al
          cargar (topes 15/75), corte por skill, contundente por fuerza,
          armadura 0..0.9/0..0.8, perforante multiplica.
-   - [x] Tabla clase × material y `reach = 0.05 × length` medidas
-         (`docs/m1-formula-ghidra-2.md`); la integración en `damage.gd` está en
-         curso (carril V).
+   - [x] Tabla clase × material y `reach = 0.05 × length` integradas
+         (`docs/m1-formula-ghidra-2.md`); katana 15 → 3.5 contra plate.
    - [x] Gradas de arma: 10 fabricantes y 29 modelos/materiales con mods de
          precio, peso y daño (`game/data/weapon_grades.json`).
    - [x] Instancias tipo × fabricante × modelo, con `strength_required`
