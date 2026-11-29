@@ -128,6 +128,9 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 23:20 | AS2 | **integrado** en `main` (`fe5ca7e`): posiciones en `world_map` (177 checks). |
 | 2026-11-29 23:20 | AY | **integrado** en `main` (`969a600`): efectos de diálogo (131 checks), suite 29. |
 | 2026-11-29 23:20 | AZ | **integrado** en `main` (`b2399a8`): mundo colombiano y 12 facciones; renombradas las 3 pedidas. |
+| 2026-11-29 23:35 | BA | **en curso**: `FactionProfile` y facciones > razas en `fighter`/`enemy_ai` (doctrina + ±10 %). |
+| 2026-11-29 23:35 | BB | **en curso**: topónimos colombianos para los 348 pueblos. |
+| 2026-11-29 23:35 | BC | **en curso**: 6 regiones sobre las coordenadas y `town_regions.json`. |
 
 ## Datos de trabajo en `lane-b`
 
