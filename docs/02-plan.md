@@ -127,6 +127,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Volcado: 541 items, 159 listas, 327 tiendas y 21 grupos de loot; precio
         con margen medido y supuestos marcados (`docs/m2-economia.md`).
   - [x] Botín al caer en la arena: tier por rol, una tirada, HUD y reset (68 checks).
+  - [x] Inventario y recogida: botín a inventario, equipar y serializar (155 checks).
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)
   - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
   - [x] Armadura por piezas: 5 slots, una pieza por parte por cobertura (94 checks).
