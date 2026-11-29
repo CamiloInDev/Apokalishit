@@ -3,18 +3,20 @@ extends SceneTree
 ##
 ##   godot --headless --path game -s scripts/test_clip_selector.gd
 ##
-## Comprueba (suite 13):
-##   1. REGLA: las tecnicas laterales/cruzadas caen en el clip lateral y el resto
-##      en el sagital. La lista exacta se contrasta contra los dos JSON
-##      (`combat.json` y `combat_mods.json`), no contra una copia a mano.
+## Comprueba (suite 15):
+##   1. REGLA: las tecnicas laterales/cruzadas caen en el clip lateral, las
+##      descendentes en el descendente y el resto en el sagital, con la prioridad
+##      lateral -> descendente -> sagital. La lista exacta se contrasta contra los
+##      dos JSON (`combat.json` y `combat_mods.json`), no contra una copia a mano.
 ##   2. BUILD: el diccionario es compatible con `BoneClip.build` (mismas claves)
-##      mas `clip`, el clip lateral trae 13 tracks y el sagital 12, y la
-##      duracion es el `playback_s` medido.
+##      mas `clip`, el clip lateral trae 13 tracks y el descendente/sagital 12, y
+##      la duracion es el `playback_s` medido.
 ##   3. UNIFORME: `uniform_variant()` despacha al modulo correcto (13 vs 12
 ##      tracks), conserva las MISMAS poses y reparte las claves por igual.
 ##      Un diccionario de `BoneClip.build` a secas sigue funcionando (sagital).
 ##   4. REPOSO: el idle de la arena/A-B es el superconjunto (13 tracks, resetea
-##      la clavicula) y `rest_animation(kind)` elige el juego de tracks.
+##      la clavicula) y `rest_animation(kind)` elige el juego de tracks; el
+##      descendente usa el mismo juego de 12 que el sagital.
 ##   5. ESCENA: `arena_model.tscn` carga, ataca con el clip que dice el selector
 ##      y anota `clip_kind`; `ab_test.tscn` carga, construye medido y uniforme
 ##      del mismo clip y escribe la columna `clip` del CSV.
@@ -25,13 +27,15 @@ const MODEL := "res://assets/models/m0_mannequin.glb"
 const CS := preload("res://scripts/clip_selector.gd")
 const BC := preload("res://scripts/bone_clip.gd")
 const CL := preload("res://scripts/clip_lateral.gd")
+const CD := preload("res://scripts/clip_downward.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
 const TOL := 0.002
 const CSV_PATH := "res://data/ab_results.csv"
 
-## Lista exacta que sale de `LATERAL_KEYS` sobre los JSON versionados. Si se
-## cambia una palabra clave hay que actualizar esto y `docs/m0-clips.md`.
+## Lista exacta que sale de `LATERAL_KEYS` y `DOWNWARD_KEYS` sobre los JSON
+## versionados. Si se cambia una palabra clave hay que actualizar esto y
+## `docs/m0-clips.md`.
 const BASE_LATERAL := ["Cut left", "Cut left static"]
 const MODS_LATERAL := [
 	"nitoryu_cross_slash",
@@ -46,6 +50,36 @@ const MODS_LATERAL := [
 	"nitoryu_twin_body_cut",
 	"nitoryu_twin_sweep",
 	"nitoryu_x_cut",
+]
+const BASE_DESCENDENTE := [
+	"Downward combo",
+	"Downward cut",
+	"Downward cut static",
+	"heavy downcut",
+	"heavy downcut v2",
+	"heavy swing",
+]
+const MODS_DESCENDENTE := [
+	"nitoryu_big_chop",
+	"nitoryu_big_chop_2",
+	"nitoryu_double_chop",
+	"nitoryu_leg_cut",
+	"nitoryu_main_hand_backhand",
+	"nitoryu_main_hand_chop",
+	"nitoryu_main_hand_level_cut",
+	"nitoryu_off_hand_backhand",
+	"nitoryu_off_hand_belly_cut",
+	"nitoryu_off_hand_combo",
+	"nitoryu_off_hand_downward_cut",
+	"nitoryu_off_hand_downward_cut_static",
+	"nitoryu_off_hand_high_cut",
+	"nitoryu_off_hand_shoulder_cut",
+	"nitoryu_one_two",
+	"nitoryu_our_rengeki",
+	"nitoryu_three_cuts",
+	"nitoryu_twin_overhead",
+	"nitoryu_twin_shear",
+	"nitoryu_two_step",
 ]
 
 var failures := 0
@@ -100,8 +134,8 @@ func _test_classification() -> void:
 	_check(base.size() == 44, "combat.json trae las 44 tecnicas (%d)" % base.size())
 	_check(mods.size() == 38, "combat_mods.json trae las 38 de Nitoryu (%d)" % mods.size())
 
-	var base_lat := _lateral_ids(base)
-	var mods_lat := _lateral_ids(mods)
+	var base_lat := _ids_with(base, CS.CLIP_LATERAL)
+	var mods_lat := _ids_with(mods, CS.CLIP_LATERAL)
 	_check(base_lat == BASE_LATERAL,
 			"base: laterales exactas %s" % str(BASE_LATERAL))
 	_check(mods_lat == MODS_LATERAL,
@@ -109,51 +143,87 @@ func _test_classification() -> void:
 	_check(base_lat.size() == 2, "base: 2 de 44 son laterales")
 	_check(mods_lat.size() == 12, "mods: 12 de 38 son laterales")
 
+	var base_down := _ids_with(base, CS.CLIP_DESCENDENTE)
+	var mods_down := _ids_with(mods, CS.CLIP_DESCENDENTE)
+	_check(base_down == BASE_DESCENDENTE,
+			"base: descendentes exactas (%d)" % BASE_DESCENDENTE.size())
+	_check(mods_down == MODS_DESCENDENTE,
+			"mods: descendentes exactas (%d)" % MODS_DESCENDENTE.size())
+	_check(base_down.size() == 6, "base: 6 de 44 son descendentes")
+	_check(mods_down.size() == 20, "mods: 20 de 38 son descendentes")
+	_check(base_lat.size() + base_down.size() == 8,
+			"base: 8 de 44 no son sagitales (%d)" % (base_lat.size() + base_down.size()))
+
 	# las laterales de la base: la animacion medida es `chop left` y el id no
 	# lleva la palabra, asi que la regla mira LAS DOS cosas
 	var cut := DATA.by_id(base, "Cut left")
 	_check(String(cut.animation) == "chop left", "Cut left anima `chop left`")
 	_check(CS.is_lateral(cut), "Cut left -> lateral por la animacion")
 	_check(CS.kind_of(cut) == CS.CLIP_LATERAL, "kind_of devuelve el literal lateral")
+	# `chop left` tambien lleva "chop": la prioridad lateral manda
+	_check(CS.is_downward(cut), "Cut left tambien casaria la clave `chop`")
+	_check(CS.kind_of(cut) == CS.CLIP_LATERAL,
+			"pero la prioridad lateral -> descendente -> sagital lo deja lateral")
+
 	var down := DATA.by_id(base, "Downward cut")
-	_check(not CS.is_lateral(down), "Downward cut -> sagital")
-	_check(CS.kind_of(down) == CS.CLIP_SAGITAL, "kind_of devuelve el literal sagital")
+	_check(String(down.animation) == "chop down", "Downward cut anima `chop down`")
+	_check(not CS.is_lateral(down), "Downward cut no es lateral")
+	_check(CS.is_downward(down), "Downward cut -> descendente por `chop`/`down`")
+	_check(CS.kind_of(down) == CS.CLIP_DESCENDENTE,
+			"kind_of devuelve el literal descendente")
+
+	var sag := DATA.by_id(base, "ma Double strike")
+	_check(not CS.is_lateral(sag) and not CS.is_downward(sag),
+			"ma Double strike no es ni lateral ni descendente")
+	_check(CS.kind_of(sag) == CS.CLIP_SAGITAL, "-> sagital")
 
 	# casos sinteticos: una palabra clave basta, en id o en animation, y no
 	# distingue mayusculas (los JSON de mods mezclan estilos)
 	var cases := [
-		[{"id": "x", "animation": "chop left"}, true, "chop left en animation"],
-		[{"id": "foo cross bar"}, true, "cross en id"],
-		[{"id": "X cut"}, true, "X cut en mayusculas"],
-		[{"id": "kiriharai"}, true, "kiriharai"],
-		[{"id": "spin attack"}, true, "spin"],
-		[{"id": "nitoryu_twin_sweep"}, true, "sweep"],
-		[{"id": "nitoryu_fan_sweep"}, true, "fan"],
-		[{"id": "nitoryu_figure_eight"}, true, "figure_eight"],
-		[{"id": "Nitoryu_CROSS_Slash"}, true, "mayusculas"],
+		[{"id": "x", "animation": "chop left"}, "lateral", "chop left en animation"],
+		[{"id": "foo cross bar"}, "lateral", "cross en id"],
+		[{"id": "X cut"}, "lateral", "X cut en mayusculas"],
+		[{"id": "kiriharai"}, "lateral", "kiriharai"],
+		[{"id": "spin attack"}, "lateral", "spin"],
+		[{"id": "nitoryu_twin_sweep"}, "lateral", "sweep"],
+		[{"id": "nitoryu_fan_sweep"}, "lateral", "fan"],
+		[{"id": "nitoryu_figure_eight"}, "lateral", "figure_eight"],
+		[{"id": "Nitoryu_CROSS_Slash"}, "lateral", "mayusculas"],
 		[{"id": "nitoryu_off_hand_downward_cut", "animation": "chop down"},
-				false, "nitoryu_ descendente sigue sagital"],
-		[{"id": "heavy swing"}, false, "heavy swing"],
-		[{"id": "ma chudan"}, false, "ma chudan"],
-		[{}, false, "tecnica vacia"],
+				"descendente", "nitoryu_ descendente"],
+		[{"id": "heavy swing"}, "descendente", "heavy swing"],
+		[{"id": "heavy downcut v2", "animation": "bigchopv2"},
+				"descendente", "heavy downcut v2"],
+		[{"id": "overhead smash"}, "descendente", "overhead"],
+		[{"id": "zangeki1"}, "descendente", "zangeki"],
+		[{"id": "chop down static"}, "descendente", "chop down"],
+		[{"id": "ma chudan"}, "sagital", "ma chudan"],
+		[{"id": "Block up", "animation": "blk front hi"}, "sagital", "bloqueo"],
+		[{}, "sagital", "tecnica vacia"],
 	]
 	for c in cases:
-		_check(CS.is_lateral(c[0]) == bool(c[1]), "regla: %s" % String(c[2]))
+		_check(CS.kind_of(c[0]) == String(c[1]), "regla: %s" % String(c[2]))
 
-	# ninguna otra tecnica de los dos JSON se cuela como lateral
+	# ninguna tecnica de los dos JSON se cuela en el clip equivocado
 	var wrong := 0
 	for t in base + mods:
-		var expected := String(t.get("id", "")) in (BASE_LATERAL + MODS_LATERAL)
-		if CS.is_lateral(t) != expected:
+		var id := String(t.get("id", ""))
+		var expected := CS.CLIP_SAGITAL
+		if id in BASE_LATERAL or id in MODS_LATERAL:
+			expected = CS.CLIP_LATERAL
+		elif id in BASE_DESCENDENTE or id in MODS_DESCENDENTE:
+			expected = CS.CLIP_DESCENDENTE
+		if CS.kind_of(t) != expected:
 			wrong += 1
 	_check(wrong == 0, "ninguna tecnica mal clasificada (%d)" % wrong)
-	_check(CS.CLIP_KINDS == ["sagital", "lateral"], "los dos valores de `clip`")
+	_check(CS.CLIP_KINDS == ["sagital", "descendente", "lateral"],
+			"los tres valores de `clip`")
 
 
-func _lateral_ids(list: Array) -> Array:
+func _ids_with(list: Array, kind: String) -> Array:
 	var out := []
 	for t in list:
-		if CS.is_lateral(t):
+		if CS.kind_of(t) == kind:
 			out.append(String(t.get("id", "")))
 	out.sort()
 	return out
@@ -185,12 +255,31 @@ func _test_build() -> void:
 	_check(lat.retimer.src_marks.size() == 4,
 			"Cut left termina en el impacto: 4 marcas (%d)" % lat.retimer.src_marks.size())
 
-	var sag_tech := DATA.by_id(base, "Downward cut")
+	var down_tech := DATA.by_id(base, "Downward cut")
+	var down := CS.build(sk, skel_path, down_tech)
+	_check(String(down.clip) == "descendente",
+			"Downward cut construye el clip descendente")
+	_check(bool(down.valid), "el retimer descendente es valido")
+	_check((down.anim as Animation).get_track_count() == 12,
+			"descendente: 12 tracks (%d)" % (down.anim as Animation).get_track_count())
+	_check((down.source as Animation).get_track_count() == 12,
+			"descendente: el clip de origen tambien tiene 12")
+	_check(down.retimer.src_marks.size() == 5,
+			"Downward cut trae 5 marcas (pico incluido): %d"
+			% down.retimer.src_marks.size())
+	_check(absf(float(down.duration) - float(down_tech.playback_s)) < TOL,
+			"descendente: duracion == playback_s medido (%.3f)" % float(down.duration))
+
+	var sag_tech := DATA.by_id(base, "ma Double strike")
 	var sag := CS.build(sk, skel_path, sag_tech)
-	_check(String(sag.clip) == "sagital", "Downward cut construye el clip sagital")
+	_check(String(sag.clip) == "sagital",
+			"ma Double strike construye el clip sagital")
 	_check(bool(sag.valid), "el retimer sagital es valido")
 	_check((sag.anim as Animation).get_track_count() == 12,
 			"sagital: 12 tracks (%d)" % (sag.anim as Animation).get_track_count())
+	# el descendente usa EL MISMO juego de tracks que el sagital
+	_check(_paths(down.source) == _paths(sag.source),
+			"descendente y sagital animan los mismos 12 huesos")
 
 	# compatibilidad: las claves de BoneClip.build estan todas, mas `clip`
 	var raw := BC.build(sk, skel_path, sag_tech)
@@ -208,19 +297,39 @@ func _test_build() -> void:
 	var bad := 0
 	var bad_kind := 0
 	var bad_len := 0
+	var counts := {}
 	for t in DATA.load_all() + DATA.load_all("res://data/combat_mods.json"):
 		var c := CS.build(sk, skel_path, t)
 		if not bool(c.valid) or c.anim == null:
 			bad += 1
 			continue
-		if String(c.clip) != CS.kind_of(t):
+		var kind := String(c.clip)
+		counts[kind] = int(counts.get(kind, 0)) + 1
+		if kind != CS.kind_of(t):
 			bad_kind += 1
 		if absf(float(c.anim.length) - float(t.playback_s)) > TOL:
 			bad_len += 1
-	print("  tecnicas=%d invalidas=%d tipo_mal=%d longitud_mal=%d"
-			% [82, bad, bad_kind, bad_len])
+	print("  tecnicas=%d invalidas=%d tipo_mal=%d longitud_mal=%d  %s"
+			% [82, bad, bad_kind, bad_len, str(counts)])
 	_check(bad == 0 and bad_kind == 0 and bad_len == 0,
 			"las 82 tecnicas construyen con el clip y la duracion correctos")
+	_check(int(counts.get(CS.CLIP_DESCENDENTE, 0)) == 26,
+			"26 de 82 tecnicas usan el clip descendente (%d)"
+			% int(counts.get(CS.CLIP_DESCENDENTE, 0)))
+	_check(int(counts.get(CS.CLIP_LATERAL, 0)) == 14,
+			"14 de 82 tecnicas usan el clip lateral (%d)"
+			% int(counts.get(CS.CLIP_LATERAL, 0)))
+	_check(int(counts.get(CS.CLIP_SAGITAL, 0)) == 42,
+			"42 de 82 tecnicas siguen en el sagital (%d)"
+			% int(counts.get(CS.CLIP_SAGITAL, 0)))
+
+
+func _paths(a: Animation) -> Array:
+	var out := []
+	for ti in a.get_track_count():
+		out.append(String(a.track_get_path(ti)))
+	out.sort()
+	return out
 
 
 # -------------------------------------------------------------- 3. uniforme ----
@@ -248,7 +357,7 @@ func _test_uniform() -> void:
 	_check(_same_poses(lat.source, lat_uni),
 			"uniforme lateral usa las MISMAS poses (solo cambia el tiempo)")
 
-	var sag := CS.build(sk, skel_path, DATA.by_id(base, "Downward cut"))
+	var sag := CS.build(sk, skel_path, DATA.by_id(base, "ma Double strike"))
 	var sag_uni := CS.uniform_variant(sag)
 	_check(sag_uni.get_track_count() == 12,
 			"uniforme sagital conserva los 12 tracks (%d)" % sag_uni.get_track_count())
@@ -256,6 +365,21 @@ func _test_uniform() -> void:
 			"uniforme sagital dura lo mismo (%.3f)" % sag_uni.length)
 	_check(_same_poses(sag.source, sag_uni),
 			"uniforme sagital usa las MISMAS poses")
+
+	var down := CS.build(sk, skel_path, DATA.by_id(base, "Downward cut"))
+	var down_uni := CS.uniform_variant(down)
+	_check(down_uni is Animation, "uniform_variant descendente devuelve una Animation")
+	_check(down_uni.get_track_count() == 12,
+			"uniforme descendente conserva los 12 tracks (%d)"
+			% down_uni.get_track_count())
+	_check(absf(down_uni.length - float(down.duration)) < TOL,
+			"uniforme descendente dura lo mismo (%.3f)" % down_uni.length)
+	_check(_same_poses(down.source, down_uni),
+			"uniforme descendente usa las MISMAS poses")
+	var dn: int = down.retimer.src_marks.size()
+	var dtimes := _key_times(down_uni, 0)
+	_check(dtimes.size() == dn, "uniforme descendente: %d claves (%d)"
+			% [dn, dtimes.size()])
 
 	# compatibilidad: un diccionario de BoneClip.build a secas (sin `clip`) se
 	# trata como sagital y no rompe
@@ -299,6 +423,13 @@ func _test_rest() -> void:
 	var lat_rest := CS.rest_animation(sk, skel_path, CS.CLIP_LATERAL)
 	_check(lat_rest.get_track_count() == 13,
 			"rest lateral = 13 tracks (%d)" % lat_rest.get_track_count())
+	var down_rest := CS.rest_animation(sk, skel_path, CS.CLIP_DESCENDENTE)
+	_check(down_rest.get_track_count() == 12,
+			"rest descendente = 12 tracks (%d)" % down_rest.get_track_count())
+	_check(_paths(down_rest) == _paths(sag_rest),
+			"rest descendente y sagital animan los mismos huesos")
+	_check(_has_position_track(down_rest, "hips"),
+			"rest descendente trae el track de posicion de cadera")
 	var other_rest := CS.rest_animation(sk, skel_path, "otro")
 	_check(other_rest.get_track_count() == 12,
 			"kind desconocido cae al sagital (%d)" % other_rest.get_track_count())
@@ -381,10 +512,27 @@ func _test_ab_scene() -> void:
 	_check(missing.is_empty(),
 			"las %d laterales de Nitoryu entran y el selector las marca lateral (%s)"
 			% [MODS_LATERAL.size(), str(missing)])
+	var missing_down := []
+	for id in MODS_DESCENDENTE:
+		if not by_id.has(id):
+			missing_down.append(id)
+		elif CS.kind_of(by_id[id]) != CS.CLIP_DESCENDENTE:
+			missing_down.append(id)
+	_check(missing_down.is_empty(),
+			"las %d descendentes de Nitoryu entran y se marcan descendente (%s)"
+			% [MODS_DESCENDENTE.size(), str(missing_down)])
 	# sin `--controls` el filtro de pares identicos deja fuera `Cut left` y
 	# `Cut left static`, que son los DOS laterales de la base: la cola por
-	# defecto es toda sagital. Por eso el lateral se prueba forzandolo abajo.
-	_check(lat == 0, "por defecto la cola es sagital (0 laterales de %d)" % ab.queue.size())
+	# defecto no trae laterales. Si trae descendentes (casi toda la base de
+	# cortes). Por eso el lateral se prueba forzandolo abajo.
+	_check(lat == 0, "por defecto la cola no trae laterales (0 de %d)" % ab.queue.size())
+	var down_in_queue := 0
+	for t in ab.queue:
+		if CS.kind_of(t) == CS.CLIP_DESCENDENTE:
+			down_in_queue += 1
+	_check(down_in_queue > 0,
+			"por defecto la cola SI trae descendentes (%d de %d)"
+			% [down_in_queue, ab.queue.size()])
 	_check(String(ab.cur.get("clip", "")) == CS.kind_of(ab.cur),
 			"el intento en curso anota el clip que le toca")
 	_check(ab.anim_a != null and ab.anim_b != null, "A y B construidos")
@@ -395,14 +543,15 @@ func _test_ab_scene() -> void:
 		_check(String(ab.anim_a.track_get_path(0)) == String(ab.anim_b.track_get_path(0)),
 				"y animan el mismo esqueleto")
 
-	# fuerza un intento LATERAL y otro SAGITAL: es el mismo camino que usa el
-	# A/B cuando la tecnica es de barrido, pero sin depender del barajado. La
-	# cola lleva un intento de mas para que `_record()` no llegue a `_finish()`
-	# (que programa el cierre de la escena a los 2 s).
+	# fuerza un intento LATERAL, uno DESCENDENTE y otro SAGITAL: es el mismo
+	# camino que usa el A/B cuando la tecnica es de barrido o de tajo, pero sin
+	# depender del barajado. La cola lleva un intento de mas para que `_record()`
+	# no llegue a `_finish()` (que programa el cierre de la escena a los 2 s).
 	var base := DATA.load_all()
 	var lat_tech := DATA.by_id(base, "Cut left")
-	var sag_tech := DATA.by_id(base, "Downward cut")
-	ab.queue = [lat_tech, sag_tech, sag_tech]
+	var down_tech := DATA.by_id(base, "Downward cut")
+	var sag_tech := DATA.by_id(base, "ma Double strike")
+	ab.queue = [lat_tech, down_tech, sag_tech, sag_tech]
 	ab.trial = 0
 	ab._begin_trial()
 	await process_frame
@@ -412,9 +561,16 @@ func _test_ab_scene() -> void:
 			"lateral medido y uniforme: 13 tracks (%d/%d)"
 			% [ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
 
-	# dos votos simulados (lo que hace `--auto` sin teclas): uno lateral y otro
-	# sagital, para que el CSV lleve los dos valores
+	# dos votos simulados (lo que hace `--auto` sin teclas): uno descendente,
+	# otro sagital y otro lateral, para que el CSV lleve los tres valores
 	ab._record(1)
+	await process_frame
+	_check(String(ab.cur.get("clip", "")) == CS.CLIP_DESCENDENTE,
+			"intento forzado: clip=descendente")
+	_check(ab.anim_a.get_track_count() == 12 and ab.anim_b.get_track_count() == 12,
+			"descendente medido y uniforme: 12 tracks (%d/%d)"
+			% [ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
+	ab._record(2)
 	await process_frame
 	_check(String(ab.cur.get("clip", "")) == CS.CLIP_SAGITAL,
 			"intento forzado: clip=sagital")
@@ -423,7 +579,7 @@ func _test_ab_scene() -> void:
 			% [ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
 	ab._record(2)
 	await process_frame
-	_check(ab.rows.size() == 2, "dos intentos registrados (%d)" % ab.rows.size())
+	_check(ab.rows.size() == 3, "tres intentos registrados (%d)" % ab.rows.size())
 	var clips_ok := true
 	var winners_ok := true
 	for r in ab.rows:
@@ -431,7 +587,7 @@ func _test_ab_scene() -> void:
 			clips_ok = false
 		if not (String(r.get("winner", "")) in ["measured", "uniform"]):
 			winners_ok = false
-	_check(clips_ok, "cada fila anota clip=sagital|lateral")
+	_check(clips_ok, "cada fila anota clip=sagital|descendente|lateral")
 	_check(winners_ok, "la semantica measured/uniform no cambia")
 
 	# CSV: se escribe de verdad, se comprueba y se RESTAURA el que hubiera
@@ -456,7 +612,7 @@ func _test_ab_scene() -> void:
 		_check(header.ends_with(",clip"), "el CSV anade la columna `clip` al final")
 		_check(header.begins_with("trial,tech,choice,winner,order"),
 				"las columnas existentes y su orden no cambian")
-		_check(lines == 2, "una fila por intento (%d)" % lines)
+		_check(lines == 3, "una fila por intento (%d)" % lines)
 		_check(last_col_ok, "cada fila del CSV trae el clip")
 	if had_csv:
 		var out := FileAccess.open(csv_abs, FileAccess.WRITE)
