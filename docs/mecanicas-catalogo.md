@@ -127,15 +127,13 @@ distance_static, chance, min_skill, max_skill, weapons, flags{3}`.
 `is dodge`, `is prone` ni `use L/R arm`: están en el CSV crudo pero no llegan al
 juego (ver §9, huecos de exportador).
 
-> **Fuera de esta rama (al escribir esto).** En el worktree de `main` había, sin
-> commitear, `game/scripts/damage.gd`, `game/scripts/test_damage.gd`,
-> `game/data/constants.json` y `docs/m1-dano.md`: un modelo de daño marcado
-> `model_status = "hipotesis"`, con las constantes **medidas** puestas y la
-> *forma* sin confirmar. Su propio documento dice que no se aplica aún en la
-> arena. Este catálogo lo cuenta como `necesita_re`: el dato está, la fórmula no
-> y el combate no lo consume todavía. Si eso aterriza en `main`, cambian los
-> estados de `damage_curves`, `armour_reduction` y `block_chance` — no los
-> conteos.
+> **Actualización tras integrar el carril A.** El esqueleto de daño ya aterrizó
+> en `main` (`game/scripts/damage.gd`, `test_damage.gd`, `constants.json`,
+> `docs/m1-dano.md`, commit 9f6b933): constantes **medidas** y fórmula marcada
+> `hipotesis`, todavía sin consumirse en la arena. Por eso `damage_curves`,
+> `armour_reduction` y `block_chance` siguen en `necesita_re` en este índice: el
+> dato y el esqueleto están; la fórmula y el orden de operaciones no. Cuando el
+> carril F las confirme, pasan a `implementado` — los conteos no cambian.
 
 ### 1.2 Mecánicas
 

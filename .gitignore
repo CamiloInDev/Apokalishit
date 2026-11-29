@@ -46,4 +46,6 @@ game/data/ab_results.csv
 # Blender
 blender/*.blend1
 blender/*.blend2
+# renders del maniqui (se regeneran con make_m0_mannequin.py --renders)
+blender/renders/
 

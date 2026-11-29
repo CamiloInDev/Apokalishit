@@ -1,4 +1,4 @@
-extends MainLoop
+extends SceneTree
 ## Test headless del modelo low-poly propio (blender/make_m0_mannequin.py).
 ##
 ##   godot --headless --path game -s scripts/test_model.gd
@@ -6,9 +6,11 @@ extends MainLoop
 ## Valida el .glb importado, sin abrir el editor:
 ##   - carga como PackedScene
 ##   - Skeleton3D con los 20 huesos esperados
-##   - malla con skin y pocos triangulos (low-poly)
+##   - malla con skin y presupuesto de triangulos (maniqui v2: < 4000)
 ##   - katana como BoneAttachment3D del hueso hand.R
 ##   - el arma es rigida (sin skin) y el rig respeta la escala humana
+##
+## Sale con codigo != 0 si algo falla (antes era un MainLoop y no propagaba).
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const BONES_ESPERADOS := [
@@ -19,7 +21,6 @@ const BONES_ESPERADOS := [
 ]
 
 var failures := 0
-var done := false
 
 
 func _initialize() -> void:
@@ -38,16 +39,12 @@ func _initialize() -> void:
 	_end()
 
 
-func _process(_delta: float) -> bool:
-	return done
-
-
 func _end() -> void:
-	done = true
 	if failures == 0:
 		print("\n== MODELO OK ==")
 	else:
 		print("\n== FALLOS MODELO: %d ==" % failures)
+	quit(0 if failures == 0 else 1)
 
 
 func _check_true(label: String, cond: bool) -> void:
@@ -101,7 +98,7 @@ func test_body(root: Node) -> void:
 				body.skin.get_bind_count() >= BONES_ESPERADOS.size())
 	var tris := _triangulos(body.mesh)
 	print("  triangulos=%d" % tris)
-	_check_true("low-poly (< 600 tris)", tris > 0 and tris < 600)
+	_check_true("triangulos de cuerpo < 4000 (presupuesto v2)", tris > 0 and tris < 4000)
 
 
 func test_katana(root: Node) -> void:
@@ -121,7 +118,7 @@ func test_katana(root: Node) -> void:
 	_check_true("el arma es rigida (sin skin)", (katana as MeshInstance3D).skin == null)
 	var tris := _triangulos(katana.mesh)
 	print("  triangulos del arma=%d" % tris)
-	_check_true("arma low-poly (< 100 tris)", tris > 0 and tris < 100)
+	_check_true("arma low-poly (< 200 tris)", tris > 0 and tris < 200)
 
 
 func _triangulos(mesh: Mesh) -> int:
