@@ -111,6 +111,22 @@ Repetir hasta que salga significativo es p-hacking; el protocolo lo prohíbe.
 Que el lateral gane y el sagital no (o al revés) es un resultado válido: dice
 que el problema está en ese plano de golpe, no en el retiming global.
 
+## 6.1 Resultado de la primera ronda (2026-11-29)
+
+18 pares (6 técnicas × 3 rondas), sin sesgo de posición (primero/segundo 8/10):
+
+| clip | n | measured | uniform | p |
+|---|---|---|---|---|
+| sagital | 6 | 2 | 4 | 0.6875 |
+| descendente | 12 | 7 | 5 | 0.7744 |
+| **total** | **18** | **9** | **9** | **1.0000** |
+
+**Sin evidencia.** No es “el feel no es Kenshi”: es que **el reparto temporal
+solo no se percibe** cuando todas las técnicas comparten un clip genérico. La
+decisión (regla 6) es **no repetir** esta votación; se construye una biblioteca
+de clips distintos por animación base (BE/BF/BG) y se vuelve a votar con
+`--mods --rounds=3`.
+
 ## 7. Cómo se corre
 
 ```bat

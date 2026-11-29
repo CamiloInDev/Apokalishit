@@ -75,7 +75,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
-| Test A/B ciego | ⚠️ arnés v2 listo, falta que un humano vote (`re game -Play -AB`) | — |
+| Test A/B ciego | ⚠️ **18 pares: measured 9 / uniform 9, p=1.0**; el tiempo solo no se percibe con un clip genérico. Pivota a clips distintos por técnica (BE/BF/BG) | `game/data/ab_results.csv` |
 | Referencia de animación | ✅ 564 animaciones y 997k keyframes medidos; 14 clips de katana volcados; 3 desvíos grandes vs nuestro clip | `scripts/ogre_keyframes.py`, `docs/referencia-kenshi.md` |
 
 ## 3. Decisiones cerradas
@@ -322,16 +322,16 @@ hoja subiendo en el amago y el cuerpo acompañando el golpe (`bone_clip.gd` +
 `test_bone_clip.gd`); y la arena con modelo ya animada por `AnimationPlayer`
 (sin `ARM_SIGN`/`ELBOW_SIGN`).
 Falta, en orden:
-1. **Pasar el test A/B ciego** (arnés listo, necesita ojos): `re game -Play -AB`.
-   Si `uniform` no pierde contra `measured`, el feel no es Kenshi y se corrige
-   con datos. Los votos quedan en `game/data/ab_results.csv`. Por defecto se
-   usan las 8 técnicas de katana; `--all` abre las 44. El control reparte las
-   MISMAS poses en el mismo número de marcas, así que solo cambia el tiempo.
-   `Cut left` y `Cut left static` tienen un mapa de tiempos ya uniforme: el par
-   es idéntico y el CSV lo marca (`same_timing=1`); esos empates no miden feel.
-2. **Segunda pasada del clip**: la hoja aún apunta abajo-adelante (el puño no
-   permite más) y el paso no tiene IK; si el A/B no convence, se ataca primero
-   el tiempo (datos) y después la pose.
+1. **A/B ciego ejecutado**: 18 pares, **measured 9 / uniform 9, p=1.0** (sagital
+   2/6, descendente 7/12). No hay evidencia de que el reparto temporal se
+   perciba con **un solo clip genérico**. La conclusión no es “el feel no es
+   Kenshi”: es que hay que cambiar las **poses**, no solo los tiempos.
+2. **Biblioteca de clips distintos por técnica** (en curso: BE `bigchopv2`,
+   BF `heavy downcut`, BG `downward combo`): cada animación base con su propio
+   clip, para que el A/B compare de verdad. Después se repite el A/B con
+   `--mods --rounds=3`.
+3. **Segunda pasada del clip**: la hoja aún apunta abajo-adelante (el puño no
+   permite más) y el paso no tiene IK; se ataca primero con datos.
 3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
    y alimentar `BoneClip.source_animation()`; el retiming y los tests valen igual.
 
@@ -386,6 +386,7 @@ el juego.
 | 2026-11-29 | **Equipo con mods** (carril B): 68 filas → 48 armas y 257 → 144 armaduras; categorías corregidas (polearm=8, unarmed=5); bonus negativos admitidos |
 | 2026-11-29 | **Referencia medida** (carril E): parser de keyframes OGRE verificado (564 animaciones, 997k keyframes); nuestro clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla |
 | 2026-11-29 | **A/B v2**: etiqueta A/B y orden de presentación independientes; tecla 4 "eran iguales"; pares idénticos excluidos; `--rounds=N`; el analizador detecta sesgo de posición |
+| 2026-11-29 | **A/B ciego (18 pares)**: measured 9 / uniform 9, p=1.0 (sagital 2/6, descendente 7/12). El tiempo solo no se percibe con un clip genérico: se pivota a una biblioteca de clips distintos |
 | 2026-11-29 | **Combate con consecuencias** (carril J): `fighter.gd` con HP/skills/bloqueo, daño y KO en la arena, HUD; 7 suites (48 checks de luchador); HP y absorción de bloqueo provisionales |
 | 2026-11-29 | **Amago medido** (carril J): ventana `[0, hesitate_s)` con estados `FEINT`/`CANCELLED`; 51 checks; 8 suites. `cancel_after_s` es la salida de la cola, no la renuncia |
 | 2026-11-29 | **Mods del workshop** (carril K): 74 `.mod` extraídos; 288 técnicas nuevas (Nitoryu 38 usables ya), 42 armas, 6.309 armaduras; artefacto `Human→Greenlander` en 17 mods |

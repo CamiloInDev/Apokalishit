@@ -249,12 +249,12 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
 
 ## Siguiente paso
 
-1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`. El arnés
-   está verificado; falta que un humano vote. Si `uniform` no pierde, se corrige
-   con datos, no a ojo.
-2. **Segunda pasada del clip** (solo si el A/B no convence): la hoja apunta
-   abajo-adelante por el agarre y el paso no tiene IK; primero se toca el tiempo
-   (datos), después la pose.
+1. **A/B ciego**: ejecutado con **18 pares → 9/9, p=1.0**. El reparto temporal
+   solo no se percibe con un clip genérico: el siguiente paso es la **biblioteca
+   de clips distintos** (BE/BF/BG), no repetir la votación.
+2. **Biblioteca de clips** por animación base (`bigchopv2`, `heavy downcut`,
+   `downward combo`, …): cada una con poses propias y luego repetir el A/B con
+   `--mods --rounds=3`.
 3. **M1 (carril B, en paralelo)**: armas/armaduras a JSON y fórmula de daño.
 
 ## Idiomas
