@@ -143,6 +143,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-30 02:30 | BI | **integrado** en `main` (`cf0e5b9`): clips densos (177 checks) y cableados al selector con respaldo; suite 36. |
 | 2026-11-30 03:00 | BK | **integrado** (`bd04e9b`): A/B autoexplicativo (instrucciones, progreso, R y resumen con p-valor). |
 | 2026-11-30 03:15 | BL | **integrado** (`914671b`): 3 suites de aceptación con presupuesto; 39 suites, 4.409 checks. |
+| 2026-11-30 03:45 | BJ | **integrado** (`d72c658`): 14 bases densas; `bigchopv2` de 17.4° a 8.0°; 529 checks. Presupuesto de caché fría a 1200 ms (temporal) hasta la optimización. |
 
 ## Datos de trabajo en `lane-b`
 

@@ -36,10 +36,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Selector de clip**: 6 clips por técnica — 42 sagital / 17 descendente /
   14 lateral / 2 pesado / 4 bigchop / 3 combo de 82 (`clip_selector.gd`,
   `docs/m0-clips.md`).
-- **Clips densos**: las 5 animaciones base se reconstruyen desde la referencia
-  medida con 12-20 claves por hueso (≤4.5° en las marcas, 60-81 % menos claves
-  que el volcado). El selector los usa y, sin el volcado local, cae al clip de
-  5 poses (`game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md`, 177 checks).
+- **Clips densos**: **14 bases** (ataques y bloqueos) reconstruidas desde la
+  referencia medida con 12–26 claves por hueso (≤4.5° en las marcas). El
+  selector los usa y, sin el volcado local, cae al clip de 5 poses
+  (`game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md`, 529 checks).
 - **Pruebas de aceptación**: 3 suites con presupuesto que **fallan** si baja la
   calidad: fidelidad (≤5° en marcas, p95 ≤12°), soak de 90 s sin NaN y 82
   builds ≤40 ms en caliente (`docs/testing-aceptacion.md`).

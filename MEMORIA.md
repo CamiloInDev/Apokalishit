@@ -80,7 +80,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip de golpe pesado | ✅ `bigchopv2`: 6 poses, 13 tracks, punta a 2.62 m; 122 checks | `game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md` |
 | Clip `heavy downcut` | ✅ pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
 | Clip combo | ✅ 7 poses, 13 tracks, **2 picos** en los dos impactos; 130 checks | `game/scripts/clip_combo.gd`, `docs/m0-clip-combo.md` |
-| Clip denso | ✅ 5 animaciones base reconstruidas con 12-20 claves (≤4.5° en las marcas, 60-81 % menos claves que el volcado); 177 checks | `game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md` |
+| Clip denso | ✅ **14 bases** reconstruidas con 12-26 claves (≤4.5° en las marcas, 60-81 % menos claves que el volcado); 529 checks | `game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md` |
 | Pruebas de aceptación | ✅ presupuestos que fallan: fidelidad ≤5°, soak de 90 s sin NaN y 82 builds ≤40/600 ms | `game/scripts/test_acceptance_clips.gd`, `test_soak_arena.gd`, `test_budget_perf.gd`, `docs/testing-aceptacion.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
@@ -456,6 +456,7 @@ el juego.
 | 2026-11-29 | **Clips densos** (carril BI): 5 animaciones base muestreadas de la referencia con 12-20 claves y ≤4.5° en las marcas; el selector los usa y cae al clip de 5 poses si no hay volcado |
 | 2026-11-29 | **A/B legible** (carril BK): instrucciones antes del par, progreso, tecla R para repetir y resumen con p-valor en pantalla |
 | 2026-11-29 | **Pruebas de aceptación** (carril BL): 3 suites con presupuesto (fidelidad, soak 90 s, CPU) que fallan si la calidad baja |
+| 2026-11-29 | **14 bases densas** (carril BJ): `chop down static`, `heavy swing`, `desperate attack` y los 6 bloqueos; `bigchopv2` baja de 17.4° a 8.0° con 26 claves |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

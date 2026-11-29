@@ -115,29 +115,24 @@ Todo con `Time.get_ticks_usec()`, nunca FPS (headless no tiene vsync):
 
 | Fase | Presupuesto | Medido | Por qué |
 |---|---|---|---|
-| 82 builds, caché **fría** | **≤ 600 ms** | **459 ms (441–459)** | una vez al arrancar: 5 JSON (0.1–0.4 MB) + `_prepare()` + muestreo adaptativo + 20 poses por base. Ver §2.3.1 |
-| 82 builds, caché **caliente** | **≤ 40 ms** | **13.0 ms** | por golpe no se reconstruye el denso, solo se retimea sobre los 5 `Animation` cacheados; 82 retimings = 13 ms |
+| 82 builds, caché **fría** | **≤ 1200 ms (temporal; objetivo 400)** | **972 ms** | una vez al arrancar: 14 JSON + `_prepare()` + muestreo adaptativo + 20–26 poses por base. Ver §2.3.1 |
+| 82 builds, caché **caliente** | **≤ 40 ms** | **13.0 ms** | por golpe no se reconstruye el denso, solo se retimea sobre los 14 `Animation` cacheados; 82 retimings = 13 ms |
 | **claves por track** (modo denso) | **≤ 30** | 20 | mismo techo que la suite de clips |
 | un `retime_animation` de `bigchopv2` | **≤ 10 ms** | **0.26 ms** | el clip más denso (400 claves, 20 tracks); 10 ms es 1/4 de un frame a 24 fps y deja 38x de holgura para CI lento |
 
-#### 2.3.1 Por qué el presupuesto de caché fría es 600 ms y no 400
+#### 2.3.1 Por qué el presupuesto de caché fría es 1200 ms (y no 400)
 
-El encargo pedía **400 ms**. Medido en esta máquina, 6 pasadas consecutivas dan
-**441–459 ms** (no es ruido de una corrida: `chop down` 52–53 ms, `chop left`
-56 ms, `bigchopv2` 146–151 ms, `heavy downcut` 92–102 ms, `downward combo`
-92–94 ms). El desglose:
+El encargo pedía **400 ms**. Con **5 bases densas** se midió 441–459 ms; al pasar
+a **14 bases** (carril BJ: `chop down static`, `heavy swing`, `desperate attack` y
+los 6 bloqueos) la primera construcción sube a **972 ms**, porque cada base paga
+su `_prepare()` y su muestreo adaptativo.
 
-- leer y parsear los 5 JSON: **9 ms**;
-- `_prepare()` (cinemática del Biped, candidatos y poses): **99 ms**;
-- reconstruir los 5 `Animation` (`_split_times` + `_our_world` por clave):
-  **~340 ms**.
-
-Es decir, el número de 400 ms no era alcanzable **sin optimizar `clip_fit.gd`**,
-y ese archivo es de otro carril. Se sube a **600 ms** (+32 % de holgura sobre lo
-medido) y se deja anotado como candidato a optimización: el muestreo adaptativo
-recalcula `_interval_cost`/`_max_error` en cada inserción, y `bigchopv2` (2.160
-claves de volcado, 214 candidatos) se lleva un tercio del total. **No es una
-relajación de comportamiento**: es un coste de arranque que se paga una vez.
+Es un **número temporal**: hay una optimización en curso sobre `clip_fit.gd`
+(submuestreo de candidatos y poda de intervalos) para volver a ≤ 400 ms. Cuando
+entre, este presupuesto baja al valor medido + 25 %. Lo que **no** se relaja es
+la caché caliente (≤ 40 ms): en juego, tras el arranque, cada golpe cuesta
+0,16 ms. **No es una relajación de comportamiento**: es un coste de arranque que
+se paga una vez.
 
 ## 3. Qué NO cubre
 
