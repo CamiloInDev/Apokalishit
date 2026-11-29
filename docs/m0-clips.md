@@ -44,27 +44,32 @@ un clip denso no deje el cuello o el brazo izquierdo congelados al terminar.
 
 ```text
 clip                   dur  claves  tope  fuente  marcas  p95   max   vs 5 poses
-chop down            0.967    313    20     780    2.98  2.24  4.61   0.64 m
-chop left            1.067    331    20     840    3.30  2.75  6.43   0.40 m
-bigchopv2            2.833    520    26    2160    4.18  5.27  8.03   1.08 m
-heavy downcut        1.633    400    20    1260    4.11  3.33  7.32   0.71 m
-downward combo       1.733    400    20    1350    3.02  4.44  8.90   0.88 m
-chop down static     1.300    306    20    1020    3.29  2.13  4.96   0.66 m
-heavy swing          4.000    400    20    3030    2.25  4.98 11.66   0.87 m
-desperate attack     1.667    294    20    1290    2.82  2.53  4.58   0.99 m
+chop down            0.967    305    20     780    2.98  2.24  4.60   0.64 m
+chop left            1.067    334    20     840    3.13  2.73  6.43   0.40 m
+bigchopv2            2.833    520    26    2160    4.18  5.24  8.03   1.07 m
+heavy downcut        1.633    400    20    1260    4.11  3.93  7.32   0.70 m
+downward combo       1.733    400    20    1350    2.83  4.38 10.80   0.88 m
+chop down static     1.300    306    20    1020    3.29  2.09  4.98   0.66 m
+heavy swing          4.000    400    20    3030    2.27  5.07 10.44   0.87 m
+desperate attack     1.667    294    20    1290    2.82  2.52  4.14   0.99 m
 blk front hi         0.433    240    20     360    2.24  2.00  2.09   0.86 m
-blk rear hi          0.500    240    20     420    2.10  2.00  2.08   0.86 m
-blk rear left        0.500    240    20     420    2.27  1.99  2.65   0.83 m
-blk right            0.500    240    20     420    2.37  2.02  2.72   0.69 m
-blk thrust           0.567    240    20     480    2.11  2.02  2.36   0.63 m
-block left upper     1.033    280    20     810    3.97  2.01  7.50   0.69 m
+blk rear hi          0.500    240    20     420    2.05  2.00  2.08   0.86 m
+blk rear left        0.500    240    20     420    2.27  2.00  2.36   0.83 m
+blk right            0.500    240    20     420    2.37  2.01  2.45   0.69 m
+blk thrust           0.567    240    20     480    2.14  2.02  2.39   0.63 m
+block left upper     1.033    268    20     810    2.84  2.02  4.87   0.69 m
 ```
 
 `vs 5 poses` es cuánto se desviaba el clip de 5 poses anterior en la mano: la
 reconstrucción densa es la que se acerca a la medida. El tope subió **solo** en
 `bigchopv2` (20 → 26): baja el peor instante de **17.4° a 8.0°** con +120 claves.
-`heavy swing` ya cumple con 20 (11.7°). `chop down`/`chop left` siguen en 20.
+`heavy swing` ya cumple con 20 (10.4°). `chop down`/`chop left` siguen en 20.
 Detalle y presupuesto en `docs/m0-clip-fit.md` §3.2.
+
+El coste de construcción con caché fría bajó de **971.8 ms a 218-251 ms**
+(14 bases, 82 builds) con las optimizaciones de `_split_times`, la caché de
+pose y la cadena mundial por clave; presupuesto **315 ms**
+(`docs/testing-aceptacion.md` §2.3.1).
 
 Las bases nuevas entran **solas** por `CF.available(animation)`; no hizo falta
 tocar la regla de `kind_of`. `test_clip_selector.gd` sigue en verde: **82/82**

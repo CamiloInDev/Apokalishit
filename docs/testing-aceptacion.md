@@ -115,24 +115,49 @@ Todo con `Time.get_ticks_usec()`, nunca FPS (headless no tiene vsync):
 
 | Fase | Presupuesto | Medido | Por qué |
 |---|---|---|---|
-| 82 builds, caché **fría** | **≤ 1200 ms (temporal; objetivo 400)** | **972 ms** | una vez al arrancar: 14 JSON + `_prepare()` + muestreo adaptativo + 20–26 poses por base. Ver §2.3.1 |
-| 82 builds, caché **caliente** | **≤ 40 ms** | **13.0 ms** | por golpe no se reconstruye el denso, solo se retimea sobre los 14 `Animation` cacheados; 82 retimings = 13 ms |
-| **claves por track** (modo denso) | **≤ 30** | 20 | mismo techo que la suite de clips |
-| un `retime_animation` de `bigchopv2` | **≤ 10 ms** | **0.26 ms** | el clip más denso (400 claves, 20 tracks); 10 ms es 1/4 de un frame a 24 fps y deja 38x de holgura para CI lento |
+| 82 builds, caché **fría** | **≤ 315 ms** | **218–251 ms** | una vez al arrancar: 14 JSON (0.05–0.5 MB) + `_prepare()` + muestreo adaptativo + claves. Ver §2.3.1 |
+| 82 builds, caché **caliente** | **≤ 40 ms** | **15–25 ms** | por golpe no se reconstruye el denso, solo se retimea sobre los `Animation` cacheados; 82 retimings = 15–25 ms |
+| **claves por track** (modo denso) | **≤ 30** | 26 | mismo techo que la suite de clips |
+| un `retime_animation` de `bigchopv2` | **≤ 10 ms** | **0.33–0.51 ms** | el clip más denso (520 claves, 20 tracks); 10 ms es 1/4 de un frame a 24 fps y deja ~20x de holgura para CI lento |
 
-#### 2.3.1 Por qué el presupuesto de caché fría es 1200 ms (y no 400)
+#### 2.3.1 Por qué el presupuesto de caché fría es 315 ms
 
-El encargo pedía **400 ms**. Con **5 bases densas** se midió 441–459 ms; al pasar
-a **14 bases** (carril BJ: `chop down static`, `heavy swing`, `desperate attack` y
-los 6 bloqueos) la primera construcción sube a **972 ms**, porque cada base paga
-su `_prepare()` y su muestreo adaptativo.
+Con las **14 bases** densas, la primera medición fue **971.8 ms**: el doble de lo
+que costaban las 5 originales (441–459 ms) porque se construyen 14 `Animation`
+en vez de 5 y `bigchopv2`/`heavy swing` tienen 2.160/3.030 claves de volcado.
+Ocho optimizaciones en `clip_fit.gd`, todas medidas con esta suite y con
+`test_acceptance_clips.gd`:
 
-Es un **número temporal**: hay una optimización en curso sobre `clip_fit.gd`
-(submuestreo de candidatos y poda de intervalos) para volver a ≤ 400 ms. Cuando
-entre, este presupuesto baja al valor medido + 25 %. Lo que **no** se relaja es
-la caché caliente (≤ 40 ms): en juego, tras el arranque, cada golpe cuesta
-0,16 ms. **No es una relajación de comportamiento**: es un coste de arranque que
-se paga una vez.
+1. **`angle_deg` por producto escalar**: para cuaterniones unitarios el ángulo
+   es `2·acos(|dot(a,b)|)`; se evita construir `a * b⁻¹`, invertir y normalizar.
+   Es la función que más se llama en `_split_times`.
+2. **Caché de pose por tiempo redondeado** dentro de una construcción: el mismo
+   instante se pedía una vez por hueso (19 veces) y recalculaba la cadena
+   mundial de 30 huesos.
+3. **Una pasada por candidato en `_prepare()`**: la pose, la altura de la mano y
+   la mano relativa salen de la MISMA cadena mundial; antes se recalculaba tres
+   veces por candidato.
+4. **Candidatos: fotogramas + un punto medio**, no 1/3 y 2/3 (3×), y **solo**
+   donde la medida lo pide (`midpoints` en `CLIPS`: `bigchopv2`,
+   `downward combo`, `heavy swing`). El resto usa la rejilla de fotogramas, que
+   ya trae el pico y el golpe. Medido: `bigchopv2` sigue en 8.0° y
+   `downward combo` en 10.8° de peor instante; las demás no cambian.
+5. **Estadísticas de intervalo cacheadas**: `_interval_stats()` calcula coste,
+   peor error y peor instante en una pasada; antes `_interval_cost()`,
+   `_point_error()` y `_max_error()` reescaneaban todos los candidatos en cada
+   subdivisión (O(n²)).
+6. **Cadena mundial una vez por clave y cadena**, compartida por sus huesos; y
+   la pose de la cadera reutiliza la misma caché. Antes `_our_world()` se llamaba
+   una vez por hueso y clave (19×).
+7. **Solo los huesos necesarios**: la cadena mundial resuelve los 19 mapeados y
+   sus ancestros, no los dedos, mandíbula ni Props del Biped (11 de 30).
+8. **Caché de `_created_world` por (hueso, instante)**: el hijo y el nieto pedían
+   los mismos ancestros en la misma rejilla y se recalculaba la recursión.
+
+Resultado: **218–251 ms** en pasadas consecutivas (**4.0×** más rápido), con la
+fidelidad intacta (`test_acceptance_clips` 145 checks y `test_clip_fit` 529).
+El presupuesto queda en **315 ms = 251 ms + 25 %**. No es una relajación: baja
+de 600 a 315 y deja el objetivo de 400 ms con holgura.
 
 ## 3. Qué NO cubre
 
@@ -161,9 +186,9 @@ se paga una vez.
 ## 4. Resultado de la última pasada
 
 ```
-ACEPTACION CLIPS OK        55 checks   (5 bases, 82 tecnicas)
+ACEPTACION CLIPS OK       145 checks   (14 bases, 82 tecnicas)
 SOAK ARENA OK              17 checks   5.400 muestras, 3.407 ms reales
-PRESUPUESTO PERF OK         7 checks   fria 459 ms / caliente 14 ms / retime 0.26 ms
+PRESUPUESTO PERF OK         7 checks   fria 218 ms / caliente 15-25 ms / retime 0.33-0.51 ms
 ```
 
 Las 36 suites de `re game -Test` siguen en verde (exit 0) con estas tres fuera

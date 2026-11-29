@@ -72,19 +72,24 @@ const REFERENCE_DIR_ENV_ALT := "MCA_REFERENCE_DIR"
 ## TOPE DE CLAVES por track. El tope es por clip y esta medido (ver
 ## `docs/m0-clip-fit.md` §3.2): `chop down`/`chop left` ya bajan de 7° con 20 y
 ## no se inflan; `bigchopv2` (2.83 s de latigazo) pide 26 para bajar de 12°
-## (17.4° con 20). `heavy swing` llega a 11.7° con 20; no se sube.
+## (17.4° con 20). `heavy swing` llega a 10.4° con 20; no se sube.
+## `midpoints` anade un candidato entre fotogramas: solo lo piden los tres clips
+## con latigazos que lo necesitan (bigchopv2, downward combo, heavy swing); el
+## resto usa la rejilla de 24 fps y ahorra candidatos.
 const CLIPS := {
 	"chop down": {"file": "chop-down.json", "fallback": "downward", "max_keys": 20},
 	"chop left": {"file": "chop-left.json", "fallback": "lateral", "max_keys": 20},
-	"bigchopv2": {"file": "bigchopv2.json", "fallback": "bigchop", "max_keys": 26},
+	"bigchopv2": {"file": "bigchopv2.json", "fallback": "bigchop", "max_keys": 26,
+			"midpoints": true},
 	"heavy downcut": {"file": "heavy-downcut.json", "fallback": "heavy", "max_keys": 20},
-	"downward combo": {"file": "downward-combo.json", "fallback": "combo", "max_keys": 20},
+	"downward combo": {"file": "downward-combo.json", "fallback": "combo", "max_keys": 20,
+			"midpoints": true},
 	"chop down static": {"file": "chop-down-static.json", "fallback": "downward", "max_keys": 20},
 	# `heavy swing` tiene un cambio medido de 64 grados por fotograma: el
 	# desplazamiento deliberado de claves (0.2 % de 4 s = 8 ms) se notaba 7.6
 	# grados en las marcas, asi que este clip usa 0.02 % (0.8 ms).
 	"heavy swing": {"file": "heavy-swing.json", "fallback": "heavy", "max_keys": 20,
-			"time_wobble": 0.0002},
+			"time_wobble": 0.0002, "midpoints": true},
 	# `desperate attack` mide un tajo hacia adelante y abajo (mano 0.71 m sobre la
 	# cadera en el pico, 0.09 m en el golpe): no es lateral y no sube como el
 	# descendente de 0.86 m, asi que su respaldo se queda en el sagital.
@@ -233,12 +238,13 @@ static func load_reference(animation_name: String) -> Dictionary:
 		push_warning("ClipFit: %s no es un volcado valido" % path)
 		_refs[animation_name] = {}
 		return {}
-	var prepared := _prepare(data, path)
+	var prepared := _prepare(data, path, animation_name)
 	_refs[animation_name] = prepared
 	return prepared
 
 
-static func _prepare(data: Dictionary, path: String) -> Dictionary:
+static func _prepare(data: Dictionary, path: String,
+		animation_name: String = "") -> Dictionary:
 	var raw_bones: Array = data.get("bones", [])
 	var raw_tracks: Dictionary = data.get("tracks", {})
 	if raw_bones.is_empty() or raw_tracks.is_empty():
@@ -280,14 +286,24 @@ static func _prepare(data: Dictionary, path: String) -> Dictionary:
 
 	var order := _topological_order(names, parent)
 
-	# bind mundial (sin tracks): la referencia de los deltas
-	var bind_world := _world_core(names, parent, order, bind_rot, bind_pos, tracks, -1.0)
-
 	var mapped := {}
 	for our_name in MAPPING:
 		var idx := names.find(String(MAPPING[our_name]))
 		if idx >= 0:
 			mapped[our_name] = idx
+	# Solo hacen falta los 19 huesos mapeados y sus ANCESTROS: los dedos,
+	# mandibula y Props del Biped no son ancestros de nada que usemos y se
+	# ahorran en cada cadena mundial (11 de 30 huesos).
+	var needed := {}
+	for our_name in mapped:
+		var i: int = mapped[our_name]
+		while i >= 0 and not needed.has(i):
+			needed[i] = true
+			i = int(parent[i])
+
+	# bind mundial (sin tracks): la referencia de los deltas
+	var bind_world := _world_core(names, parent, order, bind_rot, bind_pos,
+			tracks, -1.0, needed)
 
 	var ref := {
 		"path": path,
@@ -305,20 +321,35 @@ static func _prepare(data: Dictionary, path: String) -> Dictionary:
 		"source_keys": keyframe_count,
 		"bind_world_rot": bind_world["rot"],
 		"bind_world_pos": bind_world["pos"],
+		"needed": needed,
+		"midpoints": bool((CLIPS.get(animation_name, {}) as Dictionary).get("midpoints", false)),
 	}
 	ref["candidates"] = _candidates(ref)
-	ref["poses"] = []
+	# Una sola pasada por candidato: de la misma cadena mundial salen la pose
+	# (para el muestreo) y la mano relativa a la cadera (para las marcas). Antes
+	# se recalculaba la cadena entera tres veces por candidato.
+	var poses: Array = []
+	var hand_heights: Array[float] = []
+	var hand_rels: Array[Vector3] = []
+	var hand_i: int = mapped["hand.R"]
+	var hips_i: int = mapped["hips"]
 	for t in ref["candidates"]:
-		ref["poses"].append(reference_pose(ref, float(t)))
-	ref["marks"] = _marks(ref)
+		var w := _world_at(ref, float(t))
+		poses.append(_pose_from_world(ref, w))
+		var hand: Vector3 = w["pos"][hand_i]
+		var hips_p: Vector3 = w["pos"][hips_i]
+		hand_heights.append((hand.y - hips_p.y) * 0.1)
+		hand_rels.append(_mirror_v(hand - hips_p) * 0.1)
+	ref["poses"] = poses
+	ref["marks"] = _marks(ref, hand_heights, hand_rels)
 	return ref
 
 
 ## Instantes candidatos: las claves del volcado (24 fps es la rejilla real) mas
-## los extremos y dos puntos intermedios por tramo. Los intermedios no anaden
-## informacion (el volcado interpola entre sus claves), pero dejan al muestreo
-## caer CERCA del maximo de curvatura: sin ellos el error se mide solo en las
-## claves y un latigazo que dura dos fotogramas se escapa entre muestras.
+## los extremos. La rejilla de fotogramas ya trae el pico y el golpe de un
+## latigazo de dos fotogramas. Solo los clips con `midpoints` en `CLIPS` anaden
+## un punto entre fotogramas: triplicar los candidatos en TODAS las bases
+## costaba ~450 ms de subdivisión sin mejorar la fidelidad medida.
 static func _candidates(ref: Dictionary) -> Array[float]:
 	var seen := {}
 	var names: Array = ref["bone_names"]
@@ -331,17 +362,15 @@ static func _candidates(ref: Dictionary) -> Array[float]:
 	seen[roundi(float(ref["duration"]) * 10000.0)] = true
 	var keys := seen.keys()
 	keys.sort()
-	var grid: Array[float] = []
-	for k in keys:
-		grid.append(float(k) / 10000.0)
 	var out: Array[float] = []
-	for i in grid.size():
-		out.append(grid[i])
-		if i + 1 < grid.size():
-			var step: float = grid[i + 1] - grid[i]
-			if step > 1e-5:
-				out.append(snappedf(grid[i] + step / 3.0, 0.0001))
-				out.append(snappedf(grid[i] + step * 2.0 / 3.0, 0.0001))
+	var midpoints := bool(ref.get("midpoints", false))
+	for i in keys.size():
+		out.append(float(keys[i]) / 10000.0)
+		if midpoints and i + 1 < keys.size():
+			var a := float(keys[i]) / 10000.0
+			var b := float(keys[i + 1]) / 10000.0
+			if b - a > 1e-5:
+				out.append(snappedf(a + (b - a) * 0.5, 0.0001))
 	# El ultimo instante tiene que ser la duracion EXACTA: una clave un pelo mas
 	# alla del `length` deja el ultimo tramo en constante y el clip se queda en
 	# la penultima pose (medido: 26 grados de error en el ultimo fotograma).
@@ -362,13 +391,14 @@ static func _candidates(ref: Dictionary) -> Array[float]:
 ## Marcas del gesto medidas en el volcado (normalizadas): pico de la mano
 ## (instante mas alto) y golpe (velocidad maxima DESPUES del pico, para no
 ## confundirlo con el salto bind -> guardia de los primeros fotogramas).
-static func _marks(ref: Dictionary) -> Dictionary:
+static func _marks(ref: Dictionary, hand_heights: Array[float],
+		hand_rels: Array[Vector3]) -> Dictionary:
 	var durs: float = maxf(float(ref["duration"]), 1e-6)
 	var cands: Array = ref["candidates"]
 	var peak_i := 0
 	var peak_y := -INF
-	for i in cands.size():
-		var y := _hand_height(ref, float(cands[i]))
+	for i in hand_heights.size():
+		var y := hand_heights[i]
 		if y > peak_y:
 			peak_y = y
 			peak_i = i
@@ -378,9 +408,7 @@ static func _marks(ref: Dictionary) -> Dictionary:
 		var dt: float = float(cands[i]) - float(cands[i - 1])
 		if dt <= 0.0:
 			continue
-		var a := _hand_rel(ref, float(cands[i - 1]))
-		var b := _hand_rel(ref, float(cands[i]))
-		var speed := a.distance_to(b) / dt
+		var speed := hand_rels[i - 1].distance_to(hand_rels[i]) / dt
 		if speed > best:
 			best = speed
 			impact_i = i
@@ -392,21 +420,6 @@ static func _marks(ref: Dictionary) -> Dictionary:
 		"peak_height_m": peak_y,
 		"impact_speed_m_s": best,
 	}
-
-
-## Altura de la mano derecha sobre la cadera, en metros del mundo del M0
-## (y no cambia con el espejo).
-static func _hand_height(ref: Dictionary, t: float) -> float:
-	var w := _world_at(ref, t)
-	return (w["pos"][ref["mapped"]["hand.R"]].y - w["pos"][ref["mapped"]["hips"]].y) * 0.1
-
-
-## Mano derecha respecto a la cadera en metros del mundo del M0 (espejado).
-static func _hand_rel(ref: Dictionary, t: float) -> Vector3:
-	var w := _world_at(ref, t)
-	var hand: Vector3 = w["pos"][ref["mapped"]["hand.R"]]
-	var hips: Vector3 = w["pos"][ref["mapped"]["hips"]]
-	return _mirror_v(hand - hips) * 0.1
 
 
 # --- cinematica del volcado ------------------------------------------------
@@ -433,13 +446,16 @@ static func _topological_order(names: Array, parent: Array) -> Array[int]:
 
 
 static func _world_core(names: Array, parent: Array, order: Array,
-		bind_rot: Array, bind_pos: Array, tracks: Dictionary, t: float) -> Dictionary:
+		bind_rot: Array, bind_pos: Array, tracks: Dictionary, t: float,
+		needed: Dictionary = {}) -> Dictionary:
 	var n := names.size()
 	var rot: Array[Quaternion] = []
 	var pos: Array[Vector3] = []
 	rot.resize(n)
 	pos.resize(n)
 	for i in order:
+		if not needed.is_empty() and not needed.has(i):
+			continue
 		var local_q: Quaternion = bind_rot[i]
 		var local_p: Vector3 = bind_pos[i]
 		if t >= 0.0:
@@ -460,7 +476,7 @@ static func _world_core(names: Array, parent: Array, order: Array,
 
 static func _world_at(ref: Dictionary, t: float) -> Dictionary:
 	return _world_core(ref["bone_names"], ref["parent"], ref["order"],
-			ref["bind_rot"], ref["bind_pos"], ref["tracks"], t)
+			ref["bind_rot"], ref["bind_pos"], ref["tracks"], t, ref["needed"])
 
 
 ## Interpola un track del volcado: cuaternion (slerp) y traslacion (lerp).
@@ -490,7 +506,13 @@ static func _sample_track(tr: Dictionary, t: float) -> Array:
 ## espejado. `hips_y` es el descenso VERTICAL de la pelvis en metros (el avance
 ## horizontal es la raiz horneada y se descarta).
 static func reference_pose(ref: Dictionary, t: float) -> Dictionary:
-	var w := _world_at(ref, t)
+	return _pose_from_world(ref, _world_at(ref, t))
+
+
+## Pose (deltas espejados + descenso de cadera) a partir de una cadena mundial
+## ya calculada. Se separa de `reference_pose` para reutilizar la MISMA cadena en
+## las marcas y en el muestreo.
+static func _pose_from_world(ref: Dictionary, w: Dictionary) -> Dictionary:
 	var out := {}
 	for our_name in ref["mapped"]:
 		var i: int = ref["mapped"][our_name]
@@ -527,6 +549,9 @@ static func _split_times(ref: Dictionary, chain: Array, min_keys: int, max_keys:
 
 	var sel: Array[int] = [0, n - 1]
 	var floor_keys := clampi(min_keys, 3, max_keys)
+	# Coste y peor instante de cada intervalo se calculan UNA vez y se cachean:
+	# el bucle recorreba todos los intervalos en cada subdivisión (O(n²) real).
+	var stats := {}
 	while sel.size() < max_keys:
 		var pick := -1
 		var pick_cost := -1.0
@@ -535,7 +560,12 @@ static func _split_times(ref: Dictionary, chain: Array, min_keys: int, max_keys:
 			var j: int = sel[a + 1]
 			if j - i < 2:
 				continue
-			var cost := _interval_cost(qs, cands, i, j)
+			var key := i * 100000 + j
+			var st: Dictionary = stats.get(key, {})
+			if st.is_empty():
+				st = _interval_stats(qs, cands, i, j)
+				stats[key] = st
+			var cost := float(st["cost"])
 			if cost > pick_cost:
 				pick_cost = cost
 				pick = a
@@ -543,17 +573,20 @@ static func _split_times(ref: Dictionary, chain: Array, min_keys: int, max_keys:
 			break
 		var lo: int = sel[pick]
 		var hi: int = sel[pick + 1]
-		var worst_k := -1
-		var worst_e := -1.0
-		for k in range(lo + 1, hi):
-			var e := _point_error(qs, cands, lo, hi, k)
-			if e > worst_e:
-				worst_e = e
-				worst_k = k
+		var worst_k := int((stats[lo * 100000 + hi] as Dictionary)["worst_k"])
 		if worst_k < 0:
 			break
 		sel.insert(pick + 1, worst_k)
-		if sel.size() >= floor_keys and _max_error(qs, cands, sel) <= tol_deg:
+		# Los dos hijos se cachean YA: la comprobacion de tolerancia necesita su
+		# error real; si faltaran, `_cached_max_error` los tomaria por 0 y podria
+		# parar antes de tiempo.
+		var lk := lo * 100000 + worst_k
+		if not stats.has(lk):
+			stats[lk] = _interval_stats(qs, cands, lo, worst_k)
+		var rk := worst_k * 100000 + hi
+		if not stats.has(rk):
+			stats[rk] = _interval_stats(qs, cands, worst_k, hi)
+		if sel.size() >= floor_keys and _cached_max_error(stats, sel) <= tol_deg:
 			break
 
 	var out: Array[float] = []
@@ -562,41 +595,41 @@ static func _split_times(ref: Dictionary, chain: Array, min_keys: int, max_keys:
 	return out
 
 
-## Error del intervalo: media de los errores al cuadrado de todos los huesos de
-## la cadena en todos los instantes interiores.
-static func _interval_cost(qs: Array, cands: Array, i: int, j: int) -> float:
+## Coste (media de errores al cuadrado), peor error y peor instante de un
+## intervalo, en UNA pasada por los candidatos y huesos. Se usa para elegir el
+## intervalo a partir y para decidir si ya se alcanzo la tolerancia.
+static func _interval_stats(qs: Array, cands: Array, i: int, j: int) -> Dictionary:
+	var span: float = float(cands[j]) - float(cands[i])
 	var total := 0.0
 	var count := 0
+	var worst := -1.0
+	var worst_k := -1
 	for k in range(i + 1, j):
+		var u := 0.0 if span <= 0.0 else (float(cands[k]) - float(cands[i])) / span
+		u = clampf(u, 0.0, 1.0)
+		var point_worst := -1.0
 		for track in qs:
-			var e := _point_error_one(track, cands, i, j, k)
+			var mid: Quaternion = (track[i] as Quaternion).slerp(track[j], u)
+			var e := angle_deg(mid, track[k])
 			total += e * e
 			count += 1
-	return total / float(count) if count > 0 else 0.0
+			if e > point_worst:
+				point_worst = e
+		if point_worst > worst:
+			worst = point_worst
+			worst_k = k
+	return {"cost": total / float(count) if count > 0 else 0.0,
+			"max": worst, "worst_k": worst_k}
 
 
-## Error del instante k para la cadena: el peor hueso (es donde se parte).
-static func _point_error(qs: Array, cands: Array, i: int, j: int, k: int) -> float:
-	var worst := 0.0
-	for track in qs:
-		worst = maxf(worst, _point_error_one(track, cands, i, j, k))
-	return worst
-
-
-static func _point_error_one(track: Array, cands: Array, i: int, j: int, k: int) -> float:
-	var span: float = float(cands[j]) - float(cands[i])
-	var u := 0.0 if span <= 0.0 else (float(cands[k]) - float(cands[i])) / span
-	var mid: Quaternion = (track[i] as Quaternion).slerp(track[j], clampf(u, 0.0, 1.0))
-	return angle_deg(mid, track[k])
-
-
-static func _max_error(qs: Array, cands: Array, sel: Array[int]) -> float:
+## Peor error de los intervalos actuales, leido de la cache (no reescanea los
+## candidatos).
+static func _cached_max_error(stats: Dictionary, sel: Array[int]) -> float:
 	var worst := 0.0
 	for a in range(sel.size() - 1):
-		var i: int = sel[a]
-		var j: int = sel[a + 1]
-		for k in range(i + 1, j):
-			worst = maxf(worst, _point_error(qs, cands, i, j, k))
+		var st: Dictionary = stats.get(sel[a] * 100000 + sel[a + 1], {})
+		if not st.is_empty():
+			worst = maxf(worst, float(st["max"]))
 	return worst
 
 
@@ -644,10 +677,13 @@ static func _mirror_v(v: Vector3) -> Vector3:
 
 
 ## Angulo entre dos rotaciones, en grados (0..180), sin importar el signo del
-## cuaternion (q y -q son el mismo giro).
+## cuaternion (q y -q son el mismo giro). Para cuaterniones UNITARIOS el angulo
+## sale del producto escalar: `w(a * b^-1) = dot(a, b)`, asi que no hace falta
+## construir el producto, invertir ni normalizar (esto se llama millones de
+## veces en `_split_times`).
 static func angle_deg(a: Quaternion, b: Quaternion) -> float:
-	var d := (a * b.inverse()).normalized()
-	return rad_to_deg(2.0 * acos(clampf(absf(d.w), 0.0, 1.0)))
+	var dot := absf(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)
+	return rad_to_deg(2.0 * acos(clampf(dot, 0.0, 1.0)))
 
 
 ## Rig de 20 huesos: orden padre->hijo, rests locales y mundiales y el indice de
@@ -709,10 +745,25 @@ static func rig_for(sk: Skeleton3D) -> Dictionary:
 	return rig
 
 
+## Pose de referencia cacheada por tiempo redondeado (1e-4 s). Dentro de una
+## construccion el mismo instante se pide una vez por hueso (19 veces): sin esta
+## cache se recalculaba la cadena mundial de 30 huesos en cada llamada.
+static func _reference_cached(ref: Dictionary, t: float,
+		cache: Dictionary) -> Dictionary:
+	var key := roundi(t * 10000.0)
+	var hit: Variant = cache.get(key)
+	if hit != null:
+		return hit
+	var pose := reference_pose(ref, t)
+	cache[key] = pose
+	return pose
+
+
 ## Bases MUNDIALES de nuestro rig en el instante `t` del volcado, con las
 ## diferencias deliberadas aplicadas. Devuelve {nombre: Basis}.
-static func _our_world(rig: Dictionary, ref: Dictionary, t: float) -> Dictionary:
-	var deltas: Dictionary = reference_pose(ref, t)["bones"]
+static func _our_world(rig: Dictionary, ref: Dictionary, t: float,
+		pose_cache: Dictionary, wanted: Dictionary = {}) -> Dictionary:
+	var deltas: Dictionary = _reference_cached(ref, t, pose_cache)["bones"]
 	var names: Array = rig["names"]
 	var parent: Array = rig["parent"]
 	var w_rest: Array = rig["w_rest"]
@@ -720,6 +771,8 @@ static func _our_world(rig: Dictionary, ref: Dictionary, t: float) -> Dictionary
 	var out := {}
 	for i in rig["order"]:
 		var name: String = names[i]
+		if not wanted.is_empty() and not wanted.has(name):
+			continue
 		var p: int = parent[i]
 		if deltas.has(name):
 			var d: Quaternion = deltas[name]
@@ -742,8 +795,14 @@ static func _our_world(rig: Dictionary, ref: Dictionary, t: float) -> Dictionary
 ## Mundo de un hueso tal como lo deja el clip YA construido en `t` (los tracks de
 ## sus ancestros existen; los que no, se quedan en su rest). Es el mundo contra
 ## el que se resuelve la pose LOCAL del hijo: asi el clip es autoconsistente.
+## `cache` guarda (hueso, instante): el hijo y el nieto piden los mismos
+## ancestros en la misma rejilla y antes se recalculaba la recursion entera.
 static func _created_world(rig: Dictionary, anim: Animation, created: Dictionary,
-		name: String, t: float) -> Basis:
+		name: String, t: float, cache: Dictionary = {}) -> Basis:
+	var key := "%s|%d" % [name, roundi(t * 10000.0)]
+	var hit: Variant = cache.get(key)
+	if hit != null:
+		return hit as Basis
 	var i: int = rig["index"][name]
 	var p: int = rig["parent"][i]
 	var local: Basis
@@ -753,9 +812,11 @@ static func _created_world(rig: Dictionary, anim: Animation, created: Dictionary
 		local = Basis(q)
 	else:
 		local = rig["rest_local"][i]
-	if p < 0:
-		return local
-	return _created_world(rig, anim, created, String(rig["names"][p]), t) * local
+	var world := local
+	if p >= 0:
+		world = _created_world(rig, anim, created, String(rig["names"][p]), t, cache) * local
+	cache[key] = world
+	return world
 
 
 ## Clip denso. Devuelve el diccionario del ajuste (con `anim`, `tracks`,
@@ -804,6 +865,7 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 
 	# Una rejilla por cadena, compartida por sus huesos (ver `CHAINS`).
 	var wobble := float(entry.get("time_wobble", TIME_WOBBLE))
+	var pose_cache := {}
 	var grids := {}
 	var chain_of := {}
 	for chain in CHAINS:
@@ -819,10 +881,23 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 	# brazo el error de interpolacion del torso se cuela en el hombro: medido
 	# 25 grados en el barrido lateral).
 	var created := {}
+	var created_cache := {}
 	for chain_index in [0, 3, 4, 1, 2]:
 		var chain: Array = CHAINS[chain_index]
 		var times: Array[float] = grids[String(chain[0])]
 		var key_times := _wobble_times(times, float(ref["duration"]), wobble)
+		# La cadena mundial se calcula UNA vez por instante y la comparten todos
+		# los huesos de la cadena (antes se recalculaba por hueso: 19 veces).
+		# Solo se resuelven los huesos de la cadena y sus ancestros.
+		var wanted := {}
+		for bone_name_v in chain:
+			var idx := int(rig["index"].get(String(bone_name_v), -1))
+			while idx >= 0 and not wanted.has(rig["names"][idx]):
+				wanted[rig["names"][idx]] = true
+				idx = int(rig["parent"][idx])
+		var worlds: Array = []
+		for t in times:
+			worlds.append(_our_world(rig, ref, float(t), pose_cache, wanted))
 		for our_name_v in chain:
 			var our_name := String(our_name_v)
 			if not rig["index"].has(our_name):
@@ -834,10 +909,11 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 			var parent: int = rig["parent"][bone]
 			var parent_name := String(rig["names"][parent]) if parent >= 0 else ""
 			for k in times.size():
-				var own := (_our_world(rig, ref, float(times[k])) as Dictionary)[our_name] as Basis
+				var own := (worlds[k] as Dictionary)[our_name] as Basis
 				var local := own
 				if parent >= 0:
-					var pw := _created_world(rig, anim, created, parent_name, float(times[k]))
+					var pw := _created_world(rig, anim, created, parent_name,
+							float(times[k]), created_cache)
 					local = pw.inverse() * own
 				anim.track_insert_key(ti, float(key_times[k]),
 						local.get_rotation_quaternion())
@@ -860,8 +936,8 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 		anim.track_set_path(ti, NodePath("%s:hips" % skeleton_path))
 		anim.track_set_interpolation_type(ti, Animation.INTERPOLATION_LINEAR)
 		for k in hips_times.size():
-			var dy := float((reference_pose(ref, float(hips_times[k])) as Dictionary)["hips_y"]) \
-					* HIPS_HEIGHT_SCALE
+			var dy := float(_reference_cached(ref, float(hips_times[k]),
+					pose_cache)["hips_y"]) * HIPS_HEIGHT_SCALE
 			anim.track_insert_key(ti, float(hips_keys[k]),
 					BP.local_position(sk, hips, Vector3(0.0, dy, 0.0)))
 		tracks["hips.position"] = {

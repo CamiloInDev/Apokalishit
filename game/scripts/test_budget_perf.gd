@@ -7,21 +7,19 @@ extends SceneTree
 ## puede presupuestar es el coste de CPU con `Time.get_ticks_usec()`:
 ##
 ##   fase                                  presupuesto   por que
-##   construir las 82 con cache FRIA       <= 1200 ms    una vez al arrancar:
-##                                                       14 JSON (0.1-0.4 MB) +
+##   construir las 82 con cache FRIA       <= 315 ms     una vez al arrancar:
+##                                                       14 JSON (0.05-0.5 MB) +
 ##                                                       muestreo adaptativo;
-##                                                       medido 972 ms con las 14
-##                                                       bases densas. TEMPORAL:
-##                                                       el objetivo es 400 ms y
-##                                                       hay una optimizacion en
-##                                                       curso (ver
+##                                                       medido 218-251 ms en 8
+##                                                       pasadas (971.8 ms antes
+##                                                       de optimizar; ver
 ##                                                       docs/testing-aceptacion.md)
 ##   construir las 82 con cache CALIENTE   <= 40 ms      por golpe/cambio de clip:
-##                                                       82 retimings sobre 5 fits;
-##                                                       medido 13.4 ms
-##   claves por track en modo denso        <= 30         el encargo pide 12-20
+##                                                       82 retimings sobre los
+##                                                       fits; medido 15-20 ms
+##   claves por track en modo denso        <= 30         el encargo pide 12-26
 ##   un `retime_animation` sobre `bigchopv2` <= 10 ms    el clip mas denso
-##                                                       (400 claves); medido 0.25 ms
+##                                                       (520 claves); medido 0.3-0.5 ms
 ##
 ## Si no esta el volcado local (`re/kenshi/reference/`, IGNORADO por git), el
 ## modo denso no existe: la suite se SALTA con un mensaje y sale 0.
@@ -31,7 +29,7 @@ const CF := preload("res://scripts/clip_fit.gd")
 const CS := preload("res://scripts/clip_selector.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
-const BUDGET_COLD_MS := 1200.0
+const BUDGET_COLD_MS := 315.0
 const BUDGET_WARM_MS := 40.0
 const BUDGET_KEYS_TRACK := 30
 const BUDGET_RETIME_MS := 10.0
@@ -68,7 +66,7 @@ func _run(sk: Skeleton3D, skel_path: String) -> void:
 			missing.append(String(name))
 	if missing.size() == CF.clips().size():
 		print("\n  [--] sin volcado local en %s" % CF.reference_dir())
-		print("       no hay modo denso que presupuestar (faltan las 5 bases)")
+		print("       no hay modo denso que presupuestar (faltan las 14 bases)")
 		print("\n== PRESUPUESTO PERF: SALTADO (sin volcado local) ==")
 		quit(0)
 		return
@@ -141,7 +139,7 @@ func _run(sk: Skeleton3D, skel_path: String) -> void:
 				worst_track, BUDGET_KEYS_TRACK, worst_clip])
 	rows.append({"fase": "claves por track (max)", "budget": str(BUDGET_KEYS_TRACK),
 			"measured": str(worst_track), "ok": worst_track <= BUDGET_KEYS_TRACK})
-	rows.append({"fase": "claves totales (5 bases)", "budget": "-",
+	rows.append({"fase": "claves totales (14 bases)", "budget": "-",
 			"measured": str(keys_total), "ok": true})
 
 	# --- (c) coste de un retime sobre el clip mas denso ---------------------

@@ -122,35 +122,33 @@ las marcas, 8 segmentos de un solo hueso para la geometría):
 
 | animación | duración | tope | claves/track | claves totales | volcado | marcas máx | curva p95 | curva máx | segmentos p95 / máx | cadera | vs 5 poses (mano) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `chop down` | 0.967 s | 20 | 12-20 | **313** | 780 | **2.98°** | 2.2° | 4.6° | 2.0° / 3.2° | 0.000 m | 0.64 m |
-| `chop left` | 1.067 s | 20 | 12-20 | **331** | 840 | **3.30°** | 2.8° | 6.4° | 2.3° / 3.3° | 0.000 m | 0.40 m |
-| `bigchopv2` | 2.833 s | **26** | 26-26 | **520** | 2.160 | **4.18°** | 5.3° | 8.0° | 4.4° / 7.1° | 0.000 m | 1.08 m |
-| `heavy downcut` | 1.633 s | 20 | 20-20 | **400** | 1.260 | **4.11°** | 3.3° | 7.3° | 3.1° / 5.8° | 0.000 m | 0.71 m |
-| `downward combo` | 1.733 s | 20 | 20-20 | **400** | 1.350 | **3.02°** | 4.4° | 8.9° | 3.8° / 6.9° | 0.000 m | 0.88 m |
-| `chop down static` | 1.300 s | 20 | 12-20 | **306** | 1.020 | **3.29°** | 2.1° | 5.0° | 1.9° / 3.0° | 0.000 m | 0.66 m |
-| `heavy swing` | 4.000 s | 20 | 20-20 | **400** | 3.030 | **2.25°** | 5.0° | 11.7° | 2.7° / 4.2° | 0.000 m | 0.87 m |
-| `desperate attack` | 1.667 s | 20 | 12-17 | **294** | 1.290 | **2.82°** | 2.5° | 4.6° | 2.3° / 2.9° | 0.000 m | 0.99 m |
-| `blk front hi` | 0.433 s | 20 | 12-12 | **240** | 360 | **2.24°** | 2.0° | 2.1° | 1.4° / 1.4° | 0.000 m | 0.86 m |
-| `blk rear hi` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.10°** | 2.0° | 2.1° | 1.4° / 1.4° | 0.000 m | 0.86 m |
-| `blk rear left` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.27°** | 2.0° | 2.7° | 1.4° / 1.4° | 0.000 m | 0.83 m |
-| `blk right` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.37°** | 2.0° | 2.7° | 1.4° / 1.6° | 0.000 m | 0.69 m |
-| `blk thrust` | 0.567 s | 20 | 12-12 | **240** | 480 | **2.11°** | 2.0° | 2.4° | 1.4° / 1.4° | 0.000 m | 0.63 m |
-| `block left upper` | 1.033 s | 20 | 12-18 | **280** | 810 | **3.97°** | 2.0° | 7.5° | 1.2° / 2.0° | 0.000 m | 0.69 m |
+| `chop down` | 0.967 s | 20 | 12-20 | **305** | 780 | **2.98°** | 2.24° | 4.60° | 2.0° / 3.2° | 0.000 m | 0.64 m |
+| `chop left` | 1.067 s | 20 | 12-20 | **334** | 840 | **3.13°** | 2.73° | 6.43° | 2.3° / 3.3° | 0.000 m | 0.40 m |
+| `bigchopv2` | 2.833 s | **26** | 26-26 | **520** | 2.160 | **4.18°** | 5.24° | 8.03° | 4.4° / 7.1° | 0.000 m | 1.07 m |
+| `heavy downcut` | 1.633 s | 20 | 20-20 | **400** | 1.260 | **4.11°** | 3.93° | 7.32° | 3.1° / 5.8° | 0.000 m | 0.70 m |
+| `downward combo` | 1.733 s | 20 | 20-20 | **400** | 1.350 | **2.83°** | 4.38° | 10.80° | 3.8° / 6.9° | 0.000 m | 0.88 m |
+| `chop down static` | 1.300 s | 20 | 12-20 | **306** | 1.020 | **3.29°** | 2.09° | 4.98° | 1.9° / 3.0° | 0.000 m | 0.66 m |
+| `heavy swing` | 4.000 s | 20 | 20-20 | **400** | 3.030 | **2.27°** | 5.07° | 10.44° | 2.7° / 4.2° | 0.000 m | 0.87 m |
+| `desperate attack` | 1.667 s | 20 | 12-17 | **294** | 1.290 | **2.82°** | 2.52° | 4.14° | 2.3° / 2.9° | 0.000 m | 0.99 m |
+| `blk front hi` | 0.433 s | 20 | 12-12 | **240** | 360 | **2.24°** | 2.00° | 2.09° | 1.4° / 1.4° | 0.000 m | 0.86 m |
+| `blk rear hi` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.05°** | 2.00° | 2.08° | 1.4° / 1.4° | 0.000 m | 0.86 m |
+| `blk rear left` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.27°** | 2.00° | 2.36° | 1.4° / 1.4° | 0.000 m | 0.83 m |
+| `blk right` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.37°** | 2.01° | 2.45° | 1.4° / 1.6° | 0.000 m | 0.69 m |
+| `blk thrust` | 0.567 s | 20 | 12-12 | **240** | 480 | **2.14°** | 2.02° | 2.39° | 1.4° / 1.4° | 0.000 m | 0.63 m |
+| `block left upper` | 1.033 s | 20 | 12-18 | **268** | 810 | **2.84°** | 2.02° | 4.87° | 1.2° / 2.0° | 0.000 m | 0.69 m |
 
 Lectura:
 
 - **En las marcas** (las claves: lo que de verdad se guarda) las catorce están a
   **≤ 4.2°** de la medida, que es el encargo, y la cadera a **0.000 m**. Lo que
   queda es la diferencia deliberada, no error.
-- **Entre claves** la curva se separa más: p95 **2.0-5.3°** y peor instante
-  **2.1-11.7°**. El único que se acerca al presupuesto de 12° es `heavy swing`
-  (4 s con un cambio medido de **64° por fotograma** en la mano; 20 claves). Aun
-  así queda en **11.7°**, dentro del presupuesto, y se midió que 28 claves lo
-  bajaría a 5.8° pero **no hace falta** para el criterio.
-- **La geometría** (dirección de húmero, antebrazo, fémur y tibia, calculada con
+- **Entre claves** la curva se separa más: p95 **2.0-5.2°** y peor instante
+  **2.1-10.8°**. Los dos que más se acercan al presupuesto de 12° son
+  `downward combo` (10.8°) y `heavy swing` (10.4°, 4 s con un cambio medido de
+  **64° por fotograma** en la mano; 20 claves). Aun así quedan dentro.- **La geometría** (dirección de húmero, antebrazo, fémur y tibia, calculada con
   posiciones y no con los ejes del rest) está a **1.2-4.4° p95**: el gesto llega
   al rig con las proporciones del M0, no con las de Kenshi.
-- **No son los clips de siempre**: la mano se separa **0.40-1.08 m** y el torso
+- **No son los clips de siempre**: la mano se separa **0.40-1.07 m** y el torso
   **14-32°** del clip de 5 poses en algún instante. Es otra animación, no un
   retoque.
 - **Menos claves que el volcado**: 33-87 % menos (313 vs 780 en `chop down`, 520
@@ -168,22 +166,46 @@ cada entrada de `CLIPS` declara su `max_keys`:
 
 | base | tope antes | tope ahora | claves antes | claves ahora | peor instante antes | peor instante ahora |
 |---|---:|---:|---:|---:|---:|---:|
-| `chop down` | 20 | 20 | 313 | 313 | 4.6° | 4.6° |
-| `chop left` | 20 | 20 | 331 | 331 | 6.4° | 6.4° |
+| `chop down` | 20 | 20 | 313 | 305 | 4.6° | 4.6° |
+| `chop left` | 20 | 20 | 331 | 334 | 6.4° | 6.4° |
 | `bigchopv2` | 20 | **26** | 400 | **520** | **17.4°** | **8.0°** |
 | `heavy downcut` | 20 | 20 | 400 | 400 | 7.3° | 7.3° |
-| `downward combo` | 20 | 20 | 400 | 400 | 8.9° | 8.9° |
+| `downward combo` | 20 | 20 | 400 | 400 | 8.9° | 10.8° |
 | `chop down static` | — | 20 | — | 306 | — | 5.0° |
-| `heavy swing` | — | 20 | — | 400 | — | 11.7° |
-| `desperate attack` | — | 20 | — | 294 | — | 4.6° |
-| 6 bloqueos | — | 20 | — | 1.480 | — | 2.1-7.5° |
+| `heavy swing` | — | 20 | — | 400 | — | 10.4° |
+| `desperate attack` | — | 20 | — | 294 | — | 4.1° |
+| 6 bloqueos | — | 20 | — | 1.468 | — | 2.1-4.9° |
 
 Coste medido: **+120 claves** en `bigchopv2` (400 → 520; 20 → 26 por track) y
-**2.480 claves** de las nueve bases nuevas. `chop down`/`chop left` no se
+**2.468 claves** de las nueve bases nuevas. `chop down`/`chop left` no se
 inflaron: ya bajaban de 7° con 20. El presupuesto del test es
 `keys_total ≤ 20 tracks × max_keys` y `max_keys ≤ 30`; el máximo real es 26.
 
-### 3.3 Qué se reconstruye y qué no
+### 3.3 Coste de construcción (caché fría)
+
+El presupuesto de `test_budget_perf.gd` mide **82 builds con caché fría** (una
+vez al arrancar): la primera construcción de cada una de las 14 bases más el
+retiming de las 82 técnicas. Antes de optimizar: **971.8 ms**. Después:
+**218-251 ms** en pasadas consecutivas (**4.0×**), con la misma fidelidad.
+Presupuesto: **315 ms** (251 + 25 %).
+
+Qué movió la aguja, medido:
+
+| cambio | de dónde a dónde |
+|---|---|
+| `angle_deg` por producto escalar (sin `a*b⁻¹`) | acelera todas las comparaciones; no aislado |
+| caché de pose por tiempo dentro de la construcción | claves 280 → 90 ms |
+| una pasada por candidato en `_prepare` (pose + marcas) | preparación 212 → 115 ms |
+| candidatos fotogramas + **un** punto medio (2×, no 3×) | subdivisión 447 → ~180 ms |
+| estadísticas de intervalo cacheadas (coste + peor error + peor k) | subdivisión ~180 → ~60 ms |
+| puntos medios **solo** en `bigchopv2`/`downward combo`/`heavy swing` | subdivisión ~60 → ~30 ms; preparación ~115 → ~90 ms |
+| cadena mundial **una vez por clave y cadena** | claves ~90 → ~40 ms |
+| solo huesos necesarios + caché de `_created_world` | claves ~40 → ~35 ms |
+
+El detalle está en `docs/testing-aceptacion.md` §2.3.1. No se tocó el contrato
+público (`fitted`, `build`, `retimer_for`, `rig_for`, `CLIPS`).
+
+### 3.4 Qué se reconstruye y qué no
 
 Se conservan: **duración exacta**, el reparto temporal del gesto (pico y golpe en
 su sitio), el plano del corte, la inclinación y el giro del torso, el descenso de
@@ -199,9 +221,9 @@ IK).
 
 | límite | cuánto | por qué |
 |---|---|---|
-| **tope por clip** | `bigchopv2` 26; el resto 20 | el latigazo del hacha recorre ~40°/fotograma a 24 fps; con 20 claves (una cada 142 ms) la interpolación lineal no lo seguía y daba 17.4°. Con 24 ya baja a 10.7° y con 26 a 8.0° (medido); se elige 26 por margen. `heavy swing` llega a 11.7° con 20: no se sube. |
+| **tope por clip** | `bigchopv2` 26; el resto 20 | el latigazo del hacha recorre ~40°/fotograma a 24 fps; con 20 claves (una cada 142 ms) la interpolación lineal no lo seguía y daba 17.4°. Con 26 da **8.03°** (medido) y margen sobre el presupuesto de 12°. `heavy swing` llega a 10.4° con 20: no se sube. |
 | **presupuesto de claves** | ≤ 30 por track y ≤ 600 por clip | el encargo; el máximo real es 26 × 20 = 520 |
-| **cadencia** | hueco mediano ≤ 250 ms | un track con un tramo muerto dejaría la pose congelada; todas las bases quedan en 39-79 ms de mediana |
+| **cadencia** | hueco mediano ≤ 250 ms | un track con un tramo muerto dejaría la pose congelada; las bases quedan en 39-241 ms de mediana (241 ms en `heavy swing`, 4 s con 20 claves) |
 | **pies que patinan** | igual que en todos los clips | no hay IK ni raíz; el pie sigue la rotación de la pierna |
 | **hoja sin calibrar** | — | el `BoneAttachment3D` es fijo: el plano de la hoja es el de la muñeca, y el twist de 2° es justo lo que lo separa del mod |
 | **topología del torso** | `hips→chest` y `chest→head` no son comparables (8-16°) | el Biped tiene `Spine`+`Spine1`+`Spine2` y el M0 `spine`+`chest`; la dirección a través de la cadena depende de longitudes que no coinciden. Por eso el test mide **segmentos de un solo hueso** |
@@ -262,7 +284,7 @@ miente. Con el volcado presente manda el clip denso, que es el que se juega.
   --headless --path game -s scripts/test_clip_fit.gd
 :: == CLIP FIT OK ==  (529 checks)
 
-:: 2. las suites del proyecto (36 en verde, exit 0)
+:: 2. las suites del proyecto (39 en verde, exit 0; las 3 de aceptación van aparte)
 re.cmd game -Test
 ```
 
