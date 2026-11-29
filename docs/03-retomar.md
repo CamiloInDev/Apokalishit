@@ -85,14 +85,15 @@ Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== LUCHADOR OK ==`, `== AMAGO OK ==`, `== INSTANCIAS OK ==`, `== MODS OK ==`,
 `== ZONAS OK ==`, `== FACCIONES OK ==`, `== ARMADURA OK ==`,
 `== IA ESCUADRA OK ==`, `== CLIP SELECTOR OK ==`, `== ECONOMIA OK ==`,
-`== ESCUADRA OK ==` y `== MUNDO OK ==`, y exit 0. Cubre: hesitate, impacto,
-bloqueo, cancelación, combo, eventos, selector por pesos, remapeo temporal,
-recorte a `playback_s`, las 44 técnicas, el `.glb` (huesos, skin, katana en
-`hand.R`), el clip de hueso retimeado, la coreografía de la hoja, el esqueleto
-de daño (fórmula de Ghidra), el luchador (vida, bloqueo, KO), el amago, las
-instancias arma×grada, las 38 técnicas de mods, la vida por zona con stun, las
-facciones/escuadras, la armadura por piezas, el árbitro de IA, el selector de
-clip, la economía, la arena 1 vs N y los pueblos.
+`== ESCUADRA OK ==`, `== MUNDO OK ==` y `== CLIP DESCENDENTE OK ==`, y
+exit 0. Cubre: hesitate, impacto, bloqueo, cancelación, combo, eventos,
+selector por pesos, remapeo temporal, recorte a `playback_s`, las 44 técnicas,
+el `.glb` (huesos, skin, katana en `hand.R`), el clip de hueso retimeado, la
+coreografía de la hoja, el esqueleto de daño (fórmula de Ghidra), el luchador
+(vida, bloqueo, KO), el amago, las instancias arma×grada, las 38 técnicas de
+mods, la vida por zona con stun, las facciones/escuadras, la armadura por
+piezas, el árbitro de IA, el selector de clip, la economía, la arena 1 vs N,
+los pueblos y el clip descendente.
 
 Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 

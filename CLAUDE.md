@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 18 suites headless en verde (`re game -Test`).
+  con rig articulado. 19 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -36,6 +36,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Selector de clip**: 14 técnicas laterales (2 base + 12 Nitoryu) usan
   `ClipLateral`; arena y A/B anotan `clip` (`game/scripts/clip_selector.gd`,
   `docs/m0-clips.md`, 89 checks).
+- **Clip descendente**: `zangeki1` recreado (90 checks); el selector reparte
+  26 descendente / 14 lateral / 42 sagital de 82 (`clip_downward.gd`,
+  `docs/m0-clip-downward.md`).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
@@ -130,7 +133,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para
