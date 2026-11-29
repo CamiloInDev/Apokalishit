@@ -617,7 +617,6 @@ Escuadra 1 vs N (`test_squad_arena.gd`, 51 checks):
 | reset | levanta a todos, vuelve al `#1`, deja la formación y la vida llena |
 | HUD | `P2 vivos/total`, `slots N`, lista `esc:` con `>` en el objetivo y `P2 objetivo:` |
 
-<<<<<<< HEAD
 Sangre (`test_body_parts.gd`, dentro de la suite de zonas; 190 checks en total):
 
 | Invariante | Qué comprueba |

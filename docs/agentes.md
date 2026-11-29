@@ -108,6 +108,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 18:15 | AH | **integrado** en `main` (`02c244a`): katana de 1.246 m y 152 tris; 18 suites verdes. |
 | 2026-11-29 18:30 | AF | **integrado** en `main` (`f10c0c4`): tercer clip descendente (90 checks), suite 19. |
 | 2026-11-29 18:45 | J+++++ | **integrado** en `main` (`a5b1256`): KO por sangre; sim 56 % sangre / 40 % órgano / 4 % vida. |
+| 2026-11-29 19:00 | AK | **integrado** en `main` (`fc8ee06`): botín en arena (68 checks), suite 20. |
 
 ## Datos de trabajo en `lane-b`
 
