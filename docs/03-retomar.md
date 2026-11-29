@@ -88,7 +88,7 @@ Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== ESCUADRA OK ==`, `== MUNDO OK ==`, `== CLIP DESCENDENTE OK ==` y
 `== BOTIN OK ==`, `== CALIDAD ARMADURA OK ==`, `== DIALOGO OK ==` y
 `== TRATAMIENTO OK ==`, `== EQUIPO LUCHADOR OK ==`, `== INVENTARIO OK ==` y
-`== GUARDADO OK ==`, y exit 0. Cubre: hesitate, impacto, bloqueo, cancelación,
+`== GUARDADO OK ==` y `== IA ENEMIGA OK ==`, y exit 0. Cubre: hesitate, impacto, bloqueo, cancelación,
 combo, eventos, selector por pesos, remapeo temporal, recorte a `playback_s`,
 las 44 técnicas, el `.glb` (huesos, skin, katana en `hand.R`), el clip de hueso
 retimeado, la coreografía de la hoja, el esqueleto de daño (fórmula de Ghidra),
@@ -96,7 +96,8 @@ el luchador (vida, bloqueo, KO), el amago, las instancias arma×grada, las 38
 técnicas de mods, la vida por zona con stun, las facciones/escuadras, la
 armadura por piezas, el árbitro de IA, el selector de clip, la economía, la
 arena 1 vs N, los pueblos, el clip descendente, el botín, la calidad de armadura,
-el diálogo, los tratamientos, el equipo instanciado, el inventario y el guardado.
+el diálogo, los tratamientos, el equipo instanciado, el inventario, el guardado y la IA
+enemiga.
 
 Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 

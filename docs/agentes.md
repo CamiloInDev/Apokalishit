@@ -121,6 +121,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 21:30 | AR+ | **integrado** en `main` (`32f6eca`): guardado v2 con condición de combate; 351 checks. |
 | 2026-11-29 21:45 | AT | **integrado** en `main` (`b618a54`): clip lateral calibrado (4.29/4.78). |
 | 2026-11-29 22:00 | AU | **integrado** en `main` (`1780429`): clip sagital calibrado (1.39/4.53). |
+| 2026-11-29 22:15 | AV | **integrado** en `main` (`2b2d14f`): IA de enemigo (94 checks), suite 27. |
 
 ## Datos de trabajo en `lane-b`
 

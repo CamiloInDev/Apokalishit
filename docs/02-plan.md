@@ -123,6 +123,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
         relaciones, con validador y modelo `faction.gd` (`docs/m2-facciones.md`).
   - [x] Árbitro de IA: composición, líder, `attack_slots` medidos (1 + racial)
         y topes 10/30 (`game/scripts/ai_director.gd`, 133 checks).
+  - [x] IA de enemigo: approach/attack/block/retreat (`enemy_ai.gd`, 94 checks).
   - [ ] Tabla de enums de `AI_TASK`, estado de mundo y árbitro de ataque.
 - Economía y comercio (`VENDOR_LIST`, precios)
   - [x] Volcado: 541 items, 159 listas, 327 tiendas y 21 grupos de loot; precio
