@@ -114,6 +114,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 - Economía y comercio (`VENDOR_LIST`, precios)
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)
   - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
+  - [x] Armadura por piezas: 5 slots, una pieza por parte por cobertura (94 checks).
 
 ## M3 — Mundo propio
 

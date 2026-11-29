@@ -91,6 +91,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 14:40 | W | **integrado** en `main` (`11fc48e`): clip lateral `kiriharai` (13 tracks, arco 0.75 m, 75 checks). |
 | 2026-11-29 14:45 | AA | **en curso**: selector sagital/lateral en arena y A/B (suite 13). |
 | 2026-11-29 14:45 | AB | **en curso**: economía/loot (`economy.json`, `economy.gd`). |
+| 2026-11-29 15:00 | J++ | **integrado** en `main` (`832f632`): armadura por piezas (5 slots, 94 checks), suite 13. |
 
 ## Datos de trabajo en `lane-b`
 

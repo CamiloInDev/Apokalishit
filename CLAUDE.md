@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 12 suites headless en verde (`re game -Test`).
+  con rig articulado. 13 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -61,6 +61,9 @@ tiempos y fórmulas, y se reimplementa.
   `docs/m1-instancias.md`, 99 checks).
 - **Vida por zona**: 7 partes con fracciones, `affects skills/move`, `death` y
   `severance`, stun/KO (`game/scripts/fighter.gd`, `docs/m2-combate.md`).
+- **Armadura por piezas**: 5 slots reales (head/body/legs/feet/shirt), una pieza
+  por parte por cobertura, stun por pieza; HP 150 a escala del daño nuevo
+  (94 checks, `game/scripts/fighter.gd`).
 - **Armadura y reach medidos**: tabla clase×material y `reach = 0.05 × length`
   integrados en `damage.gd` (`docs/m1-formula-ghidra-2.md`).
 - **Retarget de referencia**: clip de MCA a nuestro rig (19/20 huesos, arcos y
@@ -102,7 +105,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

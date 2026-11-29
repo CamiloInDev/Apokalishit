@@ -31,12 +31,13 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Armadura y reach (Ghidra) | ✅ integrados: katana 15 → 14.4 (cloth) / 3.5 (plate medium); `reach = 0.05 × length` (katana 1.05 m) | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Retarget de referencia | ✅ clip de MCA a nuestro rig: 19/20 huesos, arcos y tiempos exactos (37 checks) | `scripts/retarget_mca.py`, `docs/anim-retarget.md` |
 | Facciones/IA M2 | ✅ 103 facciones, 967 escuadras y 220 paquetes de IA; 87 checks | `game/data/factions.json`, `squads.json`, `ai_packages.json`, `docs/m2-facciones.md` |
+| Armadura por piezas | ✅ 5 slots reales, selección por cobertura, stun por pieza; 94 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
 | Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 12 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 13 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, katana y ropa por placas | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -265,7 +266,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 12 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones)
+re game -Test       :: 13 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -373,6 +374,7 @@ el juego.
 | 2026-11-29 | **Facciones/IA** (carril T): 103 facciones, 967 escuadras, 220 paquetes de IA y 202 relaciones; 87 checks. `type_63` no son escuadras únicas; 3 parejas de relación se contradicen |
 | 2026-11-29 | **Armadura y reach** (carril V): tabla clase×material en `damage.gd` (katana 15 → 14.4 cloth / 3.5 plate), slot 8, calidad y `reach` en metros; 255 checks |
 | 2026-11-29 | **Clip lateral** (carril W): `katana_kiriharai` medido (1.667 s, pico 59.4 %, arco 0.89 m); clip propio de 13 tracks, arco 0.75 m, 75 checks. Se elige por técnica en AA |
+| 2026-11-29 | **Armadura por piezas** (carril J++): 5 slots reales, una pieza por parte por cobertura, stun por pieza; HP 150 a escala del daño nuevo; 94 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -385,7 +387,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (12 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (13 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
@@ -394,7 +396,7 @@ el juego.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK / ARMADURA OK.
 2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect
