@@ -315,7 +315,7 @@ func move_speed_factor() -> float:
 func ko_skill_factor() -> float:
 	var lo := stun_const("knockout_mult_1", 4.0)
 	var hi := stun_const("knockout_mult_99", 1.0)
-	return lerpf(lo, hi, DMG.skill_factor(toughness()))
+	return lerpf(lo, hi, clampf((toughness() - 1.0) / 98.0, 0.0, 1.0))
 
 
 func stun_const(key: String, fallback := 0.0) -> float:
@@ -355,7 +355,12 @@ func is_staggered() -> bool:
 func stun_for(damage: Dictionary, part: String) -> float:
 	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
 	var cis := clampf(float(armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
-	var base := float(damage.get("stun", cut * cis))
+	var base := float(damage.get("stun", 0.0))
+	# `Damage.hit` v2 devuelve stun 0 si la parte no esta cubierta. En el
+	# prototipo el luchador lleva UNA pieza: si no hay cobertura, se usa su
+	# `cut_into_stun` igualmente (documentado en docs/m2-combate.md).
+	if base <= 0.0:
+		base = cut * cis
 	return maxf(0.0, base * part_coef(part, "ko_mult", 1.0) * ko_skill_factor())
 
 
