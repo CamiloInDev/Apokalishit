@@ -1,0 +1,630 @@
+{
+  "version": 1,
+  "fecha": "2026-11-29",
+  "fuente": "re/kenshi/dumps (copia local, no versionada) + game/scripts/*.gd",
+  "descripcion": "Indice de mecanicas de Kenshi: que esta implementado, que dato esta listo, que necesita ingenieria inversa y que no se extrajo. Companero de docs/mecanicas-catalogo.md.",
+  "estados": ["implementado", "dato_listo", "necesita_re", "no_extraido"],
+  "familias": ["combate", "atributos", "equipo", "facciones_ia", "economia", "mundo_dialogo", "animacion"],
+  "mecanicas": [
+    {
+      "id": "tech_phases",
+      "familia": "combate",
+      "fuente": "combat_timings.csv / COMBAT_TECHNIQUE (tc 17): anim hesitate point, anim stop frame 1/2, anim blocked frame 1/2, acceptable end time, anim speed mult, num frames",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "combo_hits",
+      "familia": "combate",
+      "fuente": "combat_timings.csv: num techniques, power 1/2, impact2_s",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "timed_events",
+      "familia": "combate",
+      "fuente": "combat_timings.csv: events (%) + ANIMATION_EVENT (tc 105)",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "cancel_window",
+      "familia": "combate",
+      "fuente": "combat_timings.csv: acceptable end time",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "block_clash",
+      "familia": "combate",
+      "fuente": "combat_timings.csv: anim blocked frame 1/2 (choque contra el arma del rival)",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "hit_stop",
+      "familia": "combate",
+      "fuente": "constante de diseno en game/scripts/arena.gd (HIT_STOP = 0.10 s); NO medida en Kenshi",
+      "registros": 0,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "weapon_matrix",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: flags katanas, sabre, blunt, hackers, heavy weapons, polearm, unarmed",
+      "registros": 60,
+      "estado": "implementado",
+      "depende_de": ["weapon_stats"],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "attack_distance",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: attack distance, attack distance min vs static",
+      "registros": 60,
+      "estado": "implementado",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "skill_gate",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: min skill, max skill, chance",
+      "registros": 60,
+      "estado": "implementado",
+      "depende_de": ["skill_table"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "block_chance",
+      "familia": "combate",
+      "fuente": "CONSTANTS: base block chance, block chance increase/reduction per 10levels; STATS: defence, dodge. Esqueleto hipotesis en game/scripts/damage.gd::block_chance (otra rama, sin integrar)",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["skill_table", "block_clash"],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "damage_curves",
+      "familia": "combate",
+      "fuente": "CONSTANTS: cut/blunt damage 1 y 99, damage multiplier, pierce damage multiplier, unarmed damage mult; WEAPON: multiplicadores y power 1/2. Esqueleto hipotesis en game/scripts/damage.gd (otra rama, sin integrar en la arena)",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["weapon_stats", "skill_table"],
+      "coste": "L",
+      "impacto": "alto"
+    },
+    {
+      "id": "armour_reduction",
+      "familia": "combate",
+      "fuente": "ARMOUR: cut/blunt def bonus, pierce def mult, class, weight; CONSTANTS: damage resistance min/max; MATERIAL_SPEC. La tabla clase x material x calidad NO esta en los CSV (esqueleto en damage.gd::class_material_resistance devuelve 0)",
+      "registros": 257,
+      "estado": "necesita_re",
+      "depende_de": ["armour_stats", "damage_curves"],
+      "coste": "L",
+      "impacto": "alto"
+    },
+    {
+      "id": "stagger_ko",
+      "familia": "combate",
+      "fuente": "CONSTANTS: knockout mult 1 y 99, knockout time base, stun recovery rate, stumble damage max; LOCATIONAL_DAMAGE: KO mult",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["locational_damage"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "attack_slots",
+      "familia": "combate",
+      "fuente": "CONSTANTS: max num attack slots; RACE: extra attack slots; COMBAT_TECHNIQUE: max simultaneous hits",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["tech_phases", "stagger_ko"],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "feint_hesitate",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: anim hesitate point (ventana medida; el aborto del golpe no existe en el juego)",
+      "registros": 44,
+      "estado": "dato_listo",
+      "depende_de": ["tech_phases"],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "dodge_techniques",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: is dodge + tecnicas Dodge back, Dodge back fall, Dodge back fly (tiempos medidos)",
+      "registros": 44,
+      "estado": "dato_listo",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "prone_stumble",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: is prone, is stumble dodge; ANIMATION: big stumble",
+      "registros": 44,
+      "estado": "dato_listo",
+      "depende_de": ["tech_phases", "stagger_ko"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "locational_damage",
+      "familia": "combate",
+      "fuente": "LOCATIONAL_DAMAGE (tc 16): KO mult, affects move speed, affects skills, collapses, death, severance, body part type",
+      "registros": 11,
+      "estado": "dato_listo",
+      "depende_de": ["damage_curves"],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "limb_targeting",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: limb 1, limb 2, use L arm, use R arm (no exportado a combat.json)",
+      "registros": 60,
+      "estado": "dato_listo",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "attack_direction",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: attack direction 1/2 (enum 1-9 sin doc; direcciones ya en combat.json)",
+      "registros": 60,
+      "estado": "dato_listo",
+      "depende_de": ["tech_phases"],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "encumbrance_limit",
+      "familia": "combate",
+      "fuente": "COMBAT_TECHNIQUE: max encumbrance (999 = sin tope)",
+      "registros": 60,
+      "estado": "dato_listo",
+      "depende_de": ["strength_encumbrance"],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "skill_table",
+      "familia": "atributos",
+      "fuente": "STATS (tc 25): 33 skills por plantilla (attack, defence, dodge, dexterity, strength, toughness2, armas, ...)",
+      "registros": 62,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "xp_curve",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: exp gain multiplier, skill diff xp 0x penalty, skill diff xp 2x bonus, xp rate athletics/strength/toughness",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["skill_table"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "toughness_ko_point",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: min toughness ko point, max toughness ko point",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["skill_table", "stagger_ko"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "strength_encumbrance",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: weight strength diff 1x/max, encumbrance base, carry weight mult, carry person weight; RACE: strength",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["skill_table"],
+      "coste": "M",
+      "impacto": "bajo"
+    },
+    {
+      "id": "bleed_blood",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: bleed rate, bleeding clot rate, immediate blood loss, blood recovery rate; RACE: max/min blood",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["locational_damage"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "race_multipliers",
+      "familia": "atributos",
+      "fuente": "RACE (tc 7): combat move speed mult, athletics mult, dexterity, strength, extra attack slots, self healing",
+      "registros": 99,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "hunger_starvation",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: hunger rate, bed hunger rate, starvation time; RACE: hunger rate",
+      "registros": 3,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "robot_wear",
+      "familia": "atributos",
+      "fuente": "CONSTANTS: robot wear rate, robot medic speed mult; RACE: is robot, heal stat, self healing",
+      "registros": 3,
+      "estado": "dato_listo",
+      "depende_de": ["race_multipliers"],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "weapon_stats",
+      "familia": "equipo",
+      "fuente": "WEAPON (tc 2): cut/blunt/pierce damage multiplier, armour penetration, weight kg, long.length, attack/defence mod, can block, skill category",
+      "registros": 68,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "weapon_grades",
+      "familia": "equipo",
+      "fuente": "WEAPON_MANUFACTURER (tc 51): cut/blunt damage mod, price mod, weight mod, min cut damage",
+      "registros": 18,
+      "estado": "dato_listo",
+      "depende_de": ["weapon_stats"],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "armour_stats",
+      "familia": "equipo",
+      "fuente": "ARMOUR (tc 3): cut/blunt def bonus, pierce def mult, weight, value, slot, class, part coverage, material, bonus a skills",
+      "registros": 257,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "equipment_slots",
+      "familia": "equipo",
+      "fuente": "long.slot en ARMOUR, ITEM y CONTAINER (enum sin doc)",
+      "registros": 257,
+      "estado": "dato_listo",
+      "depende_de": ["armour_stats"],
+      "coste": "S",
+      "impacto": "medio"
+    },
+    {
+      "id": "clothing_containers",
+      "familia": "equipo",
+      "fuente": "MATERIAL_SPECS_CLOTHING (tc 47) + CONTAINER (tc 46) + ATTACHMENT (tc 6) + CHARACTER_PHYSICS_ATTACHMENT (tc 87)",
+      "registros": 305,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "material_specs",
+      "familia": "equipo",
+      "fuente": "MATERIAL_SPEC (tc 44) + MATERIAL_SPECS_WEAPON (tc 50): texturas y propiedades de material",
+      "registros": 308,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "weapon_anim_category",
+      "familia": "equipo",
+      "fuente": "WEAPON: skill category animation override (que animacion usa cada categoria)",
+      "registros": 68,
+      "estado": "dato_listo",
+      "depende_de": ["weapon_stats"],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "faction_table",
+      "familia": "facciones_ia",
+      "fuente": "FACTION (tc 10): default relation, ranks, ref.squads, ref.residents, fundamental type, anti slavery, offers bounties",
+      "registros": 161,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "faction_relations",
+      "familia": "facciones_ia",
+      "fuente": "FACTION: ref.relations, default relation, business relations, enemy classification",
+      "registros": 161,
+      "estado": "necesita_re",
+      "depende_de": ["faction_table"],
+      "coste": "L",
+      "impacto": "medio"
+    },
+    {
+      "id": "npc_templates",
+      "familia": "facciones_ia",
+      "fuente": "CHARACTER (tc 1, archivo squads.csv): ref.stats, ref.race, ref.weapons, ref.clothing, ref.faction, wages, money",
+      "registros": 988,
+      "estado": "dato_listo",
+      "depende_de": ["skill_table"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "squad_templates",
+      "familia": "facciones_ia",
+      "fuente": "SQUAD_TEMPLATE (tc 52) + UNIQUE_SQUAD_TEMPLATE (tc 63/77): ref.squad, ref.leader, ref.vendors, num random chars",
+      "registros": 1171,
+      "estado": "dato_listo",
+      "depende_de": ["npc_templates"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "spawn_stats",
+      "familia": "facciones_ia",
+      "fuente": "SQUAD_TEMPLATE: combat/ranged/stealth/unarmed stats, stats randomise, armour grade, ref.weapon level",
+      "registros": 1166,
+      "estado": "dato_listo",
+      "depende_de": ["squad_templates", "weapon_stats", "armour_stats"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "ai_packages",
+      "familia": "facciones_ia",
+      "fuente": "AI_PACKAGE (tc 72): ref.Squad AI Goals, ref.Leader AI Goals, signal func, unloaded func",
+      "registros": 275,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "ai_tasks",
+      "familia": "facciones_ia",
+      "fuente": "AI_TASK (tc 22): classification, ending, enum, targeting (4 enteros sin tabla de enums)",
+      "registros": 143,
+      "estado": "necesita_re",
+      "depende_de": [],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "diplomacy_campaigns",
+      "familia": "facciones_ia",
+      "fuente": "FACTION_CAMPAIGN (tc 93) + DIPLOMATIC_ASSAULTS (tc 70) + SINGLE_DIPLOMATIC_ASSAULT (tc 71)",
+      "registros": 311,
+      "estado": "dato_listo",
+      "depende_de": ["faction_table"],
+      "coste": "L",
+      "impacto": "bajo"
+    },
+    {
+      "id": "bounties",
+      "familia": "facciones_ia",
+      "fuente": "FACTION/SQUAD_TEMPLATE: bounty amount, bounty amount fuzz, bounty chance, assigns bounties",
+      "registros": 161,
+      "estado": "dato_listo",
+      "depende_de": ["faction_table"],
+      "coste": "M",
+      "impacto": "bajo"
+    },
+    {
+      "id": "town_population",
+      "familia": "facciones_ia",
+      "fuente": "TOWN (tc 13) + BUILDING (tc 0) + BUILDING_FUNCTIONALITY (tc 62) + BUILDING_PART (tc 29)",
+      "registros": 3184,
+      "estado": "dato_listo",
+      "depende_de": ["faction_table", "squad_templates"],
+      "coste": "L",
+      "impacto": "bajo"
+    },
+    {
+      "id": "item_catalog",
+      "familia": "economia",
+      "fuente": "ITEM (tc 4): value, weight kg, stackable, slot, profitability, quality, ref.ingredients",
+      "registros": 416,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "vendor_lists",
+      "familia": "economia",
+      "fuente": "VENDOR_LIST (tc 49): money item prob, items count, money item min/max, ref.weapons/items/clothing; SQUAD_TEMPLATE: vendor money, vendors refresh time",
+      "registros": 187,
+      "estado": "dato_listo",
+      "depende_de": ["item_catalog", "squad_templates"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "price_model",
+      "familia": "economia",
+      "fuente": "CONSTANTS: global/trade price mult, trade profit margins, food/clothing/armor/sword/robotics/loot price mult; value de ITEM y WEAPON",
+      "registros": 3,
+      "estado": "necesita_re",
+      "depende_de": ["item_catalog", "faction_relations"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "research_tree",
+      "familia": "economia",
+      "fuente": "RESEARCH (tc 21): level, money, time, ref.requirements, ref.enable buildings/armour/weapon type",
+      "registros": 275,
+      "estado": "dato_listo",
+      "depende_de": ["item_catalog"],
+      "coste": "L",
+      "impacto": "bajo"
+    },
+    {
+      "id": "loot_tables",
+      "familia": "economia",
+      "fuente": "ITEM_PLACEMENT_GROUP (tc 83) + NEST_ITEM (tc 86) + CONSTANTS: loot price mult; CONTAINER ref.contents",
+      "registros": 50,
+      "estado": "dato_listo",
+      "depende_de": ["item_catalog"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "new_game_start",
+      "familia": "economia",
+      "fuente": "NEW_GAME_STARTOFF (tc 64): dinero, equipo y posicion inicial",
+      "registros": 23,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "bajo"
+    },
+    {
+      "id": "dialogue_records",
+      "familia": "mundo_dialogo",
+      "fuente": "DIALOGUE (tc 18) + DIALOGUE_LINE (tc 19, text0-text33, speaker, conditions, effects)",
+      "registros": 26092,
+      "estado": "dato_listo",
+      "depende_de": ["faction_table"],
+      "coste": "XL",
+      "impacto": "bajo"
+    },
+    {
+      "id": "dialogue_conditions",
+      "familia": "mundo_dialogo",
+      "fuente": "DIALOG_ACTION (tc 31, SIN ESQUEMA en fcs.def): action name, compare by, condition name, tag, who, action value",
+      "registros": 21225,
+      "estado": "necesita_re",
+      "depende_de": ["dialogue_records", "faction_relations"],
+      "coste": "XL",
+      "impacto": "bajo"
+    },
+    {
+      "id": "dialogue_packages",
+      "familia": "mundo_dialogo",
+      "fuente": "Paquetes de dialogo por arquetipo (tc 73 y tc 84): ref.lines, speaker, target is type",
+      "registros": 702,
+      "estado": "dato_listo",
+      "depende_de": ["dialogue_records"],
+      "coste": "L",
+      "impacto": "bajo"
+    },
+    {
+      "id": "biomes_weather",
+      "familia": "mundo_dialogo",
+      "fuente": "BIOMES (tc 28) + BIOME_GROUP (tc 95) + WEATHER (tc 80) + SEASON (tc 81) + MAP_FEATURES (tc 69)",
+      "registros": 694,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "L",
+      "impacto": "bajo"
+    },
+    {
+      "id": "wildlife_combat",
+      "familia": "mundo_dialogo",
+      "fuente": "ANIMAL_CHARACTER (tc 76) + WILDLIFE_BIRDS (tc 68) + ANIMAL_ANIMATION (tc 5); armas dog/elephant/giraffe type",
+      "registros": 138,
+      "estado": "dato_listo",
+      "depende_de": ["npc_templates"],
+      "coste": "M",
+      "impacto": "medio"
+    },
+    {
+      "id": "world_state",
+      "familia": "mundo_dialogo",
+      "fuente": "WORLD_EVENT_STATE: declarado en fcs_schema.json, 0 registros en base ni en los 3 mods",
+      "registros": 0,
+      "estado": "no_extraido",
+      "depende_de": [],
+      "coste": "XL",
+      "impacto": "bajo"
+    },
+    {
+      "id": "measured_clips",
+      "familia": "animacion",
+      "fuente": "anim_all.csv: 365 skeletons OGRE -> 564 animaciones con duration_s y tracks",
+      "registros": 564,
+      "estado": "dato_listo",
+      "depende_de": [],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "retiming",
+      "familia": "animacion",
+      "fuente": "game/scripts/retiming.gd: mapa src_marks -> dst_marks sobre cualquier Animation, recortada a playback_s",
+      "registros": 44,
+      "estado": "implementado",
+      "depende_de": ["tech_phases", "measured_clips"],
+      "coste": "S",
+      "impacto": "alto"
+    },
+    {
+      "id": "bone_clip",
+      "familia": "animacion",
+      "fuente": "game/scripts/bone_clip.gd: 9 tracks ROTATION_3D (brazo, torso, piernas) sobre Skeleton3D, retimeados",
+      "registros": 1,
+      "estado": "implementado",
+      "depende_de": ["retiming"],
+      "coste": "M",
+      "impacto": "alto"
+    },
+    {
+      "id": "animation_records",
+      "familia": "animacion",
+      "fuente": "ANIMATION (tc 24): loop, is action, play speed, max/min speed, damage ideal por pierna, stealth mode",
+      "registros": 197,
+      "estado": "dato_listo",
+      "depende_de": ["measured_clips"],
+      "coste": "S",
+      "impacto": "bajo"
+    }
+  ]
+}
