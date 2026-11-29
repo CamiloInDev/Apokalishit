@@ -64,6 +64,9 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] **Segundo clip propio** lateral (`kiriharai`) a partir de las medidas, sin
       copiar la animación del mod (carril W; 75 checks, arco 0.75 m)
 - [x] **Selector de clip** por técnica en arena y A/B: 14 laterales (AA, 89 checks)
+- [x] **Mallas de referencia**: parser OGRE propio (554 mallas): katana real
+      1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm (`docs/anim-mesh.md`)
+- [ ] **Katana del maniquí** a escala real (carril AH)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial): falta el voto humano
 - [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)
