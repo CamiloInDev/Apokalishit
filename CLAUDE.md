@@ -39,6 +39,8 @@ tiempos y fórmulas, y se reimplementa.
 - **Clip descendente**: `zangeki1` recreado (90 checks); el selector reparte
   26 descendente / 14 lateral / 42 sagital de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).
+- **Clip pesado**: `heavy downcut` con pico al 53 % y 6 poses, distinto del
+  descendente (`game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md`, 123 checks).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
@@ -151,6 +153,9 @@ tiempos y fórmulas, y se reimplementa.
   `town_regions.json`, `docs/m3-regiones.md`).
 - **Texto colombiano**: 504 líneas originales por facción y contexto
   (`game/data/world_text.json`, `docs/m3-texto.md`); falta cablearlo al HUD.
+- **Topónimos**: 348/348 pueblos con nombre colombiano + 34 en reserva
+  (`game/data/world_names.json`, `docs/m3-nombres.md`); falta consumirlos en el
+  juego.
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

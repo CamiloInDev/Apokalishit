@@ -134,6 +134,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-30 00:00 | BA | **integrado** en `main` (`76a997c`): facciones > razas (doctrina + ±10 %), 186 checks, suite 31. |
 | 2026-11-30 00:15 | BC | **integrado** en `main` (`6e1221c`): regiones (275 pueblos, 624 zonas); validador único 18 OK. |
 | 2026-11-30 00:30 | BD | **integrado** en `main` (`1bcaf17`): texto colombiano (504 líneas); validador único 19 OK. |
+| 2026-11-30 00:45 | BF | **integrado** en `main` (`e6bc27e`): clip pesado (123 checks). |
+| 2026-11-30 00:45 | BB | **integrado** en `main` (`8d0b5ce`): 348 topónimos + 34 reserva; validador único 20 OK. |
 
 ## Datos de trabajo en `lane-b`
 

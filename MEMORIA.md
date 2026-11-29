@@ -55,6 +55,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Posiciones en world_map | ✅ distancia, más cercano, radio y zona; 177 checks | `game/scripts/world_map.gd`, `docs/m3-mapa.md` |
 | Regiones | ✅ 6 regiones, 275 pueblos (172 medidos + 103 derivados) y 624 zonas | `game/data/world_regions.json`, `town_regions.json`, `docs/m3-regiones.md` |
 | Texto colombiano | ✅ 504 líneas (12 facciones × 6 contextos × 7), originales; 19 negativos | `game/data/world_text.json`, `docs/m3-texto.md` |
+| Topónimos | ✅ 348/348 pueblos + 34 en reserva; 15 negativos | `game/data/world_names.json`, `docs/m3-nombres.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Comparación de clips | ✅ 78 checks; sagital 1.39 marcas / 4.53 curva; 6 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Equipo instanciado | ✅ arma `katana@ancient/refitted_blade` y armadura a calidad 70; 124 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
@@ -75,6 +76,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip lateral propio | ✅ `kiriharai` medido: 75 checks, arco lateral 0.75 m, 13 tracks | `game/scripts/clip_lateral.gd`, `docs/m0-clip-lateral.md` |
 | Selector de clip | ✅ 14 técnicas laterales (2 base + 12 Nitoryu) usan el clip lateral; 89 checks | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
 | Clip descendente propio | ✅ 90 checks; 26 descendente / 14 lateral / 42 sagital de 82 | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
+| Clip de golpe pesado | ✅ `heavy downcut`: pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -440,6 +442,8 @@ el juego.
 | 2026-11-29 | **Facciones en combate** (carril BA): doctrina + multiplicadores 0.9–1.1; Velados no retroceden y Tóxicos huyen; 186 checks |
 | 2026-11-29 | **Regiones** (carril BC): 6 regiones con cajas/corredor del río; 275 pueblos y 624 zonas asignados; 17 negativos en el validador |
 | 2026-11-29 | **Texto colombiano** (carril BD): 504 líneas originales, 12 facciones × 6 contextos × 7; validador con 19 negativos |
+| 2026-11-29 | **Clip pesado** (carril BF): `heavy downcut` con pico al 53 % y 6 poses; distinto del descendente; 123 checks |
+| 2026-11-29 | **Topónimos** (carril BB): 348/348 pueblos con nombre colombiano + 34 en reserva; 15 negativos |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

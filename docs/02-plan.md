@@ -70,6 +70,8 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] **Comparación numérica** de los 3 clips vs la referencia (78 checks);
       sagital 1.39 marcas / 4.53 curva y 6 deltas duros en total
       (`docs/m0-comparacion.md`)
+- [x] **Clips distintos**: descendente, lateral, pesado y sagital (BE/BF/BG en
+      curso); el A/B se repite con la biblioteca
 - [x] **Katana del maniquí** a escala real: 1.246 m, hoja 0.968 m, guarda
       0.110 m, 152 tris (carril AH)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
@@ -158,6 +160,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
         (`docs/m3-regiones.md`).
   - [x] Texto colombiano: 504 líneas originales por facción y contexto
         (`docs/m3-texto.md`); falta cablearlo.
+  - [x] Topónimos: 348/348 pueblos + 34 en reserva (`docs/m3-nombres.md`).
   - [x] Saludo NPC con el grafo medido y opciones en HUD, sin texto (130 checks).
   - [x] Enums de diálogo: 81 condiciones y 60 acciones (151/151 con nombre);
         49/81 evaluables con `world_state`.
