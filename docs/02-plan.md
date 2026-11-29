@@ -137,6 +137,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 - Población, spawns, eventos de mundo
   - [x] Pueblos y guarniciones medidos: 348 pueblos, 151 con guarnición
         (`docs/m3-mundo.md`, 139 checks). Faltan coordenadas y estado de mundo.
+  - [x] Diálogo/acciones: 1.904 diálogos y 22.828 líneas sin texto
+        (`docs/m3-dialogo.md`, 135 checks).
 
 ## Riesgos conocidos
 

@@ -28,7 +28,7 @@ if (-not (Test-Path $Godot)) {
 
 if ($Test) {
     $failed = 0
-    foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd', 'test_arm.gd', 'test_bone_clip.gd', 'test_damage.gd', 'test_fighter.gd', 'test_feint.gd', 'test_equipment.gd', 'test_combat_mods.gd', 'test_body_parts.gd', 'test_faction.gd', 'test_armor_slots.gd', 'test_ai_director.gd', 'test_clip_selector.gd', 'test_economy.gd', 'test_squad_arena.gd', 'test_world_map.gd', 'test_clip_downward.gd', 'test_arena_loot.gd', 'test_armor_grades.gd')) {
+    foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd', 'test_arm.gd', 'test_bone_clip.gd', 'test_damage.gd', 'test_fighter.gd', 'test_feint.gd', 'test_equipment.gd', 'test_combat_mods.gd', 'test_body_parts.gd', 'test_faction.gd', 'test_armor_slots.gd', 'test_ai_director.gd', 'test_clip_selector.gd', 'test_economy.gd', 'test_squad_arena.gd', 'test_world_map.gd', 'test_clip_downward.gd', 'test_arena_loot.gd', 'test_armor_grades.gd', 'test_dialogue.gd')) {
         Write-Host "`n=== $suite ==="
         & $Godot --headless --path $Game -s "scripts/$suite"
         if ($LASTEXITCODE -ne 0) { $failed++ }
