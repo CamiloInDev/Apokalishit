@@ -1,6 +1,6 @@
 {
  "meta": {
-  "version": 3,
+  "version": 4,
   "generated_by": "scripts/export_constants_json.py",
   "source": "re/kenshi/dumps/type_27.csv (typecode 27 = GLOBAL CONSTANTS, 110-gamedata.quack)",
   "status": "medido",
@@ -11,6 +11,7 @@
    "resistance_min/max (0.5) es dureza/toughness del personaje, NO resistencia de armadura",
    "resistencia de armadura: clamp 0..0.9 corte, 0..0.8 contundente/perforante",
    "tabla clase x material, slot 8 y reach: docs/m1-formula-ghidra-2.md (confirmado)",
+   "combat/faction (attack slots, max squads, max squad/faction size, attack chance): docs/m2-ia.md (medido en type_27)",
    "ver docs/m1-dano.md y game/scripts/damage.gd"
   ]
  },
@@ -30,6 +31,11 @@
   "weight_strength_1x": "long.weight strength diff 1x",
   "weight_strength_max": "float.weight strength diff max",
   "encumbrance_base": "float.encumbrance base",
+  "max_num_attack_slots": "long.max num attack slots",
+  "attack_chance_factor": "float.attack chance factor",
+  "max_squads": "long.max squads",
+  "max_squad_size": "long.max squad size",
+  "max_faction_size": "long.max faction size",
   "cut_damage_1": "float.cut damage 1 x float.damage multiplier (20 x 0.75 = 15.0; aplicado al cargar, docs/m1-formula-ghidra.md §3)",
   "cut_damage_99": "float.cut damage 99 x float.damage multiplier (100 x 0.75 = 75.0; aplicado al cargar, docs/m1-formula-ghidra.md §3)",
   "blunt_damage_1": "float.blunt damage 1 x float.damage multiplier (20 x 0.75 = 15.0; aplicado al cargar, docs/m1-formula-ghidra.md §3)",
@@ -83,6 +89,15 @@
   "weight_strength_1x": 20,
   "weight_strength_max": 1,
   "encumbrance_base": 15
+ },
+ "combat": {
+  "max_num_attack_slots": 1,
+  "attack_chance_factor": 0.05
+ },
+ "faction": {
+  "max_squads": 10,
+  "max_squad_size": 10,
+  "max_faction_size": 30
  },
  "armour": {
   "status": "confirmado",

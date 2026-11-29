@@ -21,6 +21,14 @@ const EXPECTED_RACES := 54
 const EXPECTED_FACTIONS := 103
 const EXPECTED_ROLES := 5
 
+## Valores medidos en type_27 y exportados a `constants.json` (docs/m2-ia.md).
+## Si el exportador cambia, el test lo delata antes que el juego.
+const MEASURED_MAX_SLOTS := 1
+const SQUAD_SIZE_CAP := 10
+const MAX_SQUADS := 10
+const MAX_FACTION_SIZE := 30
+const ATTACK_CHANCE_FACTOR := 0.05
+
 ## Plantillas concretas que usa el test (ids estables del volcado).
 const CANNIBAL_RAID := "cannibal_raid_1"
 const EMPIRE_ARMY := "empire_army"
@@ -38,6 +46,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	await process_frame
+	_test_constants()
 	_test_composition()
 	_test_rolls_and_seeds()
 	_test_role_fallback()
@@ -51,6 +60,34 @@ func _initialize() -> void:
 	else:
 		print("\n== FALLOS IA ESCUADRA: %d ==" % failures)
 	quit(0 if failures == 0 else 1)
+
+
+func _test_constants() -> void:
+	print("\n-- constantes medidas (type_27 -> constants.json) --")
+	var doc = FACTION.load_json("res://data/constants.json")
+	_check(doc is Dictionary, "constants.json carga")
+	if not (doc is Dictionary):
+		return
+	var combat: Dictionary = doc.get("combat", {})
+	var faction: Dictionary = doc.get("faction", {})
+	var meta: Dictionary = doc.get("meta", {})
+	var source_fields: Dictionary = doc.get("source_fields", {})
+	_check(int(combat.get("max_num_attack_slots", -1)) == MEASURED_MAX_SLOTS,
+			"combat.max_num_attack_slots = %d" % MEASURED_MAX_SLOTS)
+	_check(is_equal_approx(float(combat.get("attack_chance_factor", 0.0)),
+			ATTACK_CHANCE_FACTOR),
+			"combat.attack_chance_factor = %.2f" % ATTACK_CHANCE_FACTOR)
+	_check(int(faction.get("max_squads", -1)) == MAX_SQUADS,
+			"faction.max_squads = %d" % MAX_SQUADS)
+	_check(int(faction.get("max_squad_size", -1)) == SQUAD_SIZE_CAP,
+			"faction.max_squad_size = %d" % SQUAD_SIZE_CAP)
+	_check(int(faction.get("max_faction_size", -1)) == MAX_FACTION_SIZE,
+			"faction.max_faction_size = %d" % MAX_FACTION_SIZE)
+	_check(int(meta.get("version", 0)) >= 4, "meta.version >= 4")
+	_check(String(source_fields.get("max_num_attack_slots", ""))
+			== "long.max num attack slots", "source_fields del campo medido")
+	_check(AIDirector.squad_size_cap() == SQUAD_SIZE_CAP,
+			"el arbitro usa el tope de escuadra (%d)" % SQUAD_SIZE_CAP)
 
 
 func _test_composition() -> void:
@@ -103,6 +140,10 @@ func _test_composition() -> void:
 			"la plantilla trae sus 3 paquetes de IA")
 	_check((raid.get("conditions", []) as Array).is_empty(),
 			"cannibal_raid_1 no tiene condiciones")
+	_check(int(raid.get("size_cap", 0)) == SQUAD_SIZE_CAP,
+			"size_cap = %d (constants.json)" % SQUAD_SIZE_CAP)
+	_check(not bool(raid.get("capped", true)) and int(raid.get("size_uncapped", -1)) == size,
+			"7 caben en el tope: sin recorte")
 
 	var army: Dictionary = AIDirector.squad_for("united_cities", "roaming", 3)
 	_check(bool(army.get("ok", false)), "united_cities/roaming devuelve escuadra")
@@ -112,9 +153,30 @@ func _test_composition() -> void:
 	var army_range: Dictionary = army.get("size_range", {})
 	_check(army_size == _sum_members(army.get("members", [])),
 			"empire_army: size recalculado")
-	_check(army_size >= int(army_range.get("min", 0))
-			and army_size <= int(army_range.get("max", 0)),
-			"empire_army: size dentro de rango")
+	_check(army_size == SQUAD_SIZE_CAP, "empire_army recortada a %d" % SQUAD_SIZE_CAP)
+	_check(bool(army.get("capped", false))
+			and int(army.get("size_uncapped", 0)) > SQUAD_SIZE_CAP,
+			"se marca el recorte y se conserva el tamano sin tope")
+	_check(army_size <= int(army_range.get("max", 0)),
+			"empire_army: no pasa del maximo declarado")
+	_check(String(army.get("warning", "")).contains("max_squad_size"),
+			"el recorte deja aviso")
+	_check(_leader_count(army.get("members", [])) == 1,
+			"el recorte no toca al lider")
+	_check(String(army.get("leader", "")) == "samurai_sergeant",
+			"el mando se conserva tras el recorte")
+
+	# Tope por debajo del minimo declarado: general_epson_army 21..101 -> 10.
+	var general: Dictionary = AIDirector.squad_for("united_cities", "special", 5)
+	_check(String(general.get("template", "")) == "general_epson_army",
+			"united_cities/special es general_epson_army")
+	_check(int(general.get("size", 0)) == SQUAD_SIZE_CAP
+			and bool(general.get("capped", false)),
+			"21..101 se recorta al tope (%d)" % SQUAD_SIZE_CAP)
+	_check(String(general.get("warning", "")).contains("tope_global_bajo_min_declarado"),
+			"se avisa que el recorte baja del min declarado (21)")
+	_check(String(general.get("leader", "")) == "lord_commander_epson",
+			"el general sigue mandando con 9 tropas")
 
 
 func _test_rolls_and_seeds() -> void:
@@ -126,6 +188,7 @@ func _test_rolls_and_seeds() -> void:
 
 	var sizes := {}
 	var seed_variety_ok := true
+	var capped_seeds := 0
 	for seed in range(0, 50):
 		var rolled: Dictionary = AIDirector.squad_for("cannibals", "bar", seed)
 		if not bool(rolled.get("ok", false)):
@@ -134,19 +197,27 @@ func _test_rolls_and_seeds() -> void:
 		var rolled_size := int(rolled.get("size", 0))
 		sizes[rolled_size] = true
 		var range_dict: Dictionary = rolled.get("size_range", {})
-		if rolled_size < int(range_dict.get("min", 0)) \
+		if bool(rolled.get("capped", false)):
+			capped_seeds += 1
+			if rolled_size > SQUAD_SIZE_CAP:
+				seed_variety_ok = false
+				break
+		elif rolled_size < int(range_dict.get("min", 0)) \
 				or rolled_size > int(range_dict.get("max", 0)):
 			seed_variety_ok = false
 			break
-	_check(seed_variety_ok, "50 semillas: ok y size dentro de rango")
+	_check(seed_variety_ok, "50 semillas: ok y size dentro de rango (o al tope)")
 	_check(sizes.size() > 1, "50 semillas dan mas de un tamano (%d)" % sizes.size())
+	_check(capped_seeds > 0, "algunas semillas superan el tope y se recortan (%d)"
+			% capped_seeds)
 
 	var negative: Dictionary = AIDirector.squad_for("cannibals", "bar", -5)
 	_check(bool(negative.get("ok", false)), "semilla negativa funciona")
 	var big: Dictionary = AIDirector.squad_for("cannibals", "bar", 2147483647)
 	_check(bool(big.get("ok", false)), "semilla grande funciona")
 
-	# Cada miembro respeta SUS min/max declarados, no solo el total.
+	# Cada miembro respeta SUS min/max declarados, salvo cuando el tope global
+	# recorta (ahi el aviso lo dice y el test de arriba lo cubre).
 	var template: Dictionary = FACTION.get_squad(CANNIBAL_RAID)
 	var bounds_ok := true
 	for entry in template.get("members", []):
@@ -159,6 +230,8 @@ func _test_rolls_and_seeds() -> void:
 			high = low
 		for seed in range(0, 30):
 			var rolled: Dictionary = AIDirector.squad_for("cannibals", "bar", seed)
+			if bool(rolled.get("capped", false)):
+				continue
 			for got in rolled.get("members", []):
 				if String(got.get("role", "")) != role:
 					continue
@@ -167,7 +240,7 @@ func _test_rolls_and_seeds() -> void:
 				var count := int(got.get("count", -1))
 				if count < low or count > high:
 					bounds_ok = false
-	_check(bounds_ok, "cada entrada cae en su min..max en 30 semillas")
+	_check(bounds_ok, "cada entrada cae en su min..max si no hay recorte")
 
 
 func _test_role_fallback() -> void:
@@ -224,6 +297,7 @@ func _test_errors() -> void:
 func _test_sweep() -> void:
 	print("\n-- barrido de facciones y roles --")
 	var ok_count := 0
+	var capped_count := 0
 	var sweep_ok := true
 	var role_known := true
 	for faction_id in FACTION.faction_ids():
@@ -240,7 +314,13 @@ func _test_sweep() -> void:
 			# es un resultado valido, pero siempre debe cuadrar con los miembros.
 			if size < 0 or size != _sum_members(squad.get("members", [])):
 				sweep_ok = false
-			if size < int(bounds.get("min", 0)) or size > int(bounds.get("max", 0)):
+			if bool(squad.get("capped", false)):
+				capped_count += 1
+				if size != int(squad.get("size_cap", -1)):
+					sweep_ok = false
+			elif size < int(bounds.get("min", 0)) or size > int(bounds.get("max", 0)):
+				sweep_ok = false
+			if size > int(bounds.get("max", 0)) or size > SQUAD_SIZE_CAP:
 				sweep_ok = false
 			var template := String(squad.get("template", ""))
 			if not template in _ids_for_role(String(faction_id),
@@ -248,7 +328,8 @@ func _test_sweep() -> void:
 				role_known = false
 	_check(ok_count > 100, "mas de 100 combinaciones faccion/rol dan escuadra (%d)"
 			% ok_count)
-	_check(sweep_ok, "todas: size recalculado y dentro de rango")
+	_check(sweep_ok, "todas: size recalculado, <= tope y coherente con el rango")
+	_check(capped_count > 0, "el barrido ejercita el tope (%d recortes)" % capped_count)
 	_check(role_known, "toda plantilla pertenece al rol declarado en role_used")
 	_check(FACTION.faction_ids().size() == EXPECTED_FACTIONS,
 			"%d facciones barridas" % EXPECTED_FACTIONS)
@@ -262,26 +343,30 @@ func _test_attack_slots() -> void:
 			"%d razas en race_stats.json" % EXPECTED_RACES)
 
 	var human: Dictionary = AIDirector.attack_slots_breakdown("cannibals", "human", {})
-	_check(int(human.get("base", 0)) == AIDirector.DEFAULT_MAX_ATTACK_SLOTS,
-			"base = %d" % AIDirector.DEFAULT_MAX_ATTACK_SLOTS)
-	_check(String(human.get("source", "")) == "provisional",
-			"la base se marca provisional (constants.json no la trae)")
+	_check(int(human.get("base", 0)) == MEASURED_MAX_SLOTS,
+			"base = %d (constants.json)" % MEASURED_MAX_SLOTS)
+	_check(String(human.get("source", "")) == "measured",
+			"la base se marca measured (type_27)")
 	_check(int(human.get("extra", -1)) == 0, "human no tiene extra")
-	_check(int(human.get("slots", 0)) == AIDirector.DEFAULT_MAX_ATTACK_SLOTS,
+	_check(int(human.get("slots", 0)) == MEASURED_MAX_SLOTS,
 			"human usa la base")
 	_check(bool(human.get("race_known", false)), "human es una raza conocida")
 	_check(bool(human.get("faction_known", false)), "cannibals es una faccion conocida")
-	_check(AIDirector.attack_slots("cannibals", "human", {}) == 3,
-			"attack_slots devuelve int 3")
+	_check(AIDirector.attack_slots("cannibals", "human", {}) == MEASURED_MAX_SLOTS,
+			"attack_slots devuelve int %d" % MEASURED_MAX_SLOTS)
+
+	var beak: Dictionary = AIDirector.attack_slots_breakdown("cannibals", "beak_thing", {})
+	_check(int(beak.get("extra", 0)) == 2, "beak thing suma 2 extra")
+	_check(int(beak.get("slots", 0)) == 3, "beak thing -> 3 slots (1+2)")
 
 	var leviathan: Dictionary = AIDirector.attack_slots_breakdown("cannibals", "leviathan", {})
 	_check(int(leviathan.get("extra", 0)) == 3, "leviathan suma 3 extra")
-	_check(int(leviathan.get("slots", 0)) == 6, "leviathan -> 6 slots")
+	_check(int(leviathan.get("slots", 0)) == 4, "leviathan -> 4 slots (1+3)")
 
-	var override_one: Dictionary = AIDirector.attack_slots_breakdown(
-			"cannibals", "human", {"max_num_attack_slots": 1})
-	_check(int(override_one.get("slots", 0)) == 1, "consts baja la base a 1")
-	_check(String(override_one.get("source", "")) == "consts:max_num_attack_slots",
+	var override_two: Dictionary = AIDirector.attack_slots_breakdown(
+			"cannibals", "human", {"max_num_attack_slots": 2})
+	_check(int(override_two.get("slots", 0)) == 2, "consts sube la base a 2")
+	_check(String(override_two.get("source", "")) == "consts:max_num_attack_slots",
 			"consts manda sobre constants.json")
 
 	var capped: Dictionary = AIDirector.attack_slots_breakdown(
@@ -298,13 +383,14 @@ func _test_attack_slots() -> void:
 			"cannibals", "no_race", {})
 	_check(not bool(unknown_race.get("race_known", true)), "raza desconocida se marca")
 	_check(int(unknown_race.get("extra", -1)) == 0
-			and int(unknown_race.get("slots", 0)) == 3,
+			and int(unknown_race.get("slots", 0)) == MEASURED_MAX_SLOTS,
 			"raza desconocida no suma extra")
 	var unknown_faction: Dictionary = AIDirector.attack_slots_breakdown(
 			"no_existe", "human", {})
 	_check(not bool(unknown_faction.get("faction_known", true)),
 			"faccion desconocida se marca sin romper")
-	_check(int(unknown_faction.get("slots", 0)) == 3, "la faccion no cambia los slots")
+	_check(int(unknown_faction.get("slots", 0)) == MEASURED_MAX_SLOTS,
+			"la faccion no cambia los slots")
 
 	var all_in_range := true
 	var all_ints := true
@@ -475,6 +561,14 @@ func _sum_members(members: Array) -> int:
 	var total := 0
 	for entry in members:
 		if entry is Dictionary and not bool(entry.get("animal", false)):
+			total += int(entry.get("count", 0))
+	return total
+
+
+func _leader_count(members: Array) -> int:
+	var total := 0
+	for entry in members:
+		if entry is Dictionary and String(entry.get("role", "")) == "leader":
 			total += int(entry.get("count", 0))
 	return total
 

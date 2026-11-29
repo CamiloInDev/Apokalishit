@@ -1,12 +1,13 @@
 # M2 — IA de escuadra: el árbitro
 
 > Generado por el **agente Z** (carril de IA de escuadra, M2) el 2026-11-29.
-> Implementación: `game/scripts/ai_director.gd`. Prueba: 109 checks en
+> Implementación: `game/scripts/ai_director.gd`. Prueba: 133 checks en
 > `game/scripts/test_ai_director.gd` (standalone, **no** está en `game.ps1`).
-> Datos de entrada: `squads.json`, `factions.json`, `ai_packages.json`,
-> `race_stats.json` y `constants.json`, todos de solo lectura
-> (`docs/m2-facciones.md`). No toca `fighter.gd`, `arena_model.gd`, `damage.gd`
-> ni `equipment.gd`.
+> Constantes: `scripts/export_constants_json.py` → `game/data/constants.json`
+> (`combat` y `faction`, medidos en `type_27`). Datos de entrada: `squads.json`,
+> `factions.json`, `ai_packages.json`, `race_stats.json` y `constants.json`,
+> todos de solo lectura (`docs/m2-facciones.md`). No toca `fighter.gd`,
+> `arena_model.gd`, `damage.gd` ni `equipment.gd`.
 
 ## 1. Qué es y qué no es
 
@@ -22,7 +23,7 @@ escuadra (`goals`) y **si puede aparecer** (`can_spawn`).
 No es IA de comportamiento: no hay máquina de estados, ni pathfinding, ni
 objetivos que se cumplen. `goals()` devuelve el plan tal como está en el FCS,
 no lo ejecuta. La arena sigue con su duelo 1 vs 1: nada de esto está cableado
-todavía (§9).
+todavía (§6).
 
 ## 2. API
 
@@ -54,7 +55,8 @@ declaran.
   template, template_name,
   members: [{id, count, role, animal[, age]}],   # agregado por id+rol
   leader, leaders: [id],                          # mando
-  size, size_range: {min, max},                   # recalculado / declarado
+  size, size_uncapped, size_cap, capped,          # recalculado / tope global
+  size_range: {min, max},                         # declarado en squads.json
   ai_packages: [id], conditions: [{strid, value}],
   warning
 }
@@ -84,9 +86,10 @@ dónde sale:
 ```
 
 * `base`: `consts` del llamante (`max_num_attack_slots` o `max_attack_slots`) >
-  `constants.json` (búsqueda por clave en cualquier profundidad, por si un
-  exportador futuro la añade) > `DEFAULT_MAX_ATTACK_SLOTS = 3` con
-  `source = "provisional"`.
+  `combat.max_num_attack_slots` de `constants.json` (**medido: 1**) >
+  búsqueda por clave en cualquier profundidad del JSON > `DEFAULT_MAX_ATTACK_SLOTS
+  = 1` con `source = "provisional"`. Fuentes posibles: `"measured"`,
+  `"consts:<clave>"`, `"provisional"`.
 * `extra`: `extra_attack_slots` de la raza en `race_stats.json` (0 si la raza no
   existe).
 * `slots = clamp(base + extra, 1, MAX_ATTACK_SLOTS_CAP = 8)`.
@@ -154,13 +157,24 @@ Acepta la salida de `squad_for` o el id de una plantilla.
    `size.min/max` declarado (comprobado al escribir el árbitro); la suite lo
    verifica en las 150 combinaciones facción/rol que devuelven escuadra. Si no
    cayera, el resultado llevaría `warning = "size_fuera_de_rango"` (no se ha
-   visto en el volcado).
-8. **Líder**: el primer `leader` con cantidad > 0. Doce plantillas declaran
+   visto en el volcado sin recorte).
+8. **Tope global de escuadra**: `squad_size_cap()` =
+   `min(faction.max_squad_size, faction.max_faction_size)` = `min(10, 30)` =
+   **10** (`constants.json`, medido). Si la tirada supera el tope se **recorta
+   la tirada ya hecha** (no se trunca el rango), empezando por las últimas
+   entradas no líderes y nunca tocando al líder ni a los animales. Se rellena
+   `size_uncapped`, `size_cap` y `capped = true`, y se avisa:
+   `"max_squad_size: 12 -> 10"`. Si el recorte deja el tamaño por debajo del
+   `size.min` declarado (p. ej. `general_epson_army` 21..101), se añade
+   `"tope_global_bajo_min_declarado: 10 < 21"`: el dato declarado y el tope
+   global se contradicen y queda escrito, no silenciado. El tope de facción solo
+   ataría si bajara de 10; hoy no lo hace.
+9. **Líder**: el primer `leader` con cantidad > 0. Doce plantillas declaran
    líder con 0: ahí `leader = ""` y `leaders = []`. Los nombres de rango
    (`ranks`) solo existen en 3 facciones y no se aplican.
-9. **Determinismo**: `RandomNumberGenerator` con `rng.seed = seed`. Misma
-   semilla y mismos datos → misma escuadra exacta (el test compara el JSON
-   completo); 50 semillas dan 18 tamaños distintos en `cannibal_raid_1`.
+10. **Determinismo**: `RandomNumberGenerator` con `rng.seed = seed`. Misma
+    semilla y mismos datos → misma escuadra exacta (el test compara el JSON
+    completo); 50 semillas dan 18 tamaños distintos en `cannibal_raid_1`.
 
 ### 3.1 Dos escuadras de ejemplo
 
@@ -171,7 +185,7 @@ Acepta la salida de `squad_for` o el id de una plantilla.
 | plantilla | `cannibal_raid_1` (Cannibal raid 1), la única de `bar` |
 | miembros | 6 × `cannibal` (`squad`) + 1 × `cannibal` (`leader`) |
 | líder | `cannibal` |
-| size | **7** (rango declarado 6..25) |
+| size | **7** (rango declarado 6..25; sin recorte, `capped = false`) |
 | paquetes | `cannibal_raid_retreat`, `cannibals_at_home`, `cannibal_patrol_map_short_range` |
 | condiciones | ninguna |
 
@@ -180,11 +194,21 @@ Acepta la salida de `squad_for` o el id de una plantilla.
 | | |
 |---|---|
 | plantilla | `empire_army` (Empire army) |
-| miembros | 1 `samurai_scout`, 8 `samurai_2`, 2 `samurai_conscript`, 1 `samurai_sergeant` (líder) |
+| tirada | 12: 1 `samurai_scout`, 8 `samurai_2`, 2 `samurai_conscript`, 1 `samurai_sergeant` |
+| tope | `max_squad_size = 10` → **recortada a 10**: 1 scout + 8 `samurai_2` + 1 sargento; los 2 conscript salen |
 | líder | `samurai_sergeant` |
-| size | **12** (rango declarado 8..16) |
+| size | **10** (`size_uncapped = 12`, `capped = true`, aviso `max_squad_size: 12 -> 10`) |
+| rango declarado | 8..16 (no se toca: sigue siendo el dato del FCS) |
 | paquetes | `patrol_map_short_range` |
 | condiciones | `59583-Dialogue.mod = 1` |
+
+`AIDirector.squad_for("united_cities", "special", 5)`:
+
+| | |
+|---|---|
+| plantilla | `general_epson_army` (General Epson Army, 20..100 + líder) |
+| tope | 10 < 21 mínimo declarado → recorte con doble aviso (`max_squad_size: 94 -> 10` y `tope_global_bajo_min_declarado: 10 < 21`) |
+| líder | `lord_commander_epson` (el recorte nunca lo toca) |
 
 `mongrel`/`residents` con semilla 12 elige `shop_travel_boots` (2..3), no
 `generators`: la plantilla vacía nunca sale.
@@ -200,26 +224,41 @@ Acepta la salida de `squad_for` o el id de una plantilla.
 | 2 | 6 | `beak_thing`, `black_gorillo`, `gorillo`, `cage_beast`, `robot_guard_spider`, `robot_spider_worker` |
 | 3 | 1 | `leviathan` |
 
-Con la base provisional 3: humano **3**, `beak_thing` **5**, `leviathan` **6**.
-El tope propio de 8 no recorta ninguna raza hoy (3 + 3 = 6), pero sí un
-`consts` absurdo (`99 + 3 → 8`).
+Con la base **medida 1** (`combat.max_num_attack_slots`): humano **1**,
+`beak_thing` **3** (1+2), `leviathan` **4** (1+3). El tope propio de 8 no
+recorta ninguna raza (1 + 3 = 4), pero sí un `consts` absurdo
+(`99 + 3 → 8`). Un export viejo sin `combat.max_num_attack_slots` cae a
+`DEFAULT_MAX_ATTACK_SLOTS = 1` y lo marca `source = "provisional"`; hoy
+`source = "measured"`.
 
-**Lo que falta**: `max num attack slots` es una constante de `type_27`
-(`GLOBAL CONSTANTS`) que `constants.json` **no exporta** todavía — el catálogo
-la marca `necesita_re` y su valor real no está medido. Mientras no se exporte,
-`DEFAULT_MAX_ATTACK_SLOTS = 3` es una **hipótesis** y todo resultado lo dice
-(`source = "provisional"`). Cuando el carril de constantes la añada con la clave
-`max_num_attack_slots`, `_base_slots()` la toma sola, sin tocar el árbitro;
-también se puede inyectar por `consts` desde las opciones del jugador (Kenshi
-la expone en opciones).
+Kenshi expone los slots en opciones: la arena puede inyectar el valor del
+jugador por `consts` (`{"max_num_attack_slots": N}`) sin tocar el JSON; el
+desglose dirá `source = "consts:max_num_attack_slots"`.
+
+### 4.1 Constantes medidas (`type_27` → `constants.json`)
+
+`scripts/export_constants_json.py` exporta desde `GLOBAL CONSTANTS` (mismas
+claves en `source_fields`, `meta.version = 4`; el script es idempotente):
+
+| JSON | campo del FCS | valor | uso |
+|---|---|---|---|
+| `combat.max_num_attack_slots` | `long.max num attack slots` | **1** | base de `attack_slots` |
+| `combat.attack_chance_factor` | `float.attack chance factor` | **0.05** | probabilidad de ataque (catálogo; aún no consumida por el juego) |
+| `faction.max_squads` | `long.max squads` | **10** | escuadras simultáneas por facción (exportado; el árbitro no lo aplica todavía) |
+| `faction.max_squad_size` | `long.max squad size` | **10** | tope de PNJ por escuadra (`squad_for`) |
+| `faction.max_faction_size` | `long.max faction size` | **30** | tope de PNJ por facción (`squad_for`, solo si baja de 10) |
+
+Son valores del registro, no del binario: «medido» aquí significa «leído del
+FCS». **Cómo** los usa el motor no está confirmado en Ghidra: aplicar el tope
+recortando la tirada es decisión nuestra (§5).
 
 ## 5. Medido, derivado y supuesto
 
 | categoría | qué | fiabilidad |
 |---|---|---|
-| **medido** | roles de escuadra y cantidades (`min/max`, `num random chars`), `priority` de cada `ref.squads`, 1.369 goals con tarea resuelta, 119 aristas de herencia, 179 condiciones crudas, `extra_attack_slots` de las 54 razas | alta: campos del FCS |
-| **derivado** | `size` recalculado, reparto por `priority`, cadena de reserva de rol, filtrado de plantillas vacías, `leader` = primer líder con cantidad > 0, `slots = base + extra` | depende de una regla escrita aquí |
-| **supuesto** | `DEFAULT_MAX_ATTACK_SLOTS = 3`, tope 8, herencia de goals *aditiva* (hijo primero), condición = igualdad con el entero del estado, `chance` de `choosefrom` ignorado | baja: sin el binario no se confirma |
+| **medido** | roles de escuadra y cantidades (`min/max`, `num random chars`), `priority` de cada `ref.squads`, 1.369 goals con tarea resuelta, 119 aristas de herencia, 179 condiciones crudas, `extra_attack_slots` de las 54 razas, y las 5 constantes de `type_27` de §4.1 | alta: campos del FCS |
+| **derivado** | `size` recalculado, reparto por `priority`, cadena de reserva de rol, filtrado de plantillas vacías, `leader` = primer líder con cantidad > 0, `slots = base + extra`, `squad_size_cap = min(max squad, max faction)` | depende de una regla escrita aquí |
+| **supuesto** | tope propio de 8 slots, **aplicar** `max squad size` recortando la tirada (y por debajo del mínimo declarado), herencia de goals *aditiva* (hijo primero), condición = igualdad con el entero del estado, `chance` de `choosefrom` ignorado, `attack_chance_factor` sin efecto en el juego | media/baja: el valor es dato, el uso no está confirmado |
 
 Detalles que siguen crudos a propósito:
 
@@ -275,19 +314,24 @@ Puntos de integración que necesitan al otro carril:
 ## 7. Verificación
 
 ```bat
-:: 109 checks del árbitro (standalone: NO esta en game.ps1 por encargo)
+:: constantes (idempotente: dos pasadas dan el mismo hash)
+python scripts\export_constants_json.py
+
+:: 133 checks del arbitro (standalone: NO esta en game.ps1 por encargo)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_ai_director.gd
 
-:: las 12 suites del carril siguen verdes
+:: las suites del carril siguen verdes
 re.cmd game -Test
 ```
 
-Qué cubre la suite: composición dentro de min/max (por entrada y en total),
-`size` recalculado y dentro del rango declarado, un solo líder, determinismo
-por semilla y variedad entre 50 semillas, reserva de rol, plantillas vacías
-descartadas, los cuatro errores de id, barrido de las 103 facciones × 5 roles
-(150 combinaciones con escuadra), slots 1..8 en las 54 razas, tope y suelo de
+Qué cubre la suite: las 5 constantes medidas y `squad_size_cap()`; composición
+dentro de min/max (por entrada y en total), `size` recalculado, tope global
+(tirada recortada, líder intacto, aviso de recorte y de recorte bajo el mínimo
+declarado), un solo líder, determinismo por semilla y variedad entre 50
+semillas, reserva de rol, plantillas vacías descartadas, los cuatro errores de
+id, barrido de las 103 facciones × 5 roles (150 combinaciones con escuadra),
+slots 1/3/4 (humano/beak/leviathan) y 1..8 en las 54 razas, tope y suelo de
 `consts`, goals con nombre y enum crudo, herencia a 2 niveles, paquete vacío y
 las cuatro respuestas de `can_spawn`.
 
@@ -314,5 +358,12 @@ con `class_name` y el `.glb` funcionen:
 * **Sin `WORLD_EVENT_STATE`, campañas ni diplomacia**, `can_spawn` es una
   puerta abierta y las relaciones solo sirven para `is_hostile`/`is_allied`
   (`faction.gd`).
-* **Sin población de pueblo** no hay tope al `max = 100` de los asaltos: el
-  árbitro puede devolver 101 raiders si la plantilla lo declara.
+* **`faction.max_squads` (10) se exporta pero no se aplica**: cuántas escuadras
+  puede tener vivas una facción exige estado de mundo (población, campañas), y
+  `squad_for` construye una sola.
+* **El tope de escuadra contradice al dato en 8 plantillas** con `size.min > 10`
+  (`general_epson_army`, `shinobi_guards`, `holy_lord_phoenix`…): el árbitro
+  recorta y lo avisa. Si Ghidra confirma que `max squad size` no es un tope de
+  engendrado, hay que quitar el recorte, no el aviso.
+* **Sin población de pueblo** no hay tope al `max = 100` de los asaltos más allá
+  del global de 10.

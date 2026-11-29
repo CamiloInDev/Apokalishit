@@ -25,12 +25,14 @@ extends RefCounted
 ## QUE ESTA MEDIDO Y QUE ES HIPOTESIS (docs/m2-ia.md)
 ## --------------------------------------------------
 ## Medido: roles de escuadra y sus cantidades (min/max, `num random chars`),
-## `ref.squads` -> `priority`, `ref.AI Goals` y `inherits_from`, y
-## `extra attack slots` por raza.
+## `ref.squads` -> `priority`, `ref.AI Goals` y `inherits_from`,
+## `extra attack slots` por raza y los topes globales de `constants.json`
+## (`combat.max_num_attack_slots` = 1, `faction.max_squad_size` = 10,
+## `faction.max_faction_size` = 30).
 ##
 ## HIPOTESIS:
-##   - `max num attack slots` NO lo exporta hoy `constants.json`: se usa
-##     `DEFAULT_MAX_ATTACK_SLOTS = 3` y se marca `source = "provisional"`.
+##   - Si `constants.json` no trae `max_num_attack_slots` (p. ej. un export
+##     viejo), se usa `DEFAULT_MAX_ATTACK_SLOTS = 1` y `source = "provisional"`.
 ##   - El peso de una plantilla es su `priority` (0 = peso 1 si todas son 0).
 ##     `count` NO es probabilidad: es cuantas existen en el mundo.
 ##   - Al resolver herencia, los goals del padre se ANADEN a los del hijo
@@ -42,6 +44,10 @@ extends RefCounted
 ##     queda vacio. Los nombres de rango de `factions.json` no se aplican.
 ##   - Las plantillas sin composicion (68, casi todas generadores) se descartan:
 ##     no hay a quien poner en el mundo.
+##   - El tope global de escuadra se aplica RECORTANDO la tirada ya hecha (no
+##     truncando el rango); el recorte se avisa y puede dejar el tamano por
+##     debajo del `size.min` declarado. El motor podria usar `max squad size`
+##     para otra cosa: no esta confirmado en Ghidra.
 ##
 ## La arena NO lo usa todavia: `fighter.gd` / `arena_model.gd` no se tocan.
 
@@ -53,9 +59,9 @@ const CONSTANTS_PATH := "res://data/constants.json"
 const SQUAD_ROLES := ["default", "bar", "roaming", "special", "residents"]
 const GOAL_CHANNELS := ["leader", "squad", "squad2", "slave"]
 
-## Base si `constants.json` no trae `max num attack slots` (hoy no lo trae).
-## Provisional: el catalogo la marca `necesita_re` (docs/mecanicas-catalogo.md).
-const DEFAULT_MAX_ATTACK_SLOTS := 3
+## Base si `constants.json` no trae `max num attack slots` (export viejo).
+## El valor medido en `type_27` es 1 (`combat.max_num_attack_slots`).
+const DEFAULT_MAX_ATTACK_SLOTS := 1
 ## Tope propio: el volcado declara 0..3 extra por raza; 8 deja aire a mods sin
 ## permitir un 1 vs 50.
 const MAX_ATTACK_SLOTS_CAP := 8
@@ -187,7 +193,8 @@ static func _error(out: Dictionary, code: String) -> Dictionary:
 ## Arbitro de composicion. Devuelve SIEMPRE la misma forma (con `ok`/`error`):
 ##   {ok, error, faction, role_requested, role_used, seed, template,
 ##    template_name, members:[{id,count,role,animal[,age]}], leader, leaders,
-##    size, size_range:{min,max}, ai_packages, conditions, warning}
+##    size, size_uncapped, size_cap, capped, size_range:{min,max},
+##    ai_packages, conditions, warning}
 static func squad_for(faction_id: String, role := "default", seed := 0) -> Dictionary:
 	var out := {
 		"ok": false,
@@ -346,7 +353,44 @@ static func squad_for(faction_id: String, role := "default", seed := 0) -> Dicti
 		declared = squad["size"]
 	var size_min := _as_int(declared.get("min"), 0)
 	var size_max := _as_int(declared.get("max"), 0)
-	if size < size_min or size > size_max:
+
+	# Tope global de PNJ por escuadra (`constants.json`, medido: 10). Se recorta
+	# la tirada ya hecha, nunca el lider y nunca un animal; se avisa siempre y,
+	# si el recorte baja del `size.min` declarado, se dice tambien (el dato
+	# declarado y el tope global se contradicen en algunas plantillas).
+	var size_uncapped := size
+	var size_cap := squad_size_cap()
+	var capped := false
+	if size_cap > 0 and size > size_cap:
+		var excess := size - size_cap
+		for i in range(merged.size() - 1, -1, -1):
+			if excess <= 0:
+				break
+			var entry: Dictionary = merged[i]
+			if bool(entry.get("animal", false)):
+				continue
+			if String(entry.get("role", "")) == "leader":
+				continue
+			var take := mini(excess, int(entry["count"]))
+			entry["count"] = int(entry["count"]) - take
+			excess -= take
+			size -= take
+		var kept := []
+		for entry in merged:
+			if int(entry.get("count", 0)) > 0:
+				kept.append(entry)
+		merged = kept
+		capped = true
+		if size > size_cap:
+			# Solo quedan lideres por encima del tope: se respeta el mando.
+			_append_warning(out, "tope_global_no_aplicable: lideres=%d" % size)
+		else:
+			_append_warning(out, "max_squad_size: %d -> %d" % [size_uncapped, size])
+			if size < size_min:
+				_append_warning(out, "tope_global_bajo_min_declarado: %d < %d"
+						% [size, size_min])
+
+	if not capped and (size < size_min or size > size_max):
 		# No deberia pasar: la suite barre las 967 plantillas.
 		_append_warning(out, "size_fuera_de_rango")
 
@@ -357,6 +401,9 @@ static func squad_for(faction_id: String, role := "default", seed := 0) -> Dicti
 	out["leaders"] = leaders
 	out["leader"] = String(leaders[0]) if not leaders.is_empty() else ""
 	out["size"] = size
+	out["size_uncapped"] = size_uncapped
+	out["size_cap"] = size_cap
+	out["capped"] = capped
 	out["size_range"] = {"min": size_min, "max": size_max}
 	out["ai_packages"] = squad.get("ai_packages", []).duplicate()
 	out["conditions"] = FACTION.spawn_conditions(String(chosen["id"]))
@@ -387,7 +434,8 @@ static func _find_number(node, keys: Array, path := "") -> Dictionary:
 	return {}
 
 
-## Base global: `consts` del llamante > `constants.json` > provisional.
+## Base global: `consts` del llamante > `combat` de `constants.json` (medido) >
+## cualquier profundidad del JSON (por si un export futuro la mueve) > provisional.
 static func _base_slots(consts: Dictionary) -> Dictionary:
 	for key in MAX_SLOTS_KEYS:
 		if consts.has(key):
@@ -395,10 +443,45 @@ static func _base_slots(consts: Dictionary) -> Dictionary:
 			if value is int or value is float:
 				return {"value": int(value), "source": "consts:" + String(key)}
 	_load_tables()
+	var combat = _constants.get("combat")
+	if combat is Dictionary:
+		for key in MAX_SLOTS_KEYS:
+			var value = combat.get(key)
+			if value is int or value is float:
+				return {"value": int(value), "source": "measured"}
 	var found: Dictionary = _find_number(_constants, MAX_SLOTS_KEYS)
 	if not found.is_empty():
-		return {"value": int(found["value"]), "source": "constants.json:" + String(found["key"])}
+		return {"value": int(found["value"]), "source": "measured"}
 	return {"value": DEFAULT_MAX_ATTACK_SLOTS, "source": "provisional"}
+
+
+## Un entero de `constants.json` (primero `faction.*`, luego en cualquier
+## profundidad). 0 = no esta en el JSON.
+static func _limit(key: String) -> int:
+	_load_tables()
+	var faction = _constants.get("faction")
+	if faction is Dictionary:
+		var value = faction.get(key)
+		if value is int or value is float:
+			return int(value)
+	var found: Dictionary = _find_number(_constants, [key])
+	if not found.is_empty():
+		return int(found["value"])
+	return 0
+
+
+## Tope global de PNJ por escuadra: `min(faction.max_squad_size,
+## faction.max_faction_size)`. 0 si el export no los trae (entonces no se recorta).
+## Hoy son 10 y 30: manda el de escuadra; el de faccion solo ataria por debajo.
+static func squad_size_cap() -> int:
+	var squad_cap := _limit("max_squad_size")
+	var faction_cap := _limit("max_faction_size")
+	if squad_cap <= 0:
+		return faction_cap
+	if faction_cap <= 0:
+		return squad_cap
+	return mini(squad_cap, faction_cap)
+
 
 
 ## Cuantos rivales pueden golpear a la vez a esta raza.

@@ -16,6 +16,12 @@ y ademas los topes de resistencia de armadura (0.9 corte, 0.8
 contundente/perforante) y los coeficientes de bloqueo **por nivel** que el
 loader guarda ya divididos por 10.
 
+Tambien exporta los topes globales de combate y de escuadra del mismo registro
+(`long.max num attack slots` = 1, `float.attack chance factor` = 0.05,
+`long.max squads` = 10, `long.max squad size` = 10, `long.max faction size` =
+30), que consume el arbitro de IA (`game/scripts/ai_director.gd`,
+`docs/m2-ia.md`).
+
 Uso:
     python scripts/export_constants_json.py
 """
@@ -45,6 +51,13 @@ RAW_FIELDS = {
     "weight_strength_1x": ("long.weight strength diff 1x", "encumbrance", "peso por punto de fuerza"),
     "weight_strength_max": ("float.weight strength diff max", "encumbrance", "tope del penalizador de peso"),
     "encumbrance_base": ("float.encumbrance base", "encumbrance", "carga base"),
+    # Combate y tamano de escuadra: mismos GLOBAL CONSTANTS (type_27). Los usa
+    # el arbitro de IA (game/scripts/ai_director.gd, docs/m2-ia.md).
+    "max_num_attack_slots": ("long.max num attack slots", "combat", "rivales que pueden golpear a la vez (base global)"),
+    "attack_chance_factor": ("float.attack chance factor", "combat", "factor de probabilidad de ataque (0.05)"),
+    "max_squads": ("long.max squads", "faction", "escuadras simultaneas por faccion"),
+    "max_squad_size": ("long.max squad size", "faction", "PNJ maximo por escuadra"),
+    "max_faction_size": ("long.max faction size", "faction", "PNJ maximo por faccion"),
 }
 
 # Topes de resistencia de armadura: son literales del loader de armadura
@@ -242,7 +255,7 @@ def main() -> int:
 
     out = {
         "meta": {
-            "version": 3,
+            "version": 4,
             "generated_by": "scripts/export_constants_json.py",
             "source": "re/kenshi/dumps/type_27.csv (typecode 27 = GLOBAL CONSTANTS, 110-gamedata.quack)",
             "status": "medido",
@@ -253,6 +266,7 @@ def main() -> int:
                 "resistance_min/max (0.5) es dureza/toughness del personaje, NO resistencia de armadura",
                 "resistencia de armadura: clamp 0..0.9 corte, 0..0.8 contundente/perforante",
                 "tabla clase x material, slot 8 y reach: docs/m1-formula-ghidra-2.md (confirmado)",
+                "combat/faction (attack slots, max squads, max squad/faction size, attack chance): docs/m2-ia.md (medido en type_27)",
                 "ver docs/m1-dano.md y game/scripts/damage.gd",
             ],
         },
