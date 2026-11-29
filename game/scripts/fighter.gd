@@ -54,6 +54,7 @@ const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
 const PRESETS_PATH := "res://data/stat_presets.json"
 const BODY_PARTS_PATH := "res://data/body_parts.json"
+const RACES_PATH := "res://data/race_stats.json"
 
 ## Vida inicial: PROVISIONAL, ver cabecera. Con la tabla clase x material
 ## medida (`damage.gd` v3) un golpe de katana a skill 50 hace 7-17 segun la
@@ -125,6 +126,37 @@ const PROVISIONAL_KO_STUN_FACTOR := 3.0
 ## `stun_ko_enabled = true` (tests, experimentos); no es una constante de balance.
 const ENABLE_STUN_KO := false
 
+## --- Sangre: el KO medido de Kenshi (docs/m1-formula-ghidra-3.md §6) -------
+## Todas las constantes de abajo son MEDIDAS (`type_27` / `RACE` /
+## `0x1406447D0`) menos las marcadas PROVISIONAL. No estan en `constants.json`
+## (el exportador no las saca) y `game/data/` no se toca desde este carril: van
+## aqui con su campo de origen.
+## Umbral de KO por sangre: `sangre <= -25` (literal de `0x140646140`).
+const BLOOD_KO_THRESHOLD := -25.0
+## Duracion base del KO: 75 s = `blunt damage 99` (100) x `damage multiplier`
+## (0.75), medido en `0x1406447D0`.
+const BLOOD_KO_BASE_S := 75.0
+## Cada exceso de dano sobre una parte destruida ALARGA el KO; forma de
+## `0x1406447D0`: `(|HP - desgaste| * factor * KO mult / capacidad) * 100 * 0.25`.
+const BLOOD_WOUND_S_PER_EXCESS := 25.0
+## Peso de sangrado por punto de dano de una parte destruida (`0x140644B00`:
+## `0.002 * |HP + dano|`). Solo sangran las partes destruidas.
+const BLEED_WEIGHT_PER_DAMAGE := 0.002
+## Multiplicador global de la tasa de sangrado (1.2, literal de `0x140646140`).
+const BLOOD_GLOBAL_MULT := 1.2
+## PROVISIONAL: `k1 * k2 * bleed rate` de `0x140646140`. Los estaticos estan a
+## cero en el fichero y no se leyeron, asi que se calibra a un objetivo: un
+## miembro destruido pesa ~0.04 (0.002 x ~20 de dano) y con 50 sangra
+## ~2.4 puntos/s, o sea un humano (150 de sangre) llega a -25 en ~70 s.
+const BLOOD_LOSS_SCALE := 50.0
+## `immediate blood loss` 0.2 (medido): perdida puntual al abrirse la herida,
+## escalada por el corte (0.2 por cada 15 de corte, el minimo de la tabla).
+const BLOOD_IMMEDIATE := 0.2
+const BLOOD_CUT_UNIT := 15.0
+## `blood recovery rate` 0.3 (medido): puntos/s que se recuperan cuando no hay
+## ninguna herida abierta (asi las perdidas pequenas no matan).
+const BLOOD_RECOVERY_RATE := 0.3
+
 ## Duracion del tambaleo = `knockout time base` (30 s) x este factor:
 ## PROVISIONAL. Los 30 s medidos son la duracion de un KO, no de un tambaleo.
 const PROVISIONAL_STAGGER_SCALE := 0.02
@@ -182,6 +214,24 @@ var stun_ko_enabled := ENABLE_STUN_KO
 ## Datos medidos de `body_parts.json` (partes + constantes de stun).
 var body: Dictionary = {}
 
+## --- Sangre (el KO medido de Kenshi) --------------------------------------
+## Raza del luchador: de `race_stats.json` salen `max_blood` y el multiplicador
+## racial de sangrado. "human" = 150 de sangre y x1.0.
+var race_id := "human"
+## Bolsa de sangre: arranca en `blood_max()`, baja sangrando y puede pasar de 0
+## (el KO es a -25, no a 0).
+var blood := 0.0
+## Puntos de sangre por segundo que pierde AHORA (0 si no hay heridas abiertas).
+var bleed_rate := 0.0
+## Total perdido en el combate (estadistica y HUD).
+var blood_loss_accum := 0.0
+## Cuenta atras del KO por sangre (75 s + heridas); >0 = inconsciente.
+var blood_ko_timer := 0.0
+var ko_by_blood := false
+## `bleed mult` del arma que abrio la ultima herida (katana 1.2, maza 0.3).
+## 0 = no hay ninguna herida abierta (y por tanto no se sangra).
+var wound_bleed_mult := 0.0
+
 
 func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
 		p_skills := {}, p_max_hp := PROVISIONAL_MAX_HP, p_seed := 0) -> void:
@@ -204,6 +254,12 @@ func _init_parts() -> void:
 		part_max[part] = max_hp * float(PART_HP_FRACTION.get(part, 0.0))
 		part_damage[part] = 0.0
 		part_severed[part] = false
+	blood = blood_max()
+	bleed_rate = 0.0
+	blood_loss_accum = 0.0
+	blood_ko_timer = 0.0
+	ko_by_blood = false
+	wound_bleed_mult = 0.0
 
 
 ## Semilla 0 = aleatoria; cualquier otra hace la tirada reproducible.
@@ -222,8 +278,21 @@ static func data() -> Dictionary:
 			"weapons": DMG.load_weapons(WEAPONS_PATH),
 			"armors": DMG.load_armors(ARMORS_PATH),
 			"body": body_index(),
+			"races": load_races(),
 		}
 	return _data_cache
+
+
+## Razas por id (`race_stats.json`): de ahi salen `max_blood` y el multiplicador
+## racial de sangrado (`bleed_rate` del FCS, que es un factor 0.1..1.0).
+static func load_races(path := RACES_PATH) -> Dictionary:
+	var raw = DMG.load_json(path)
+	var by_id := {}
+	if raw is Dictionary:
+		for r in raw.get("races", []):
+			if r is Dictionary:
+				by_id[String(r.get("id", ""))] = r
+	return by_id
 
 
 ## `body_parts.json` tal cual (lo genera `scripts/export_body_parts.py`).
@@ -541,13 +610,105 @@ func is_dead() -> bool:
 	return false
 
 
-## Avanza aturdimiento y tambaleo. La arena lo llama cada frame.
+## Avanza aturdimiento, tambaleo y sangre. La arena lo llama cada frame.
 func tick(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	if stagger_timer > 0.0:
 		stagger_timer = maxf(0.0, stagger_timer - delta)
 	stun = maxf(0.0, stun - stun_const("stun_recovery_rate", 1.0) * delta)
+	# Sangre: se pierde si hay miembros destruidos; si no, se recupera
+	# (`blood recovery rate`, medido). El KO por sangre no toca la vida.
+	bleed_rate = compute_bleed_rate()
+	if bleed_rate > 0.0:
+		_bleed(bleed_rate * delta)
+	else:
+		blood = minf(blood_max(), blood + BLOOD_RECOVERY_RATE * delta)
+	if ko_by_blood:
+		blood_ko_timer = maxf(0.0, blood_ko_timer - delta)
+		if blood_ko_timer <= 0.0:
+			ko_by_blood = false
+			# se despierta estabilizado JUSTO POR ENCIMA del umbral, para no
+			# re-caer en el acto. El motor re-arma con rand(0.25,2)*lerp(t,60,10);
+			# aqui el KO dura el temporizador y luego se estabiliza (provisional).
+			blood = maxf(blood, BLOOD_KO_THRESHOLD + 0.5)
+	_check_blood_ko()
+
+
+# --- sangre: lectura de la raza, tasa y umbral -------------------------------
+
+
+func race_data() -> Dictionary:
+	var races: Dictionary = data().get("races", {})
+	var race = races.get(race_id, {})
+	return race if race is Dictionary else {}
+
+
+## Sangre maxima de la raza (`RACE.max blood`). El motor interpola entre
+## `min_blood` y `max_blood` con un `t` de stats que no esta en el volcado; aqui
+## se usa el maximo (documentado: es el extremo favorable).
+func blood_max() -> float:
+	return maxf(1.0, float(race_data().get("max_blood", 150.0)))
+
+
+## `bleed rate` de la raza: en el FCS es un MULTIPLICADOR (0.1..1.0), no puntos/s.
+func race_bleed_mult() -> float:
+	return maxf(0.0, float(race_data().get("bleed_rate", 1.0)))
+
+
+## Peso de sangrado por la forma medida (`0x140644B00`): solo las partes
+## destruidas cuentan, `0.002 * |dano acumulado|`.
+func bleed_weight() -> float:
+	var weight := 0.0
+	for part in PARTS:
+		if part_fraction(part) >= 1.0:
+			weight += BLEED_WEIGHT_PER_DAMAGE * float(part_damage.get(part, 0.0))
+	return weight
+
+
+## Puntos de sangre por segundo que pierde ahora. 0 si no hay ninguna parte
+## destruida (las heridas sin destruir no sangran, medido por X).
+func compute_bleed_rate() -> float:
+	if wound_bleed_mult <= 0.0:
+		return 0.0
+	return bleed_weight() * BLOOD_LOSS_SCALE * BLOOD_GLOBAL_MULT \
+			* race_bleed_mult() * wound_bleed_mult
+
+
+## Segundos que las heridas anaden al KO de 75 s (formula de `0x1406447D0`).
+func blood_wounds_s() -> float:
+	var extra := 0.0
+	for part in PARTS:
+		var mx := float(part_max.get(part, 0.0))
+		if mx <= 0.0 or part_fraction(part) < 1.0:
+			continue
+		var excess := maxf(0.0, float(part_damage.get(part, 0.0)) - mx) / mx
+		extra += excess * part_coef(part, "ko_mult", 1.0) * BLOOD_WOUND_S_PER_EXCESS
+	return extra
+
+
+## Duracion del KO por sangre: 75 s medidos + lo que sumen las heridas.
+func blood_ko_duration() -> float:
+	return BLOOD_KO_BASE_S + blood_wounds_s()
+
+
+func _bleed(amount: float) -> void:
+	if amount <= 0.0 or not is_finite(amount):
+		return
+	blood -= amount
+	blood_loss_accum += amount
+
+
+## Cruza el umbral de -25 -> KO por sangre (sin tocar la vida).
+func _check_blood_ko() -> void:
+	if ko_by_blood or blood > BLOOD_KO_THRESHOLD:
+		return
+	ko_by_blood = true
+	blood_ko_timer = blood_ko_duration()
+
+
+func blood_text() -> String:
+	return "%d/%d" % [roundi(blood), roundi(blood_max())]
 
 
 ## Resumen compacto de la vida por zona para el HUD.
@@ -603,9 +764,11 @@ static func scale_damage(damage: Dictionary, mult: float) -> Dictionary:
 
 ## Aplica un `Damage.hit()` ya calculado (o escalado) a UNA parte. Devuelve el
 ## resumen: `{applied, before, after, ko, part, part_hp, stun, stun_gain,
-## staggered, severed, dead}`. `applied` es lo que bajo la vida de verdad (nunca
-## mas que la vida restante); `hp` sigue siendo la suma de las partes.
-func take_hit(damage: Dictionary, part := "chest") -> Dictionary:
+## staggered, severed, dead, blood, blood_loss, ko_blood}`. `applied` es lo que
+## bajo la vida de verdad (nunca mas que la vida restante); `hp` sigue siendo la
+## suma de las partes. `bleed_mult` es el `bleed mult` del ARMA que pega (katana
+## 1.2, maza 0.3): se aplica a la sangre, no al dano.
+func take_hit(damage: Dictionary, part := "chest", bleed_mult := 1.0) -> Dictionary:
 	var before := hp
 	var amount := maxf(0.0, float(damage.get("total", 0.0)))
 	var p := part if part_max.has(part) else "chest"
@@ -620,6 +783,17 @@ func take_hit(damage: Dictionary, part := "chest") -> Dictionary:
 			and float(part_damage[p]) >= float(part_max[p]) and part_flag(p, "severance"):
 		part_severed[p] = true
 		severed = true
+
+	# Sangre: perdida inmediata al abrirse la herida (`immediate blood loss`,
+	# medido) escalada por el corte y el `bleed mult` del arma. El sangrado
+	# CONTINUO solo llega con una parte destruida; ahi manda el arma que la abrio.
+	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
+	var weapon_bleed := maxf(0.0, bleed_mult)
+	_bleed(BLOOD_IMMEDIATE * (cut / BLOOD_CUT_UNIT) * weapon_bleed)
+	if severed or part_fraction(p) >= 1.0:
+		wound_bleed_mult = maxf(wound_bleed_mult, weapon_bleed)
+	bleed_rate = compute_bleed_rate()
+	_check_blood_ko()
 
 	# Aturdimiento: umbral de tambaleo medido y segundo umbral (KO) provisional.
 	var gain := stun_for(damage, p)
@@ -639,7 +813,9 @@ func take_hit(damage: Dictionary, part := "chest") -> Dictionary:
 
 	return {"applied": before - hp, "before": before, "after": hp, "ko": is_ko(),
 			"part": p, "part_hp": part_hp(p), "stun": stun, "stun_gain": gain,
-			"staggered": staggered, "severed": severed, "dead": is_dead()}
+			"staggered": staggered, "severed": severed, "dead": is_dead(),
+			"blood": blood, "blood_loss": blood_loss_accum,
+			"ko_blood": ko_by_blood}
 
 
 func _total_part_damage() -> float:
@@ -652,7 +828,7 @@ func _total_part_damage() -> float:
 ## KO = vida total a 0, segundo umbral de aturdimiento o una parte con bandera
 ## `death` destruida (cabeza, pecho, estomago). `is_dead()` distingue la muerte.
 func is_ko() -> bool:
-	return hp <= 0.0 or ko_by_stun or is_dead()
+	return hp <= 0.0 or ko_by_stun or is_dead() or ko_by_blood
 
 
 func reset() -> void:
@@ -664,6 +840,13 @@ func reset() -> void:
 	ko_buildup = 0.0
 	stagger_timer = 0.0
 	ko_by_stun = false
+	blood = blood_max()
+	bleed_rate = 0.0
+	blood_loss_accum = 0.0
+	blood_ko_timer = 0.0
+	ko_by_blood = false
+	wound_bleed_mult = 0.0
+
 	last_damage = {}
 	last_block_chance = 0.0
 

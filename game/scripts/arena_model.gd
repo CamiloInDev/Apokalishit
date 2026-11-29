@@ -354,10 +354,11 @@ func _on_impact(_hit: int) -> void:
 	var part := _hit_part(_hit)
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
-	var res: Dictionary = f2.take_hit(dmg, part)
-	status = "%s [%s] | IMPACTO %s [%s]%s  -%.1f  (P2 %s)  t=%.3fs%s" % [
+	var res: Dictionary = f2.take_hit(dmg, part, _attacker_bleed_mult())
+	status = "%s [%s] | IMPACTO %s [%s]%s  -%.1f  (P2 %s, sangre %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
-		_part_source(), float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
+		_part_source(), float(res.applied), f2.hp_text(), f2.blood_text(), tl.t,
+		_hit_notes(res)]
 	_check_ko()
 
 
@@ -374,11 +375,18 @@ func _on_clash() -> void:
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
-	var res: Dictionary = f2.take_hit(reduced, part)
-	status = "%s [%s] | CLASH %s [%s]%s  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
+	var res: Dictionary = f2.take_hit(reduced, part, _attacker_bleed_mult())
+	status = "%s [%s] | CLASH %s [%s]%s  -%.1f  (bloqueo, P2 %s, sangre %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
-		_part_source(), float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
+		_part_source(), float(res.applied), f2.hp_text(), f2.blood_text(), tl.t,
+		_hit_notes(res)]
 	_check_ko()
+
+
+## `bleed mult` del arma de P1 (katana 1.2, maza 0.3): es dato de `weapons.json`
+## y solo afecta a la sangre, no al dano.
+func _attacker_bleed_mult() -> float:
+	return float(f1.weapon.get("bleed_mult", 1.0))
 
 
 ## Parte del golpe `hit_index` (1 = primer impacto, 2 = segundo). Manda la
@@ -419,13 +427,15 @@ func _part_label(part: String) -> String:
 	return String(F.PART_SHORT.get(part, part))
 
 
-## Cola para el HUD: amputacion o muerte que haya provocado el golpe.
+## Cola para el HUD: amputacion, muerte o desangrado que haya provocado el golpe.
 func _hit_notes(res: Dictionary) -> String:
 	var notes := ""
 	if bool(res.get("severed", false)):
 		notes += "  SEVERED"
 	if bool(res.get("dead", false)):
 		notes += "  MUERTO"
+	if bool(res.get("ko_blood", false)):
+		notes += "  DESANGRADO %.0fs" % f2.blood_ko_timer
 	return notes
 
 
@@ -557,6 +567,16 @@ func _check_ko() -> void:
 	_target_down()
 
 
+## Como acabo el luchador, para el HUD: MUERTO (bandera `death`), DESANGRADO
+## (sangre <= -25) o KO (vida a 0 / cualquiera de los otros caminos).
+func _down_label(fighter) -> String:
+	if fighter.is_dead():
+		return "MUERTO"
+	if fighter.ko_by_blood:
+		return "DESANGRADO"
+	return "KO"
+
+
 ## Cae el objetivo actual: si queda escuadra, entra el siguiente (rotacion); si
 ## no, la ronda termina. No hay IA: el que entra tampoco se mueve ni ataca.
 func _target_down() -> void:
@@ -565,7 +585,7 @@ func _target_down() -> void:
 	var visual: Dictionary = unit.visual
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
-	var fallen := "%s %s" % [fighter.label, "MUERTO" if fighter.is_dead() else "KO"]
+	var fallen := "%s %s" % [fighter.label, _down_label(fighter)]
 	var next := _next_alive_index()
 	if next < 0:
 		ko_timer = KO_RESET_DELAY
@@ -599,10 +619,13 @@ func _round_over(winner: String, dead: bool) -> void:
 	ko_timer = KO_RESET_DELAY
 	tl = null
 	var visual = p1 if winner == "P1" else p2
+	var loser = f1 if winner == "P1" else f2
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
+	var label := "MUERTO" if dead else ("DESANGRADO" if loser.ko_by_blood else "KO")
+	var dur: float = loser.blood_ko_duration() if loser.ko_by_blood else loser.ko_duration()
 	status = "%s %s  -  reinicio en %.0f s (KO real %.0f s)" % [
-		winner, "MUERTO" if dead else "KO", KO_RESET_DELAY, f1.ko_duration()]
+		winner, label, KO_RESET_DELAY, dur]
 	_refresh_hud()
 
 
@@ -636,10 +659,20 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s\nP2: %s\n%s\nP2 arm: %s\n%s" % [
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\n%s" % [
 		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
-		max_attackers, stun, f2.label, f2.parts_text(),
-		_squad_text(), f2.armor_set_text(), status]
+		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
+		f2.parts_text(), _squad_text(), f2.armor_set_text(), status]
+
+
+## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"
+## si esta desangrado, "" si no.
+func _blood_text() -> String:
+	if f2.ko_by_blood:
+		return "  DESANGRADO %.0fs" % f2.blood_ko_timer
+	if f2.bleed_rate > 0.0:
+		return "  -%.1f/s" % f2.bleed_rate
+	return ""
 
 
 ## Lista corta de la escuadra: `#1 47/150 · #2 150/150 · #3 KO`.

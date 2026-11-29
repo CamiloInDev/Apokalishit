@@ -12,7 +12,9 @@
 > sistema médico real no acumula): `cut into stun` de la pieza que cubre la zona
 > acumula stun (escalado con el daño: un bloqueo da el 25 %), al pasar el umbral
 > el rival queda `STUN` (no puede bloquear) y **su KO está apagado por defecto**
-> (`ENABLE_STUN_KO`): el stun interrumpe, no tumba. El KO medido son **75 s**. Y P2 ya no es uno solo: es una
+> (`ENABLE_STUN_KO`): el stun interrumpe, no tumba. El KO medido es el de
+> **sangre** (umbral −25, 75 s + heridas, con el `bleed mult` del arma), ya
+> modelado: es el reloj que decide la mayoría de los duelos (§1.6). Y P2 ya no es uno solo: es una
 > **escuadra** compuesta por el árbitro de IA (`AIDirector.squad_for`), con un
 > máximo de atacantes a la vez según los **slots** medidos de la raza y rotación
 > al caer cada rival (§1.5).
@@ -259,8 +261,8 @@ multiplier` (0,75) y se alarga con las heridas; `knockout time base` (30 s) no
 tiene lector en `.text`. `Fighter.ko_duration()` devuelve 75 desde
 `constants.json` (el tope ya viene escalado) y la arena lo muestra en la línea
 de KO (`P2 KO  -  reinicio en 2 s (KO real 75 s)`); el reinicio de 2 s es de la
-demo. El sangrado en sí (bolsa `blood`, umbral **−25**) **no** está modelado
-todavía: ver §5.
+demo. **El sangrado ya está modelado** (§1.6): es el KO que decide la mayoría de
+los duelos.
 
 **Miembros deshabilitados, no penalizados.** Una parte con `HP < 0` (aquí, daño
 acumulado ≥ capacidad) **no es usable** (`is_usable`): si es una pierna, el
@@ -364,6 +366,55 @@ Límites (documentados, no bugs):
   (p. ej. `shek_kingdom` cae a `default_resident`); la arena usa `berserkers`,
   que sí lo tiene.
 
+### 1.6 Sangre: el KO medido (y el que decide)
+
+Kenshi no muere por una barra: se desangra. El carril X cerró la fórmula
+(`docs/m1-formula-ghidra-3.md` §6) y ahora está en `fighter.gd`:
+
+```
+blood        = RACE.max blood                  (humano 150, hive 50, shek 150, esqueleto 100)
+bleed_rate   = Σ(0.002 · |daño| de partes DESTRUIDAS)
+               · BLOOD_LOSS_SCALE · 1.2 · race.bleed_rate · arma.bleed_mult
+blood       -= bleed_rate · dt                  (cada tick)
+blood       += blood recovery rate (0.3) · dt    si NO hay ninguna herida abierta
+golpe       → blood -= immediate blood loss (0.2 por cada 15 de corte) × bleed_mult
+blood <= -25 → KO por sangre: blood_ko_timer = 75 s + Σ heridas (no toca la vida)
+```
+
+Lo que es dato:
+
+| Pieza | Origen |
+|---|---|
+| umbral **−25** | literal de `0x140646140` |
+| **75 s** de KO | `blunt damage 99` × `damage multiplier` (`0x1406447D0`) |
+| `0.002 · |daño|` por parte destruida | `0x140644B00` (solo sangran las destruidas) |
+| × **1.2** | literal de `0x140646140` |
+| `race.bleed_rate` | `race_stats.json` (humano 1.0, shek 0.9, esqueleto 0.1) |
+| `blood recovery rate` 0.3 · `immediate blood loss` 0.2 | `type_27` (no están en `constants.json`; van en `fighter.gd` con su campo) |
+| `bleed mult` del arma | `weapons.json` (katana **1.2**, maza 0.3, puños 0.05) |
+| heridas que alargan el KO | forma de `0x1406447D0`: exceso de daño sobre la capacidad × `KO mult` × 25 |
+
+Lo **PROVISIONAL** es un solo número, `BLOOD_LOSS_SCALE = 50`: es el `k1·k2·bleed
+rate` de `0x140646140`, que no se pudo leer (los estáticos están a cero en el
+fichero). Está calibrado a un objetivo explícito: un miembro destruido pesa
+~0,04 y debe sacar a un humano de 150 a −25 en ~70 s, o sea **unos 2,4 puntos de
+sangre por segundo**. Con dos miembros destruidos, ~35 s.
+
+Consecuencias en juego:
+
+- **la sangre es el reloj principal**: en el simulador (200 duelos) el **56 %**
+  de los KO son por sangre, el 40 % por parte mortal y el 4 % por vida; la vida
+  se queda en ~37/150 de media (`docs/m2-balance.md` §10).
+- el arma importa: la katana (1.2) desangra **cuatro veces** más rápido que una
+  maza (0.3) con la misma herida.
+- al despertar (temporizador agotado) la sangre se estabiliza justo por encima
+  del umbral; si la herida sigue abierta, vuelve a caer (el motor re-arma con
+  `rand(0.25,2)·lerp(t,60,10)`; aquí el KO dura el temporizador).
+
+La vida, la parte mortal y la sangre pueden tumbar; el KO por stun está apagado
+(§1.2). El HUD del objetivo muestra `sangre 138/150  -2.4/s` y, al caer,
+`DESANGRADO`.
+
 ## 2. Cómo se juega
 
 ```bat
@@ -377,21 +428,22 @@ re game -Play -Model
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `ESC` | salir |
 
-HUD (cinco líneas):
+HUD (seis líneas):
 
 ```
 P1 150/150     P2 3/4  slots 1  STUN 0.6s
-P2 objetivo: P2-2
+P2 objetivo: P2-2  sangre 138/150  -2.4/s
 P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
 esc: P2-1 KO · > P2-2 150/150 · P2-3 150/150 · P2-4 150/150
 P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
-Cut left [lateral] | IMPACTO pecho [chain_shirt]  (ciclo)  -16.0  (P2 134/150)  t=0.688s
-ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150)  t=0.762s
+Cut left [lateral] | IMPACTO pecho [chain_shirt]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
+ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
 ```
 
 - Línea 1: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
   vez) y el estado de aturdimiento (`STUN 0.6s` o `stun 12/30`).
-- Línea 2: el rival al que se está pegando (cambia con la rotación, §1.5).
+- Línea 2: el rival al que se está pegando (cambia con la rotación, §1.5) y su
+  **sangre**: `-2.4/s` mientras sangra, `DESANGRADO 76s` si ha caído por sangre.
 - Línea 3: vida por zona de ese rival (`·sev` marca una parte amputada).
 - Línea 4: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
   `KO`/`MUERTO`).
@@ -399,10 +451,10 @@ ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150)
 - Línea 6: técnica (y clip `[sagital]`/`[lateral]`), fase
   (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
   **pieza que la cubre** (`[armoured_hood]`) y **de dónde sale la parte**
-  (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida
-  resultante y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el último:
-  `P2-2 MUERTO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y reinicio;
-  si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
+  (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida y
+  sangre resultantes y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el
+  último: `P2-2 DESANGRADO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y
+  reinicio; si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
 medido); con `limb = 4` (33 de las 44) cae al `PART_CYCLE = [chest, head,
@@ -531,8 +583,22 @@ Escuadra 1 vs N (`test_squad_arena.gd`, 51 checks):
 | reset | levanta a todos, vuelve al `#1`, deja la formación y la vida llena |
 | HUD | `P2 vivos/total`, `slots N`, lista `esc:` con `>` en el objetivo y `P2 objetivo:` |
 
+Sangre (`test_body_parts.gd`, dentro de la suite de zonas; 190 checks en total):
+
+| Invariante | Qué comprueba |
+|---|---|
+| arranque | `blood == blood_max()` (humano **150**, de `race_stats.json`) y `bleed_rate` 0 |
+| sin heridas | 10 s de reloj no bajan la sangre; la pérdida puntual de un golpe se recupera |
+| parte destruida | `bleed_weight > 0`, `bleed_rate > 0` y 10 s bajan la sangre **a la tasa medida** |
+| `bleed_mult` | la katana (1,2) sangra **4×** más que la maza (0,3) con la misma herida |
+| más heridas | una segunda parte destruida acelera el sangrado |
+| umbral | cruzar **−25** deja `ko_by_blood` y `is_ko()`, sin tocar la vida |
+| duración | `blood_ko_timer = 75 s + heridas` (≥ 75) y al agotarse se despierta estabilizado |
+| sin NaN | `blood` y `bleed_rate` finitos; un KO por vida no se confunde con sangre |
+| reset | devuelve la sangre, limpia la pérdida y el KO por sangre |
+
 ```bat
-re game -Test        :: 17 suites, exit 0
+re game -Test        :: 19 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -561,7 +627,10 @@ re game -Test        :: 17 suites, exit 0
 | `Fighter.PART_HP_FRACTION` | cabeza 0,12 · pecho 0,25 · estómago 0,18 · brazos 0,10 · piernas 0,125 | reparto entre partes: el motor usa **capacidad 100 × factor de `RACE.combat anatomy`** (no exportada), así que el reparto relativo no está medido | Ghidra/dumps: `RACE.combat anatomy` (factor por parte y raza) |
 | `Fighter.PROVISIONAL_LEG_MOVE` | 0 | **obsoleto**: el carril X cerró que la pierna se **deshabilita** por `collapse part`, no penaliza un porcentaje (`move_speed_factor()` = 0 si hay derribo) | cerrado por X; la constante queda a 0 por compatibilidad |
 | `Fighter.PROVISIONAL_KO_STUN_FACTOR` | 3 × (umbral 90) | no hay segunda constante de umbral; el stun acumulado es **prototipo** (X: no existe acumulador) | Ghidra: semántica de `+0x118` y del `lerp` de `0x140644250` |
-| **`Fighter.ENABLE_STUN_KO`** | **`false`** | el stun no es un KO en el motor (X) y, encendido, decidía el 91,5 % de los duelos con el rival a media vida (AE, `docs/m2-balance.md` §10). El interruptor por instancia es `stun_ko_enabled` | cerrar la semántica de `+0x118`, o modelar el KO por sangre (75 s) y borrar el prototipo |
+| **`Fighter.ENABLE_STUN_KO`** | **`false`** | el stun no es un KO en el motor (X) y, encendido, decidía el 91,5 % de los duelos con el rival a media vida (AE, `docs/m2-balance.md` §10). El interruptor por instancia es `stun_ko_enabled` | cerrar la semántica de `+0x118`; el KO medido (sangre) ya está modelado |
+| **`Fighter.BLOOD_LOSS_SCALE`** | **50** | `k1·k2·bleed rate` de `0x140646140` no se pudo leer (estáticos a cero en el fichero). Calibrado para que un miembro destruido sangre ~2,4 puntos/s (150 → −25 en ~70 s) | Ghidra: los estáticos del bloque `0x142133Dxx` en caliente, o medir la tasa real con el juego en marcha |
+| sangre máxima de la raza | `max_blood` (humano 150) | el motor interpola `lerp(t, min_blood, max_blood)` con un `t` de stats que no está en el volcado; aquí se usa el extremo alto (el favorable) | el `t` real (dureza/stats) y `min_blood` |
+| re-armado del KO por sangre | despierta estabilizado a −24,5 | el motor re-arma `rand(0.25,2)·lerp(t,60,10)`; aquí el KO dura el temporizador y luego se estabiliza (provisional) | fórmula del re-arme y su `t` |
 | `Fighter.PROVISIONAL_STAGGER_SCALE` | 0,02 (30 s → 0,6 s) | `knockout time base` = 30 s es la duración de un **KO**, no de un tambaleo | `MedicalSystem`: duración del tambaleo |
 | `Fighter.PROVISIONAL_BLOCK_DAMAGE_MULT` | 0.25 (pasa el 25 %) | `GLOBAL CONSTANTS` no trae el factor de absorción del bloqueo | Ghidra: qué hace el motor al bloquear (¿reduce, anula, convierte en aturdimiento?) |
 | `Fighter.PROVISIONAL_SKILL` | 10 | relleno para plantillas incompletas; no es un personaje medido | usar siempre una plantilla `STATS` (la arena ya lo hace) |
@@ -602,12 +671,14 @@ Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su AP
 4. **Las tres bolsas** (`HP` +0x40, desgaste +0x44, curación +0x4C) y el `k` que
    reparte el daño entre HP y desgaste: X cerró la aritmética pero el estático
    está a cero en el fichero. Hoy solo hay una bolsa.
-5. **KO por sangre** (el medido de verdad): `sangre ≤ −25` dispara un KO de
-   **75 s + Σ heridas**, con la tasa de sangrado
-   `(Σ peso_parte + efectos) · raza.bleed_rate · arma.bleed_mult · 1.2` y peso
-   solo de partes destruidas (`0.002·|HP + daño|`). Falta el recurso `blood`, el
-   `bleed_rate` y `weapons.json.bleed_mult` (que ya está medido: katana 1.1,
-   mazas 0.3). Es el KO que sustituiría al del prototipo de stun.
+5. **KO por sangre**: **implementado** (§1.6). `sangre ≤ −25` dispara un KO de
+   **75 s + Σ heridas**, con la tasa `(Σ 0.002·|daño| de partes destruidas) ·
+   BLOOD_LOSS_SCALE · 1.2 · raza.bleed_rate · arma.bleed_mult` y sin sangrado de
+   heridas no destruidas. Lo que falta del sangrado: los **estáticos `k1/k2`**
+   (hoy un `BLOOD_LOSS_SCALE` calibrado, §4), la interpolación
+   `lerp(t, min_blood, max_blood)`, los **efectos temporales** (decalcos,
+   hemorragias), el **tratamiento** (vendas/entablillado, bolsa de curación) y el
+   **re-armado** del KO. El `bleed mult` del arma ya se usa (katana 1.2, maza 0.3).
 6. **`KO mult`**: alarga la caída de una parte destruida (X §6.2), **no** es un
    umbral de KO. Nuestro uso como multiplicador de stun es del prototipo (§4).
 7. **Resolutor `limb → parte`** (virtual `+0x1F0` del golpeado): sin él, el mapa
@@ -642,13 +713,13 @@ resolutor de `limb` y la tabla de anatomía por raza.
 **Fuera de alcance a propósito:** IA que ataque (P2 solo defiende; los que esperan
 en la escuadra no actúan), esquivas (`is dodge`), derribos (`is prone`), heridas
 visuales/animaciones de dolor (`ref.injury anims` / `ref.pain anim` de `type_16`)
-y sangrado (`bleed rate`, sin fórmula).
+y el tratamiento de las heridas (vendas, entablillado, primeros auxilios).
 
 ## 6. Archivos
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed` + KO de 75 s**, `take_hit(dmg, part)` |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)` |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
 | `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s |
@@ -659,7 +730,7 @@ y sangrado (`bleed rate`, sin fórmula).
 | `scripts/export_combat_mods.py` | exporta `limbs` (default 4 + `derived` si el volcado no trae la columna) |
 | `scripts/validate_combat_mods.py` | valida `limbs`: lista de 2 enteros en 0..4 |
 | `scripts/export_body_parts.py` | exportador reproducible (`--dumps` para worktrees sin volcado) |
-| `game/scripts/test_body_parts.gd` | 158 checks de zonas, efectos, stun (bloqueo al 25 %, KO apagado por defecto), **KO 75 s, piernas/brazos deshabilitados, `limb` y brazo inutilizado** |
+| `game/scripts/test_body_parts.gd` | **190 checks** de zonas, efectos, stun (bloqueo al 25 %, KO apagado por defecto), **sangre (umbral −25, 75 s + heridas, `bleed_mult`)**, **KO 75 s, piernas/brazos deshabilitados, `limb` y brazo inutilizado** |
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |

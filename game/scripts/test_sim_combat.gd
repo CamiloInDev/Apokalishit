@@ -144,8 +144,13 @@ func _test_parts_and_ko() -> void:
 	_check_eq(float(s["impacts_per_attack"]) >= 1.0, true,
 			"cada tecnica deja al menos un impacto (el bloqueo tambien golpea)")
 
-	var ko_total := int(s["ko_hp"]) + int(s["ko_stun"]) + int(s["ko_death"])
-	_check_eq(ko_total, int(s["fights"]), "vida + stun + parte mortal = duelos")
+	var ko_total := int(s["ko_hp"]) + int(s["ko_stun"]) + int(s["ko_death"]) \
+			+ int(s["ko_blood"])
+	_check_eq(ko_total, int(s["fights"]), "vida + sangre + stun + parte mortal = duelos")
+	_check(float(s["blood_lost_total"]) > 0.0,
+			"se pierde sangre en los duelos (%.0f puntos)" % float(s["blood_lost_total"]))
+	_check(is_finite(float(s["blood_left_mean"])),
+			"la sangre al KO es finita (media %.1f)" % float(s["blood_left_mean"]))
 	_check(float(s["block_pct"]) >= 0.0 and float(s["block_pct"]) <= 100.0,
 			"bloqueo agregado en 0..100")
 	var by_side: Array = s["block_pct_by_side"]
@@ -174,8 +179,8 @@ func _test_counterfactual() -> void:
 	_check_eq(bool(real["stun_ko"]), true, "por defecto el KO por stun esta activo")
 	_check_eq(bool(no_stun["stun_ko"]), false, "--no-stun-ko lo desactiva")
 	_check_eq(int(no_stun["ko_stun"]), 0, "sin KO por stun no se cuenta ninguno")
-	_check_eq(int(no_stun["ko_hp"]) + int(no_stun["ko_death"]), 40,
-			"sin stun, todos los KO son por vida o parte mortal")
+	_check_eq(int(no_stun["ko_hp"]) + int(no_stun["ko_death"]) + int(no_stun["ko_blood"]), 40,
+			"sin stun, todos los KO son por vida, sangre o parte mortal")
 	_check(float(no_stun["ttk_seconds_mean"]) >= float(real["ttk_seconds_mean"]),
 			"quitar el KO por stun no acorta el duelo")
 

@@ -206,6 +206,9 @@ class DuelSim:
 			"ko_hp": 0,
 			"ko_stun": 0,
 			"ko_death": 0,
+			"ko_blood": 0,
+			"blood_left": [],
+			"blood_lost": 0.0,
 			"unfinished": 0,
 			"no_technique": 0,
 			"ttk_hits": [],
@@ -267,24 +270,36 @@ class DuelSim:
 				_st["blocks_by_side"][atk_i] = int(_st["blocks_by_side"][atk_i]) + 1
 
 			var hits := 1 if blocked else maxi(1, int(tech.get("combo_hits", 1)))
+			var weapon_bleed := float(attacker.weapon.get("bleed_mult", 1.0))
 			for hit_index in range(1, hits + 1):
 				var part := _part_for(tech, hit_index)
 				var dmg: Dictionary = DMG.hit(attacker.weapon, defender.armor_for(part),
 						part, skill, consts)
 				if blocked:
 					dmg = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
-				var res: Dictionary = defender.take_hit(dmg, part)
+				var res: Dictionary = defender.take_hit(dmg, part, weapon_bleed)
 				_note_impact(part, res, atk_i)
 				cause = _ko_cause(defender, res)
 				if cause != "":
 					break
 
-			# El reloj corre para los dos: stun y tambaleo se recuperan.
+			# El reloj corre para los dos: stun, tambaleo y SANGRADO se actualizan
+			# (el KO por sangre puede llegar aqui, no en el golpe).
 			attacker.tick(duration)
 			defender.tick(duration)
+			if cause == "":
+				cause = _ko_cause(defender, {})
+				if cause != "":
+					winner = atk_i
+			if cause == "":
+				var own := _ko_cause(attacker, {})
+				if own != "":
+					cause = own
+					winner = def_i
 
 			if cause != "":
-				winner = atk_i
+				if winner < 0:
+					winner = atk_i
 				break
 
 		_st["fights"] += 1
@@ -295,10 +310,14 @@ class DuelSim:
 			_st["ttk_attacks"].append(attacks)
 			_st["ttk_seconds"].append(snappedf(seconds, 0.001))
 			_st["hp_left"].append(snappedf(fighters[1 - winner].hp, 0.01))
+			_st["blood_left"].append(snappedf(fighters[1 - winner].blood, 0.01))
+			_st["blood_lost"] = float(_st["blood_lost"]) \
+					+ float(fighters[1 - winner].blood_loss_accum)
 			match cause:
 				"hp": _st["ko_hp"] += 1
 				"stun": _st["ko_stun"] += 1
 				"death": _st["ko_death"] += 1
+				"blood": _st["ko_blood"] += 1
 		else:
 			_st["unfinished"] += 1
 
@@ -349,12 +368,14 @@ class DuelSim:
 
 
 	## "" mientras siga en pie; si no, el motivo del KO. Se revisa primero la
-	## parte mortal (`death`), luego la vida total y al final el stun.
+	## parte mortal (`death`), luego la vida total, la sangre (-25) y el stun.
 	func _ko_cause(defender, res: Dictionary) -> String:
 		if bool(res.get("dead", false)) or defender.is_dead():
 			return "death"
 		if defender.hp <= 0.0:
 			return "hp"
+		if bool(res.get("ko_blood", false)) or defender.ko_by_blood:
+			return "blood"
 		if stun_ko and bool(defender.ko_by_stun):
 			return "stun"
 		return ""
@@ -436,6 +457,10 @@ class DuelSim:
 			"ko_hp": int(_st["ko_hp"]),
 			"ko_stun": int(_st["ko_stun"]),
 			"ko_death": int(_st["ko_death"]),
+			"ko_blood": int(_st["ko_blood"]),
+			"blood_left_mean": _mean(_st["blood_left"]),
+			"blood_left_median": _pct(_st["blood_left"], 50.0),
+			"blood_lost_total": float(_st["blood_lost"]),
 			"unfinished": int(_st["unfinished"]),
 			"no_technique": int(_st["no_technique"]),
 			"parts": parts,
@@ -527,14 +552,19 @@ class DuelSim:
 		lines.append("total por lado       P1 %6.1f dano / %6.1f stun   P2 %6.1f dano / %6.1f stun"
 				% [float(s["damage_by_side"][0]), float(s["stun_by_side"][0]),
 				float(s["damage_by_side"][1]), float(s["stun_by_side"][1])])
-		var total_ko := maxi(1, int(s["ko_hp"]) + int(s["ko_stun"]) + int(s["ko_death"]))
-		lines.append("KO por               vida %5.1f %%   stun %5.1f %%   parte mortal %5.1f %%"
+		var total_ko := maxi(1, int(s["ko_hp"]) + int(s["ko_stun"]) + int(s["ko_death"])
+				+ int(s["ko_blood"]))
+		lines.append("KO por               vida %5.1f %%   sangre %5.1f %%   parte mortal %5.1f %%   stun %5.1f %%"
 				% [100.0 * float(s["ko_hp"]) / float(total_ko),
-				100.0 * float(s["ko_stun"]) / float(total_ko),
-				100.0 * float(s["ko_death"]) / float(total_ko)])
+				100.0 * float(s["ko_blood"]) / float(total_ko),
+				100.0 * float(s["ko_death"]) / float(total_ko),
+				100.0 * float(s["ko_stun"]) / float(total_ko)])
 		lines.append("vida al KO           media %5.1f   mediana %5.1f  (de %.0f)" % [
 				float(s["hp_left_mean"]), float(s["hp_left_median"]),
 				float(s["constants"]["max_hp"])])
+		lines.append("sangre al KO         media %6.1f   mediana %6.1f   (perdida total %.0f)"
+				% [float(s["blood_left_mean"]), float(s["blood_left_median"]),
+					float(s["blood_lost_total"])])
 		lines.append("")
 
 		lines.append("-- impactos por parte --")

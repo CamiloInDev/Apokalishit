@@ -60,6 +60,7 @@ func _initialize() -> void:
 	_test_reset()
 	_test_timeline_stagger()
 	_test_limb()
+	_test_blood()
 	await _test_arena()
 	if failures == 0:
 		print("\n== ZONAS OK ==")
@@ -485,6 +486,114 @@ func _test_limb() -> void:
 			"un hit_index fuera de rango se recorta a la ultima variante")
 	_check(DATA.part_for_hit(DATA.by_id(techs, "Cut left"), 1) == "",
 			"'Cut left' no restringe parte (limb 4)")
+
+
+func _test_blood() -> void:
+	print("\n-- sangre (KO medido de Kenshi) --")
+	var f = _fighter()
+	_check(absf(f.blood - f.blood_max()) <= TOL, "arranca con la sangre llena (%.0f)"
+			% f.blood_max())
+	_check(absf(f.blood_max() - 150.0) <= TOL, "humano: 150 de sangre (RACE.max blood)")
+	_check(absf(f.race_bleed_mult() - 1.0) <= TOL, "humano: bleed rate racial x1.0")
+	_check(absf(f.bleed_rate) <= TOL, "sin heridas no sangra")
+	_check(absf(f.blood_loss_accum) <= TOL, "sin heridas no ha perdido sangre")
+	_check(not f.ko_by_blood, "no empieza desangrado")
+
+	# el reloj sin heridas: no sangra y se queda en el maximo
+	f.tick(10.0)
+	_check(absf(f.blood - f.blood_max()) <= TOL, "10 s sin heridas: la sangre no baja")
+
+	# un golpe normal pierde un poco (immediate blood loss) y se recupera
+	var dmg := _hit(f, "chest")
+	var before: float = f.blood
+	var res: Dictionary = f.take_hit(dmg, "chest", 1.2)
+	_check(float(res.blood_loss) > 0.0, "un golpe pierde algo de sangre (%.2f)"
+			% float(res.blood_loss))
+	_check(f.blood < before, "la sangre baja con el golpe")
+	f.tick(20.0)
+	_check(f.blood >= before - TOL or absf(f.blood - f.blood_max()) <= TOL,
+			"sin miembros destruidos la sangre se recupera")
+
+	# miembro destruido: sangrado continuo
+	var g = _fighter()
+	var leg := _hit(g, "left_leg")
+	leg["total"] = float(g.part_max["left_leg"]) + 1.0
+	g.take_hit(leg, "left_leg")
+	_check(g.is_severed("left_leg"), "control: la pierna queda destruida")
+	_check(g.bleed_weight() > 0.0, "una parte destruida pesa para el sangrado (%.4f)"
+			% g.bleed_weight())
+	_check(g.bleed_rate > 0.0, "y el luchador sangra (%.2f/s)" % g.bleed_rate)
+	var blood_before: float = g.blood
+	var rate: float = g.bleed_rate
+	g.tick(10.0)
+	_check(g.blood < blood_before, "10 s sangrando bajan la sangre")
+	_check(absf((blood_before - g.blood) - rate * 10.0) <= 0.15,
+			"baja a la tasa medida (%.2f esperado, %.2f real)" % [
+				rate * 10.0, blood_before - g.blood])
+
+	# `bleed mult` del arma: katana 1.2 > maza 0.3
+	var kat = _fighter()
+	var club = _fighter()
+	var kd := _hit(kat, "left_leg")
+	kd["total"] = float(kat.part_max["left_leg"]) + 1.0
+	kat.take_hit(kd, "left_leg", 1.2)
+	club.take_hit(kd, "left_leg", 0.3)
+	_check(kat.bleed_rate > club.bleed_rate,
+			"la katana (1.2) sangra mas que la maza (0.3): %.2f > %.2f" % [
+				kat.bleed_rate, club.bleed_rate])
+	_check(absf(kat.bleed_rate / maxf(0.0001, club.bleed_rate) - 4.0) <= 0.05,
+			"la tasa escala con `bleed mult` (1.2 / 0.3 = 4)")
+
+	# mas heridas = mas sangrado
+	var h = _fighter()
+	h.take_hit(leg, "left_leg", 1.2)
+	var one_wound: float = h.bleed_rate
+	var leg2 := _hit(h, "right_leg")
+	leg2["total"] = float(h.part_max["right_leg"]) + 1.0
+	h.take_hit(leg2, "right_leg", 1.2)
+	_check(h.bleed_rate > one_wound, "la segunda herida acelera el sangrado (%.2f > %.2f)"
+			% [h.bleed_rate, one_wound])
+
+	# umbral -25 -> KO por sangre de 75 s + heridas, sin tocar la vida
+	var k = _fighter()
+	k.take_hit(leg, "left_leg", 1.2)
+	var hp_before: float = k.hp
+	var dur: float = k.blood_ko_duration()
+	_check(dur >= 75.0, "la duracion del KO es 75 s + heridas (%.1f)" % dur)
+	k.blood = -24.9
+	k.tick(0.5)
+	_check(k.ko_by_blood, "cruzar -25 deja KO por sangre")
+	_check(k.is_ko(), "is_ko() cierto por sangre")
+	_check(absf(k.hp - hp_before) <= TOL, "el KO por sangre NO toca la vida (%.1f)" % k.hp)
+	_check(absf(k.blood_ko_timer - dur) <= 1.0, "el temporizador es 75 s + heridas (%.1f)"
+			% k.blood_ko_timer)
+	_check(k.blood <= -25.0, "la sangre esta por debajo del umbral (%.1f)" % k.blood)
+	_check(is_finite(k.blood) and is_finite(k.bleed_rate), "sin NaN/inf")
+	# se despierta al agotarse el temporizador (con la herida cerrada: si sigue
+	# sangrando, el motor volveria a tumbarle, y aqui tambien)
+	k.part_damage["left_leg"] = 0.0
+	k.bleed_rate = 0.0
+	k.tick(k.blood_ko_timer + 0.1)
+	_check(not k.ko_by_blood, "al agotarse el temporizador se despierta")
+	_check(k.blood >= -25.0 + 0.4, "se despierta estabilizado por encima del umbral")
+
+	# un golpe que mata por vida no se confunde con sangre
+	var m = _fighter()
+	var lethal := _hit(m, "chest")
+	lethal["total"] = 500.0
+	m.take_hit(lethal, "chest", 1.2)
+	_check(m.is_ko() and not m.ko_by_blood, "KO por vida != KO por sangre")
+
+	# reset limpia la sangre
+	var n = _fighter()
+	n.take_hit(leg, "left_leg", 1.2)
+	n.tick(30.0)
+	n.reset()
+	_check(absf(n.blood - n.blood_max()) <= TOL, "reset devuelve la sangre")
+	_check(absf(n.blood_loss_accum) <= TOL, "reset limpia la sangre perdida")
+	_check(not n.ko_by_blood and absf(n.blood_ko_timer) <= TOL,
+			"reset quita el KO por sangre")
+	_check(absf(n.bleed_rate) <= TOL, "reset corta el sangrado")
 
 
 func _test_arena() -> void:

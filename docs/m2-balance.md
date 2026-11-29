@@ -2,14 +2,15 @@
 
 > Estado: **medido con el código de producción**, no a ojo. Simulador
 > `game/scripts/sim_combat.gd` (SceneTree sin escena) + test
-> `game/scripts/test_sim_combat.gd` (57 checks, fuera de `game.ps1`).
+> `game/scripts/test_sim_combat.gd` (59 checks, fuera de `game.ps1`).
 > Fotografía del modelo **actual**: HP 150 provisional, set de armadura por
 > defecto (5 piezas), katana, `ninja_40` vs `retired_soldier`, KO 75 s medido
 > (sin sangrado modelado) y stun **de prototipo**.
 >
 > **§10 tiene los números después de los arreglos** del carril J (stun del
-> bloqueo, brazo inutilizado y KO por stun apagado): el TTK pasa de 9 a 22
-> golpes y el KO por stun del 91,5 % al 0 %.
+> bloqueo, brazo inutilizado, KO por stun apagado y **sangre modelada**): el TTK
+> pasa de 9 a 17 golpes y el KO por stun del 91,5 % al 0 %, con la **sangre**
+> decidiendo el 56 % de los duelos.
 >
 > Cada número va marcado como **[dato]** (sale de `combat.json`, `weapons.json`,
 > `armors.json`, `stat_presets.json`, `body_parts.json` o del código medido) o
@@ -23,7 +24,7 @@
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/sim_combat.gd -- --fights=200
 
-:: los invariantes del simulador (57 checks)
+:: los invariantes del simulador (59 checks)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_sim_combat.gd
 ```
@@ -240,7 +241,7 @@ Lo que **no** hay que tocar por este informe: `Damage.hit`, la tabla clase ×
 material, `block_chance` ni el reparto `limb`→parte. Sus números son datos y el
 simulador los consume sin cambios.
 
-## 7. Invariantes del test (`test_sim_combat.gd`, 57 checks)
+## 7. Invariantes del test (`test_sim_combat.gd`, 59 checks)
 
 | Invariante | Qué comprueba |
 |---|---|
@@ -251,13 +252,14 @@ simulador los consume sin cambios.
 | 100 duelos | 100 completados, **0** sin KO, **0** sin técnica, **0** NaN, **0** vida/dano negativos, **0** de daño nulo, bloqueo en 0..100 |
 | vida | `min_hp ≥ 0`; un golpe de 1000 deja 0 y `applied` no supera la vida previa |
 | partes | las 7 aparecen y sus % suman 100 (±0,5) |
-| KO | vida + stun + parte mortal = duelos; victorias + sin KO = duelos |
+| KO | vida + sangre + stun + parte mortal = duelos; victorias + sin KO = duelos |
+| sangre | se pierde sangre en los duelos (`blood_lost_total > 0`) y la sangre al KO es finita |
 | armadura | con set el daño medio por impacto **baja** frente a sin armadura (4,86 < 8,78 en el caso del test) |
 | contrafactual | `--no-stun-ko` deja `ko_stun = 0` y todos los KO son por vida/parte; no acorta el duelo |
 
 ```bat
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
-  --headless --path game -s scripts/test_sim_combat.gd     :: == SIM COMBATE TEST OK == (57 checks)
+  --headless --path game -s scripts/test_sim_combat.gd     :: == SIM COMBATE TEST OK == (59 checks)
 ```
 
 ## 8. Límites y qué invalidaría estos números
@@ -284,7 +286,7 @@ simulador los consume sin cambios.
 | Archivo | Cambio |
 |---|---|
 | `game/scripts/sim_combat.gd` | nuevo: simulador de duelos (SceneTree) + clase `DuelSim` reutilizable |
-| `game/scripts/test_sim_combat.gd` | nuevo: 57 invariantes; **no** se añade a `game.ps1` |
+| `game/scripts/test_sim_combat.gd` | 59 invariantes; **no** se añade a `game.ps1` |
 | `docs/m2-balance.md` | este documento |
 
 No se ha tocado `fighter.gd`, `damage.gd`, `combat.json`, `weapons.json`,
@@ -292,22 +294,23 @@ No se ha tocado `fighter.gd`, `damage.gd`, `combat.json`, `weapons.json`,
 
 ## 10. Post-arreglos (carril J)
 
-Los tres defectos de §5 se han arreglado **en el luchador y en la arena**, con
-el simulador como banco de pruebas. Medido el 2026-11-29, 200 duelos, misma
-semilla (20261129), mismo escenario A (`ninja_40` vs `retired_soldier`, katana,
-set por defecto):
+Los tres defectos de §5 se han arreglado **en el luchador, en la arena y en el
+simulador**, y se ha añadido el KO medido (sangre). Medido el 2026-11-29, 200
+duelos, misma semilla (20261129), mismo escenario A (`ninja_40` vs
+`retired_soldier`, katana, set por defecto):
 
-| Métrica (200 duelos) | **Antes** | **Después** |
-|---|---|---|
-| TTK del ganador (mediana · p10–p90) | **9** · 7–14 golpes | **22** · 9–50 golpes |
-| Segundos (mediana · p10–p90) | **23,6** · 16,2–34,9 | **55,5** · 22,7–129,7 |
-| Bloqueo global | **60,0 %** | 72,5 % |
-| Daño por impacto (media · mediana) | 5,00 · 3,34 | 3,61 · 2,10 |
-| KO por **vida** | **0,0 %** | **42,0 %** |
-| KO por **stun** | **91,5 %** | **0,0 %** |
-| KO por **parte mortal** (`death`) | 8,5 % | 58,0 % |
-| Vida al KO (media · mediana) | 78,0 · 77,4 | 21,6 · **2,3** |
-| Victorias P1 / P2 | 198 / 2 | 171 / 29 |
+| Métrica (200 duelos) | **Antes** | Después (sin sangre) | **Después (con sangre)** |
+|---|---|---|---|
+| TTK del ganador (mediana · p10–p90) | **9** · 7–14 golpes | 22 · 9–50 | **17** · 9–30 |
+| Segundos (mediana · p10–p90) | **23,6** · 16,2–34,9 | 55,5 · 22,7–129,7 | **45,0** · 22,7–78,8 |
+| Bloqueo global | **60,0 %** | 72,5 % | 67,3 % |
+| Daño por impacto (media · mediana) | 5,00 · 3,34 | 3,61 · 2,10 | 4,15 · 2,33 |
+| KO por **vida** | **0,0 %** | 42,0 % | **4,0 %** |
+| KO por **sangre** | — (no existía) | — | **56,0 %** |
+| KO por **stun** | **91,5 %** | 0,0 % | **0,0 %** |
+| KO por **parte mortal** (`death`) | 8,5 % | 58,0 % | **40,0 %** |
+| Vida al KO (media · mediana) | 78,0 · 77,4 | 21,6 · 2,3 | 38,4 · 36,7 |
+| Victorias P1 / P2 | 198 / 2 | 171 / 29 | 172 / 28 |
 
 Qué se tocó:
 
@@ -322,26 +325,32 @@ Qué se tocó:
    pero el camino queda cerrado.
 3. **KO por stun apagado** (`fighter.gd`): `ENABLE_STUN_KO := false` (y
    `stun_ko_enabled` por instancia). El stun queda como **interrupción**; el KO
-   viene de la vida o de una parte mortal.
+   viene de la vida, de una parte mortal o de la **sangre**.
+4. **Sangre** (`fighter.gd` + `sim_combat.gd`): bolsa `blood` con `bleed_rate`,
+   `blood_loss_accum` y `blood_ko_timer`. Fórmula y umbral en
+   `docs/m2-combate.md` §1.6: `sangre <= −25` → KO de **75 s + heridas**; solo
+   sangran las partes destruidas (`0.002·|daño|`), la tasa lleva `×1.2`, el
+   `bleed rate` racial y el **`bleed mult` del arma** (katana 1.2, maza 0.3); la
+   pérdida puntual por golpe usa `immediate blood loss` 0.2. La simulación ya
+   reporta `KO por ... sangre` y la sangre al KO.
 
 Lectura de los números nuevos:
 
-- **La vida ya decide**: el 42 % de los KO son por agotar la barra y el 58 % por
-  destruir un órgano con la vida **casi a 0** (mediana 2,3 de 150). Antes el
-  rival caía con 77/150.
-- **El TTK nuevo coincide con el contrafactual B** de §3 (sin KO por stun: ~20
-  golpes / ~50 s). Es el suelo que el modelo permite hoy: no hay idle,
-  recuperación de técnica, sangrado ni esquivas.
-- **El bloqueo sube al 72,5 %** por el brazo: con duelos tan largos el brazo
-  derecho acaba destruido y el simulador **sigue atacando con skill 0** (no usa
-  `p1_can_attack()`, es de este carril), así que el rival bloquea contra skill 0
-  (82–100 %). En la arena ese ataque ya no sale; en el simulador queda como
-  artefacto conocido de §5.2. El p90 de 50 golpes sale de ahí.
-- **`--no-stun-ko` es redundante ahora**: el KO por stun está apagado de serie,
-  así que el contrafactual y el escenario real dan lo mismo (`ko_stun = 0` en
-  los dos). El test lo sigue pasando.
-- Lo que **sigue** sin ser el motor: el KO de Kenshi es el de sangre (75 s,
-  −25), que no está modelado; y el flag `death` de pecho/cabeza es ahora el
-  segundo reloj (58 % de los KO). Si se quiere que la barra decida aún más, hay
-  que subir la fracción de vida de las zonas con `death` o modelar el sangrado
-  (§6.4 y §6.6).
+- **La sangre es el reloj principal**: el **56 %** de los KO son por desangrado
+  (antes no existía), el 40 % por parte mortal y solo el 4 % por agotar la barra.
+  La vida media al KO sube a ~37/150 porque el que cae suele hacerlo por sangre,
+  no por daño acumulado.
+- **El TTK baja a ~17 golpes / 45 s**: el desangrado llega antes que la vida
+  (que sola daba 22 / 55 s) y se parece al contrafactual B de §3 (~20 / 50 s).
+- **La barra de vida casi no decide** (4 %). Es lo esperable en Kenshi, donde se
+  cae por sangre o por un órgano reventado; si se quiere que la vida pese más hay
+  que subir la fracción de pecho/cabeza/estómago o el `BLOOD_LOSS_SCALE` bajarlo.
+- **El bloqueo (67,3 %) sigue inflado por el brazo**: el simulador no usa
+  `p1_can_attack()` y sigue atacando con skill 0 (§5.2). En la arena ese ataque
+  no sale.
+- **`--no-stun-ko` es redundante**: el KO por stun está apagado de serie, así que
+  el contrafactual y el escenario real dan lo mismo (`ko_stun = 0`).
+- Lo que **sigue** sin ser el motor: los estáticos `k1/k2` del sangrado (hoy un
+  `BLOOD_LOSS_SCALE` calibrado), la interpolación `min/max blood` por stats, los
+  efectos temporales y el tratamiento de heridas. El `death` de cabeza/pecho es
+  el segundo reloj (40 % de los KO).
