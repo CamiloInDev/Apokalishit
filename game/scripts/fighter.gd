@@ -13,7 +13,11 @@ extends RefCounted
 ##                               +12 / -15 por 10 niveles)
 ##   - skills .................. plantillas `STATS` de `data/stat_presets.json`
 ##                               (carril G: 33 skills medidas por plantilla)
-##   - arma y armadura ......... `data/weapons.json` / `data/armors.json`
+##   - arma y armadura ......... `data/weapons.json` / `data/armors.json`, y sus
+##                               instancias (`equipment.gd`): arma tipo x
+##                               fabricante x modelo y armadura con calidad 0-100
+##                               por pieza (ver `equip_weapon_instance`,
+##                               `equip_set` y §1.9 de `docs/m2-combate.md`)
 ##   - partes del cuerpo ....... `data/body_parts.json` (`type_16`): afecta a
 ##                               skills, a velocidad y `KO mult` por parte,
 ##                               banderas `death`/`severance`, `collapse`
@@ -52,6 +56,7 @@ extends RefCounted
 ## los invariantes de `test_fighter.gd`/`test_body_parts.gd` siguen valiendo.
 
 const DMG := preload("res://scripts/damage.gd")
+const EQ := preload("res://scripts/equipment.gd")
 
 const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
@@ -386,27 +391,85 @@ static func item_by_id(item_id: String) -> Dictionary:
 ## Resuelve los ids contra el JSON medido. Cadena vacia = sin arma / sin armadura.
 ## `p_armor_id` equipa UNA pieza en su slot (compatibilidad con el prototipo de
 ## una sola armadura); para un conjunto completo, `equip_set()`.
+##
+## El arma admite un id de catalogo (`"katana"`) o un id de INSTANCIA
+## (`"katana@ancient/refitted_blade"`, ver `equip_weapon_instance`). Un id con
+## arroba y barra se resuelve por `equipment.gd`; el resto, por `weapons.json`.
 func equip(p_weapon_id: String, p_armor_id := "") -> void:
 	var d := data()
 	weapon_id = p_weapon_id
-	weapon = {} if p_weapon_id == "" else DMG.weapon_by_id(d.weapons, p_weapon_id)
+	weapon = {}
+	if p_weapon_id != "":
+		if is_instance_id(p_weapon_id):
+			equip_weapon_instance(p_weapon_id)
+		else:
+			weapon = DMG.weapon_by_id(d.weapons, p_weapon_id)
 	if p_armor_id == "":
 		equip_set([])
 	else:
 		equip_set([p_armor_id])
 
 
-## Equipa un conjunto. Acepta un Array de ids o un Dictionary `slot -> id`.
+## Un id de instancia guardado (`tipo@fabricante/modelo`), no un id de catalogo.
+static func is_instance_id(id: String) -> bool:
+	var at := id.find("@")
+	return at > 0 and id.find("/") > at
+
+
+## Equipa una INSTANCIA de arma (`docs/m1-instancias.md`): el `Dictionary` que
+## devuelve `Equipment.instance(...)` o su id guardado
+## (`"katana@ancient/refitted_blade"`). `weapon` queda con las mismas claves que
+## un arma del catalogo (`damage.cut/blunt/pierce`, `weight_kg`,
+## `strength_required`...), asi que `Damage` la consume tal cual; de propina
+## lleva `grade`/`instance_id` para el HUD.
+##
+## `weapon_id` guarda el id de instancia (lo que hay que persistir). Si el id no
+## existe (o la pareja fabricante/modelo no es posible), devuelve `false` y deja
+## el equipo anterior intacto.
+func equip_weapon_instance(instance) -> bool:
+	var inst: Dictionary = {}
+	if instance is Dictionary:
+		inst = instance
+	elif String(instance) != "":
+		inst = EQ.instance_from_id(String(instance))
+	if inst.is_empty():
+		return false
+	weapon = inst
+	weapon_id = String(inst.get("instance_id", ""))
+	if weapon_id == "":
+		if instance is Dictionary:
+			weapon_id = String(inst.get("id", ""))
+		else:
+			weapon_id = String(instance)
+	return true
+
+
+## Atajo: construye la instancia desde tipo x fabricante x modelo
+## (`Equipment.instance`) y la equipa. Devuelve `false` si la pareja no existe
+## (`docs/m1-grades.md` §6.1).
+func equip_weapon_grade(weapon_type: String, manufacturer_id: String,
+		model_id: String) -> bool:
+	return equip_weapon_instance(EQ.instance(weapon_type, manufacturer_id, model_id))
+
+
+## Equipa un conjunto. Acepta:
+##   - un Array de ids o de `{id, quality}` (la calidad 0-100 es opcional);
+##   - un Dictionary `slot -> id` o `slot -> {id, quality}`.
 ## Cada pieza va a su slot (`armors.json.slot`); una pieza por slot.
+##
+## Una pieza CON calidad se instancia (`Equipment.armor_instance(id, calidad)`):
+## `armor_for(part)` y `Damage` reciben la pieza con `quality`/`level`, que es lo
+## que mueve la resistencia. Un id pelado sigue siendo el registro del catalogo
+## (calidad por defecto 1.0 = grado 100): el camino antiguo no cambia. Tambien
+## se acepta el id guardado de una pieza (`"armoured_rags@50"`).
 func equip_set(ids) -> void:
-	var d := data()
 	armor_by_slot = {}
 	if ids is Array:
-		for id in ids:
-			_add_armor_piece(d.armors, String(id), "")
+		for entry in ids:
+			_add_armor_entry(entry, "")
 	elif ids is Dictionary:
 		for slot in ids:
-			_add_armor_piece(d.armors, String(ids[slot]), String(slot))
+			_add_armor_entry(ids[slot], String(slot))
 	_sync_armor_ref()
 
 
@@ -415,10 +478,32 @@ func equip_default_set() -> void:
 	equip_set(DEFAULT_ARMOR_SET)
 
 
-func _add_armor_piece(armors: Array, id: String, slot_hint: String) -> void:
+func _add_armor_entry(entry, slot_hint: String) -> void:
+	if entry is Dictionary:
+		var id := String(entry.get("id", ""))
+		if id == "":
+			return
+		if entry.has("quality"):
+			_add_armor_piece(id, slot_hint, entry.get("quality"))
+		else:
+			_add_armor_piece(id, slot_hint)
+	else:
+		_add_armor_piece(String(entry), slot_hint)
+
+
+## `quality` = null -> pieza del catalogo (calidad por defecto 1.0, camino
+## antiguo). Un numero (aunque sea 0 o negativo) -> `Equipment.armor_instance`
+## (recorta a 0..100).
+func _add_armor_piece(id: String, slot_hint: String, quality = null) -> void:
 	if id == "":
 		return
-	var piece: Dictionary = DMG.armor_by_id(armors, id)
+	var piece: Dictionary
+	if quality != null:
+		piece = EQ.armor_instance(id, float(quality))
+	elif id.contains("@"):
+		piece = EQ.armor_instance_from_id(id)
+	else:
+		piece = DMG.armor_by_id(data().armors, id)
 	if piece.is_empty():
 		return
 	var slot := slot_hint if slot_hint != "" else String(piece.get("slot", ""))
@@ -428,7 +513,8 @@ func _add_armor_piece(armors: Array, id: String, slot_hint: String) -> void:
 
 
 ## `armor`/`armor_id` siguen existiendo como atajo del slot `body` (o de la
-## primera pieza del set) para el codigo y los tests antiguos.
+## primera pieza del set) para el codigo y los tests antiguos. `armor_id` guarda
+## el id de instancia (`"armoured_rags@50"`) cuando la pieza tiene calidad.
 func _sync_armor_ref() -> void:
 	armor = {}
 	armor_id = ""
@@ -436,7 +522,7 @@ func _sync_armor_ref() -> void:
 		armor = armor_by_slot["body"]
 	elif not armor_by_slot.is_empty():
 		armor = armor_by_slot[armor_by_slot.keys()[0]]
-	armor_id = String(armor.get("id", ""))
+	armor_id = String(armor.get("instance_id", armor.get("id", "")))
 
 
 ## Slot cuya pieza cubre esa parte con MAS cobertura (`coverage_groups`). Si
@@ -467,20 +553,40 @@ func armor_for(part: String) -> Dictionary:
 
 
 ## Id corto de la pieza que cubre la parte, para el HUD ("-" si no hay).
+## Con una pieza instanciada devuelve `id@calidad` (`"chain_shirt@70"`).
 func armor_id_for(part: String) -> String:
 	var piece := armor_for(part)
-	return String(piece.get("id", "-")) if not piece.is_empty() else "-"
+	return piece_label(piece) if not piece.is_empty() else "-"
 
 
-## Resumen del set para el HUD: ids de las piezas en orden de slot, unidos por
-## " · " ("sin armadura" si no hay ninguna).
+## Etiqueta de una pieza: `id@calidad` si es una instancia con `level`, el id
+## pelado si es el registro del catalogo.
+static func piece_label(piece: Dictionary) -> String:
+	if piece.has("level"):
+		return "%s@%d" % [String(piece.get("id", "")), int(piece.get("level", 0))]
+	return String(piece.get("id", ""))
+
+
+## Resumen del set para el HUD: piezas en orden de slot (`id@calidad` cuando
+## llevan calidad), unidas por " · " ("sin armadura" si no hay ninguna).
 func armor_set_text() -> String:
 	var bits := []
 	for slot in ARMOR_SLOTS:
 		var piece = armor_by_slot.get(slot, {})
 		if piece is Dictionary and not piece.is_empty():
-			bits.append(String(piece.get("id", "")))
+			bits.append(piece_label(piece))
 	return " · ".join(bits) if not bits.is_empty() else "sin armadura"
+
+
+## Resumen del arma para el HUD: `id@fabricante/modelo  Nombre (Fabricante,
+## Modelo, nivel N)` si es una instancia, o el nombre del catalogo si no lo es
+## ("sin arma" sin arma). La parte de la grada la compone `Equipment.display_name`.
+func weapon_text() -> String:
+	if weapon.is_empty():
+		return "sin arma"
+	var name := EQ.display_name(weapon)
+	var iid := String(weapon.get("instance_id", ""))
+	return "%s  %s" % [iid, name] if iid != "" else name
 
 
 func skill(skill_id: String) -> float:

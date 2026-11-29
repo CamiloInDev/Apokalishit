@@ -292,7 +292,7 @@ func _test_arena() -> void:
 	arena._on_impact(1)
 	_check(arena.status.contains("chain_shirt"),
 			"el HUD nombra la pieza del pecho (%s)" % arena.status)
-	var katana := DMG.weapon_by_id(weapons, "katana")
+	var katana: Dictionary = arena.f1.weapon   # P1 lleva una INSTANCIA (grada de demo)
 	var expected := DMG.hit(katana, arena.f2.armor_for("chest"), "chest",
 			arena.f1.attack_skill_effective(), arena.consts)
 	_check(absf((hp_before - arena.f2.hp) - float(expected.total)) <= TOL,

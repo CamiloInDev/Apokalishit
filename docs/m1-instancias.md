@@ -133,32 +133,41 @@ y la curva es un `lerp` entre 15 y 75 (`docs/m1-formula-ghidra.md` §4.1). Con e
 mismo portador y poca fuerza, el hacha Ancient pega **menos contundente** que la
 base porque pesa menos (`1.5 × fuerza × peso`).
 
-## 5. Cómo lo consumirá `fighter.gd` / `Damage`
+## 5. Cómo lo consume `fighter.gd` / `Damage` (cableado, carril AO)
 
-Sin tocar ninguno de los dos: la instancia tiene **las mismas claves** que el
-registro de `weapons.json` que ya consumen.
+`Damage` **no cambió**: la instancia tiene **las mismas claves** que el registro
+de `weapons.json` que ya consume.
 
 - `Damage.hit(instancia, armadura, "chest", skill, consts, fuerza)` y
   `Damage.weapon_damage(...)` leen `damage.cut/blunt/pierce` y `weight_kg`; con
-  el peso escalado, el contundente y el suelo de corte ya salen con la grada.
+  el peso escalado, el contundente y el suelo de corte salen con la grada.
 - `Damage.strength_required(instancia)` devuelve el requisito **recalculado**
-  (hace `weapon.has("strength_required")` y lo usa tal cual); así el x0.4 del
-  suelo de corte responde al peso de la marca.
+  (hace `weapon.has("strength_required")` y lo usa tal cual).
 - `Damage.is_unarmed()` sigue mirando `category`: `fists` sigue siendo desnudo
   aunque se le ponga marca (no se instancia en la práctica).
-- `Fighter.equip(weapon_id, ...)` hoy resuelve un id **de catálogo**. Para
-  equipar una instancia hay dos caminos, ambos sin romper lo existente:
-  1. `fighter.weapon = Equipment.instance(id, marca, modelo)` después de
-     `equip()` (el campo es un `Dictionary` público);
-  2. añadir en su momento `Fighter.equip_instance(instance_id)` que llame a
-     `Equipment.instance_from_id()` y rellene `weapon` + `weapon_id`.
 
-El `weapon_id` del luchador conviene que guarde el **`instance_id`** para HUD y
-guardado; `Equipment.display_name()` da el texto.
-- La arena (`arena.gd`) no cambia: sigue pasando `fighter.weapon` a `Damage`.
+En `fighter.gd`:
 
-Nada de esto se ha cableado todavía: el carril Q entrega el módulo; `fighter.gd`
-es de otro carril y este encargo no lo toca.
+| API | Qué hace |
+|---|---|
+| `equip_weapon_instance("tipo@marca/modelo")` | `Equipment.instance_from_id` y deja `weapon` + `weapon_id` (el **id de instancia**). También acepta el `Dictionary` de `Equipment.instance`. Si el id o la pareja no existen devuelve `false` y **no** toca el equipo anterior. |
+| `equip_weapon_grade(tipo, marca, modelo)` | atajo: `Equipment.instance` + `equip_weapon_instance`; `false` si la pareja no existe (`docs/m1-grades.md` §6.1) |
+| `equip("tipo@marca/modelo")` | `equip()` detecta el id de instancia (`is_instance_id`, con `@` y `/`) y lo enruta; un id de catálogo sigue igual |
+| `weapon` / `weapon_id` | la instancia (lo que se pasa a `Damage`) y el id de instancia que hay que persistir |
+| `weapon_text()` | línea de HUD: `id@marca/modelo` + `Equipment.display_name()` (`Katana (Ancient, Refitted Blade, nivel 25)`) |
+
+La armadura va por el mismo camino: `equip_set()` acepta `{slot: id}`,
+`{slot: {id, quality}}`, `[{id, quality}]` y el id guardado
+(`"armoured_rags@70"`); con calidad usa `Equipment.armor_instance`
+(`docs/m1-armor-grades.md` §4) y `armor_for(part)` devuelve la pieza instanciada.
+
+La arena (`arena_model.gd`) lo usa en `_equip_demo`: katana
+`katana@ancient/refitted_blade` (nivel 25) y el set por defecto a calidad 70,
+tanto P1 como cada miembro de la escuadra (`docs/m2-combate.md` §1.9).
+
+Nada de esto toca `game/data/`: las instancias que devuelve `Equipment` son
+copias en profundidad (lo vigila la suite 24,
+`game/scripts/test_fighter_equipment.gd`, 124 checks).
 
 ## 6. Lo que falta (antes de usar esto en una partida real)
 
@@ -169,9 +178,18 @@ es de otro carril y este encargo no lo toca.
    arma, y si `price_mod` multiplica a `value`. Hasta entonces el precio va con
    `price_verified: false` y los mods de skill solo en `grade`.
 3. **Botín**: elegir `(fabricante, modelo)` con `models_for()` + `chance`
-   (hoy 100 en todas las referencias, así que no discrimina) y crear la instancia.
-4. **Cableado**: `Fighter.equip_instance()` y mostrar `display_name()` en el HUD.
-5. **Validación de datos**: si se regenera `weapon_grades.json`, correr
+   (hoy 100 en todas las referencias, así que no discrimina) y crear la instancia
+   con `equip_weapon_grade()`; la arena de momento clava Ancient / Refitted
+   Blade (nivel 25) como equipo de demo.
+4. **Inventario real**: no hay mochila ni equipo por personaje. `Fighter` guarda
+   `weapon` / `armor_by_slot` en memoria y `weapon_id` / `armor_id` ya son ids de
+   instancia listos para guardar, pero nada los serializa ni los cambia al
+   recoger botín.
+5. **Fabricación**: el nivel de la grada (y la calidad de la armadura) lo genera
+   el juego al fabricar o comprar; esa fórmula no está medida
+   (`docs/m1-armor-grades.md` §8.1). Hasta entonces la demo clava nivel 25 y
+   calidad 70.
+6. **Validación de datos**: si se regenera `weapon_grades.json`, correr
    `python scripts\validate_weapon_grades.py`; el test no sustituye al validador
    (comprueba el contrato del módulo, no la coherencia del volcado).
 
@@ -181,6 +199,10 @@ es de otro carril y este encargo no lo toca.
 :: la suite sola
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_equipment.gd
+
+:: el cableado en el luchador (suite 24)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_fighter_equipment.gd
 
 :: todas
 re.cmd game -Test

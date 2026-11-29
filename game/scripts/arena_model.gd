@@ -87,6 +87,21 @@ const P2_PRESET := "retired_soldier"
 const P1_WEAPON := "katana"
 const P2_WEAPON := "katana"
 
+## EQUIPO DE LA DEMO: grada de arma y calidad de armadura FIJAS (deterministas,
+## no se sortean). No es balance medido, es una eleccion de demo para que el HUD
+## muestre `id@calidad` y la grada del arma; los numeros se pueden rehacer a mano
+## con `game/data/weapon_grades.json` y `game/data/armor_grades.json`.
+##   arma    : katana Ancient / Refitted Blade (nivel 25) -> corte x0.9,
+##             peso x0.7 => 1.4 kg y 2.8 de fuerza (base: 2.0 kg / 4.0)
+##   armadura: `DEFAULT_ARMOR_SET` (5 piezas reales) a calidad 70 de 0-100
+## En el juego real la calidad la genera la fabricacion/el botin
+## (`docs/m1-armor-grades.md` §8); aqui va clavada para que dos partidas de la
+## demo empiecen igual.
+const DEMO_WEAPON_TYPE := "katana"
+const DEMO_WEAPON_MAKER := "ancient"
+const DEMO_WEAPON_MODEL := "refitted_blade"
+const DEMO_ARMOR_QUALITY := 70.0
+
 ## Escuadra de P2: faccion + rol REALES de `factions.json`/`squads.json`, tirada
 ## con `AIDirector.squad_for(faccion, rol, semilla)` (determinista).
 ## `berserkers`/`default`/semilla 2 = 4 miembros (3 + lider) de `berserker`.
@@ -205,9 +220,9 @@ func _build_scene() -> void:
 	var presets := F.load_presets()
 	f1 = F.new("P1", P1_WEAPON, "", F.preset_values(P1_PRESET, presets),
 			F.PROVISIONAL_MAX_HP, 101)
-	# armadura POR PIEZAS: set por defecto (head/body/legs/feet/shirt), 5 piezas
-	# reales de armors.json; cada parte usa la que la cubre (`armor_for`)
-	f1.equip_default_set()
+	# armadura POR PIEZAS + arma instanciada: equipo determinista de la demo
+	# (calidad 70 en las 5 piezas y katana Ancient/Refitted Blade)
+	_equip_demo(f1)
 
 	# P2 es una ESCUADRA del arbitro de IA, no un luchador suelto
 	_build_enemy_squad(presets)
@@ -242,13 +257,31 @@ func _build_enemy_squad(presets: Array) -> void:
 	for i in size:
 		var fighter = F.new("P2-%d" % (i + 1), P2_WEAPON, "",
 				F.preset_values(P2_PRESET, presets), F.PROVISIONAL_MAX_HP, 202 + i)
-		fighter.equip_default_set()
+		_equip_demo(fighter)
 		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
 		enemy_units.append({"fighter": fighter, "visual": visual, "index": i,
 				"looted": false})
 	target_index = 0
 	_sync_target()
 	_layout_squad()
+
+
+## Equipo determinista de la demo (ver `DEMO_*`): arma instanciada y las 5
+## piezas del set por defecto con `DEMO_ARMOR_QUALITY`. No cambia teclas ni
+## reglas; solo el equipo de P1 y de cada miembro de la escuadra.
+func _equip_demo(fighter) -> void:
+	fighter.equip_weapon_grade(DEMO_WEAPON_TYPE, DEMO_WEAPON_MAKER,
+			DEMO_WEAPON_MODEL)
+	fighter.equip_set(demo_armor_set())
+
+
+## Las 5 piezas de `Fighter.DEFAULT_ARMOR_SET` con la calidad de la demo, en el
+## formato `[{id, quality}]` que acepta `Fighter.equip_set`.
+static func demo_armor_set() -> Array:
+	var out := []
+	for id in F.DEFAULT_ARMOR_SET:
+		out.append({"id": String(id), "quality": DEMO_ARMOR_QUALITY})
+	return out
 
 
 ## Apunta `f2`/`p2` al objetivo actual (lo demas del codigo sigue igual: un solo
@@ -834,10 +867,11 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\n%s\n%s" % [
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\nP1: %s\n%s\n%s" % [
 		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
 		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
-		f2.parts_text(), _squad_text(), f2.armor_set_text(), loot_text(), status]
+		f2.parts_text(), _squad_text(), f2.armor_set_text(), f1.weapon_text(),
+		loot_text(), status]
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"

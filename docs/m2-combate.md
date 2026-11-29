@@ -320,6 +320,11 @@ zona). Sin armadura, 30. Por eso la vida provisional bajó de 500 a **150**: con
 la tabla clase × material un golpe ya no hace 45, y 500 daba 30–70 golpes por
 combate.
 
+Esos números son con las piezas a **calidad 1,0** (id pelado). La arena equipa
+las mismas piezas a calidad **70** y la katana con grada (§1.9), así que el daño
+de la demo es algo mayor: el set y el arma se ven en el HUD con
+`id@calidad` / `id@fabricante/modelo`.
+
 ### 1.5 1 vs N: la escuadra de P2 y los slots
 
 P2 **no es un luchador suelto**: al arrancar la arena pide la composición al
@@ -547,6 +552,72 @@ venda); el reparto básico→venda; que una venda cierre todas las heridas; y qu
 no haya skill/tiempo: el motor cura por tiempo con `medic speed mult` y vende
 miembro a miembro.
 
+### 1.9 Equipo instanciado: arma por grada y armadura por calidad (carril AO)
+
+`Equipment` (`game/scripts/equipment.gd`) ya sabía construir instancias — arma
+tipo × fabricante × modelo (`docs/m1-instancias.md`) y pieza de armadura con
+calidad 0–100 (`docs/m1-armor-grades.md`) — pero `Fighter` seguía equipando los
+registros del catálogo. Ya está cableado, y **`damage.gd` no cambió**: recibe
+exactamente las mismas claves.
+
+**Armadura con calidad.** `equip_set()` acepta estas tres formas:
+
+```gdscript
+f.equip_set({"head": {"id": "armoured_hood", "quality": 70},
+             "body": {"id": "armoured_rags"}})          # id pelado = base
+f.equip_set([{"id": "chain_shirt", "quality": 40}, "drifter_s_boots"])
+f.equip_set(["armoured_hood@70"])                        # id guardado
+```
+
+- `{id, quality}` → `Equipment.armor_instance(id, calidad)`: copia en profundidad
+  del registro con `quality` = calidad/100, `level` y `instance_id = "id@nivel"`;
+  el `level_bonus` se conserva (es de la plantilla). `Damage.quality_t` da
+  `clamp(0,01·level_bonus + nivel/100, 0, 1)`; fuera de 0–100 se recorta.
+- **id pelado** → registro del catálogo (sin `level`, calidad por defecto 1,0 =
+  grado 100): el camino antiguo no cambia.
+- `armor_for(part)` sigue eligiendo por cobertura (`armor_slot_for`) y devuelve
+  **esa** pieza, ya instanciada; `take_hit`, `stun_for`, `armor_id_for` y
+  `Damage.hit` la consumen sin tocar nada más.
+- HUD: `armor_set_text()` y `armor_id_for(part)` muestran `id@calidad`
+  (`chain_shirt@70`); con ids pelados, el id a secas.
+
+**Arma por grada.**
+
+```gdscript
+f.equip_weapon_instance("katana@ancient/refitted_blade")      # id guardado
+f.equip_weapon_instance(Equipment.instance("katana", "ancient", "refitted_blade"))
+f.equip_weapon_grade("katana", "ancient", "refitted_blade")   # atajo
+f.equip("katana@ancient/refitted_blade", "")                  # equip() lo detecta
+```
+
+`weapon` queda con las claves de un arma del catálogo (`damage.cut/blunt/pierce`,
+`weight_kg`, `strength_required`) más `grade`/`instance_id` para el HUD, y
+`weapon_id` guarda el **id de instancia** (lo que hay que persistir).
+`Damage.cut_damage`, `Damage.strength_required` y `Damage.hit` la usan tal cual;
+`bleed_mult`, `category` y `reach` vienen intactos del tipo. HUD: `weapon_text()`
+= `id@fabricante/modelo` + `Equipment.display_name()`
+(`katana@ancient/refitted_blade  Katana (Ancient, Refitted Blade, nivel 25)`).
+
+**Equipo de la demo (determinista).** En `arena_model.gd` (`_equip_demo`):
+katana `katana@ancient/refitted_blade` (nivel 25: corte ×0,9, peso ×0,7 → 1,4 kg
+y 2,8 de fuerza) y las 5 piezas de `DEFAULT_ARMOR_SET` a calidad **70**. P1 y
+cada miembro de la escuadra llevan lo mismo. Es una **elección de demo** (el
+juego real sortea la calidad al fabricar/comprar, §4); las teclas no cambian.
+El HUD añade una línea `P1: <arma>` y el set de P2 sale con `@70`.
+
+**Números** (katana a skill 50, sin bloqueo, contra `armoured_rags` en el brazo):
+
+| equipo | corte bruto | resistencia | daño |
+|---|---|---|---|
+| katana base, `armoured_rags` grado 100 | 30,0 | 0,765 | **7,05** |
+| katana base, `armoured_rags` grado 0 | 30,0 | 0,090 | **27,30** |
+| katana Ancient/Refitted Blade, grado 70 | 28,5 | 0,5625 | **12,47** |
+
+La resistencia de grado 70 sale de la fórmula medida: `0,9 · lerp(0,10; 0,85;
+0,70) = 0,5625` (plate medium sin bonus). Cambiar la grada del arma y la calidad
+de la pieza mueve el golpe en las dos direcciones, que es lo que vigila la suite
+24.
+
 ## 2. Cómo se juega
 
 ```bat
@@ -561,17 +632,18 @@ re game -Play -Model
 | `H` | **tratar a P1**: venda si sangra, botiquín en la parte más dañada (§1.8) |
 | `ESC` | salir |
 
-HUD (siete líneas):
+HUD (ocho líneas):
 
 ```
 P1 150/150     P2 3/4  slots 1  STUN 0.6s
 P2 objetivo: P2-2  sangre 138/150  -2.4/s
 P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
 esc: P2-1 KO · > P2-2 150/150 · P2-3 150/150 · P2-4 150/150
-P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
+P2 arm: armoured_hood@70 · armoured_rags@70 · drifter_s_leather_pants@70 · drifter_s_boots@70 · chain_shirt@70
+P1: katana@ancient/refitted_blade  Katana (Ancient, Refitted Blade, nivel 25)
 botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
-Cut left [lateral] | IMPACTO pecho [chain_shirt]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
-ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
+Cut left [lateral] | IMPACTO pecho [chain_shirt@70]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
+ma Double punch high | IMPACTO brI [armoured_rags@70]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
 ```
 
 - Línea 1: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
@@ -581,16 +653,17 @@ ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150,
 - Línea 3: vida por zona de ese rival (`·sev` marca una parte amputada).
 - Línea 4: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
   `KO`/`MUERTO`).
-- Línea 5: el **set de armadura** del rival (una pieza por slot).
-- Línea 6: **botín de la ronda** (`botin: -` al empezar, §1.6).
-- Línea 7: técnica (y clip `[sagital]`/`[lateral]`), fase
+- Línea 5: el **set de armadura** del rival con su calidad (`id@calidad`, §1.9).
+- Línea 6: **arma de P1** con su grada (`id@fabricante/modelo`, §1.9).
+- Línea 7: **botín de la ronda** (`botin: -` al empezar, §1.6).
+- Línea 8: técnica (y clip `[sagital]`/`[lateral]`), fase
   (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
-  **pieza que la cubre** (`[armoured_hood]`) y **de dónde sale la parte**
+  **pieza que la cubre** (`[armoured_hood@70]`) y **de dónde sale la parte**
   (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida y
   sangre resultantes y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el
   último: `P2-2 DESANGRADO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y
   reinicio; si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
-- Esa misma línea 7 es la de los **tratamientos de `H`** (§1.8):
+- Esa misma línea 8 es la de los **tratamientos de `H`** (§1.8):
   `VENDA … sangrado detenido` o `BOTIQUIN … +X vida`, con los cargos calculados.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
@@ -766,8 +839,24 @@ Tratamientos (`test_treatment.gd`, 121 checks):
 | arena | con sangrado `H` usa la venda; sin sangrado, el botiquín en la parte más dañada; «nada que tratar» no gasta; P1 fuera de combate no se trata; el HUD contiene `VENDA`/`BOTIQUIN`, la parte y el efecto |
 | sin mutar | la arena tampoco descuenta cargos del catálogo |
 
+Equipo instanciado en el luchador (`test_fighter_equipment.gd`, 124 checks, suite 24):
+
+| Invariante | Qué comprueba |
+|---|---|
+| set con calidad | `{slot: {id, quality}}` y `[{id, quality}]` pasan por `Equipment.armor_instance`; `armor_for` devuelve la copia (`level`, `instance_id`) y el catálogo no gana `level` |
+| resistencia | grado 0 < base y el daño de `armoured_rags` pasa de 7,05 a 27,30; 0 < 50 < 100; fuera de rango se recorta a 0/100 |
+| id guardado | `"armoured_rags@50"` se reconstruye con `armor_instance_from_id` |
+| camino base | ids pelados siguen sin `level`, sin `@` en el HUD y con la misma resolución por parte |
+| arma | Ancient/Refitted Blade: corte 0,9 · 1,4 kg · 2,8 de fuerza · 28,5 de corte a skill 50; Edgewalkers (1,1) sube; multiplicadores 1,0 dan **exactamente** el arma base |
+| `equip()` | `equip("katana@ancient/refitted_blade")` resuelve la instancia y `weapon_id` la guarda |
+| golpe | `take_hit` baja exactamente el `Damage.hit` de la instancia |
+| ids malos | instancia/fabricante/modelo/tipo/armadura desconocidos → `false`/`{}`, sin pisar el equipo bueno |
+| no muta | `weapons.json`/`armors.json` idénticos (stringify) y `Equipment.data()` sigue pelado |
+| HUD | `armor_set_text()` con `id@calidad` (`chain_shirt@0`), `weapon_text()` con id + fabricante + modelo + nivel |
+| arena | P1 y los 4 miembros llevan la grada/calidad de demo; el impacto aplica el número de la instancia y **no** el de la katana del catálogo |
+
 ```bat
-re game -Test        :: 23 suites, exit 0
+re game -Test        :: 24 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -782,6 +871,8 @@ re game -Test        :: 23 suites, exit 0
   --headless --path game -s scripts/test_arena_loot.gd  :: == BOTIN OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_treatment.gd   :: == TRATAMIENTO OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_fighter_equipment.gd :: == EQUIPO LUCHADOR OK ==
 ```
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
@@ -822,8 +913,9 @@ re game -Test        :: 23 suites, exit 0
 | `arena_model.FEINT_RECOVERY` | 0.25 s | Kenshi no expone cuánto cuesta amagar; 0.25 s es más corto que cualquier técnica de katana (0,69 s de `Cut left`) | Ghidra: si el amago consume la ventana de `hesitate`/`acceptable end time` o penaliza la siguiente técnica |
 | pose del amago | vuelve a `idle` en el acto | no hay clip de amago: `bone_clip.gd` solo genera windup→impacto y las 44 técnicas son ataques/bloqueos/esquivas | un clip propio de amago (carril A / Blender), retimeado a la ventana |
 | **una capa por parte** | la pieza de mayor cobertura gana | Kenshi **apila** capas (camisa debajo del cuerpo) y suma/resiste por capas; aquí se elige una sola pieza por parte | Ghidra: cómo combina el motor varias piezas en la misma zona |
-| **set por defecto** | `DEFAULT_ARMOR_SET` (5 piezas) | elegir las piezas es decisión de demo; son reales y cubren las 7 zonas | equipo por facción/personaje (`CHARACTER` + `ARMOUR`) |
-| **calidad de la pieza** | la del `armors.json` (`level_bonus`, `quality` = 1,0) | la calidad de una **instancia** (Rusted Junk…Edgewalkers) no está aplicada; `Damage` usa `level_bonus × 0,01 + quality` | gradas de armadura (`WEAPON_MANUFACTURER` para armas ya está; para armaduras falta el equivalente) |
+| **set por defecto** | `DEFAULT_ARMOR_SET` (5 piezas) a calidad 70 | elegir las piezas **y la calidad** es decisión de demo; las piezas son reales y cubren las 7 zonas | equipo por facción/personaje (`CHARACTER` + `ARMOUR`) y la calidad que genere el botín/fabricación |
+| **calidad de la pieza** | 70 en la demo; un id pelado vale 1,0 (= grado 100) | la calidad **por instancia** ya se aplica (`Equipment.armor_instance`, suite 24), pero **qué** calidad lleva un personaje no está medido: Kenshi la sortea al fabricar/comprar y ese sorteo no se localizó | Ghidra: setter de `Armour+0x220`/`+0x224` y fórmula de fabricación (skill → nivel); botín que asigne la calidad |
+| **grada del arma de la demo** | `katana@ancient/refitted_blade` (nivel 25) | elegir marca y modelo es decisión de demo; los multiplicadores son medidos (`weapon_grades.json`) y `weapon_grades` no se toca | botín/fabricación que elija `(fabricante, modelo)` con `models_for()` + `chance` |
 | **escuadra de la demo** | `berserkers`/`default`/semilla 2 (4 miembros) | la facción y la semilla son decisión de demo (la composición es del árbitro); `MAX_SQUAD = 6` es un tope de pantalla, no del motor (el medido es 10) | un mapa rol → `STATS`/`CHARACTER` y el estado de mundo (`can_spawn`) |
 | **miembros con la misma plantilla** | `P2_PRESET` para todos | la escuadra da ids de rol (`berserker`), no plantillas de stats; no hay `CHARACTER` en `game/data` | exportar `CHARACTER` (stats por personaje) y ligarlo a los miembros |
 | **sin IA en la escuadra** | los que esperan no se mueven ni atacan | el carril Z hace composición y slots, no comportamiento; aquí la rotación la dispara un KO | IA de combate (movimiento, objetivo, ataque) — carril futuro |
@@ -840,8 +932,9 @@ Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su AP
 1. Orden de operaciones del daño y la tabla clase × material × calidad: **ya
    implementado** en `damage.gd` v3 (topes 15/75, corte por skill, contundente por
    fuerza, armadura 0..0.9 / 0..0.8, perforante multiplica, slot 8, reach). Este
-   carril lo hereda sin cambios porque solo llama a `Damage.hit()`; lo que falta
-   es la **calidad por instancia** y el **apilado de capas** (ver §4).
+   carril lo hereda sin cambios porque solo llama a `Damage.hit()`; la **calidad
+   por instancia** ya está cableada (§1.9) y lo que falta es el **apilado de
+   capas** (ver §4).
 2. Qué hace exactamente un bloqueo: si resta daño, lo anula o lo convierte en
    aturdimiento (el `cut into stun` **no lo aplica el sistema médico**: X lo
    descartó como vía; solo lo leen el loader de armadura y el tooltip).
@@ -879,8 +972,11 @@ resolutor de `limb` y la tabla de anatomía por raza.
 - Carril A: clip de amago (hoy la pose cae a `idle` en el acto) y, en la arena
   procedural (`arena.gd`, sin modelo), `C` sigue llamando a `can_cancel()`: allí
   no se conectó el amago porque esa arena es del carril A.
-- Carril B: calidades de armadura por fabricante (como ya hay para armas) para
-  que la pieza tenga su `quality` de instancia; el slot/cobertura ya se consume.
+- Carril B (equipo): la armadura ya consume la **calidad por instancia** y el
+  arma su **grada** (§1.9, suite 24). Lo que falta es de juego, no de cableado:
+  un **inventario real** (qué piezas y con qué calidad lleva cada personaje) y la
+  **fabricación/botín** que genere esos niveles (hoy la demo clava 70 y
+  Ancient/Refitted Blade).
 - Carril G: un selector de plantilla por personaje/facción en vez de dos ids
   fijos en `arena_model.gd`.
 
@@ -902,10 +998,10 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`) |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`), **equipo instanciado** (`equip_weapon_instance`, `equip_weapon_grade`, `is_instance_id`, `equip_set` con `{id, quality}`, `piece_label`, `weapon_text`) |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`) |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD) |
 | `game/project.godot` | acción **`treat_p1`** (tecla `H`); las teclas existentes no cambian |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
@@ -919,8 +1015,9 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
 | `game/scripts/test_treatment.gd` | **nuevo (carril AM)**: 121 checks de venda/botiquín (sangrado, curación por parte, cargos por `medic`, no revivir, errores, sin NaN, items sin mutar, `H` en la arena) |
+| `game/scripts/test_fighter_equipment.gd` | **nuevo (carril AO)**: 124 checks de equipo instanciado (set con calidad, arma por grada, camino base, ids malos, catálogo sin mutar, HUD y arena) |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **`-Test` incluye `test_treatment.gd`** (23 suites) |
+| `scripts/game.ps1` | **`-Test` incluye `test_fighter_equipment.gd`** (24 suites) |
 | `docs/m2-combate.md` | este documento |

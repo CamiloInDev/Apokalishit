@@ -619,7 +619,7 @@ func _test_arena() -> void:
 	var hp_before: float = arena.f2.hp
 	arena.tl.advance(float(tech.phases.impact_s) + 0.01)
 	_check(arena.hit_index == 1, "un impacto consume una parte de la rotacion")
-	var katana := DMG.weapon_by_id(weapons, "katana")
+	var katana: Dictionary = arena.f1.weapon   # la arena equipa una INSTANCIA (grada de demo)
 	var expected := DMG.hit(katana, arena.f2.armor_for("chest"), "chest",
 			arena.f1.attack_skill_effective(), arena.consts)
 	_check(absf((hp_before - arena.f2.hp) - float(expected.total)) <= TOL,
