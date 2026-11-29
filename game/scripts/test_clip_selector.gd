@@ -558,6 +558,14 @@ func _test_ab_scene() -> void:
 		if CS.is_lateral(t):
 			lat += 1
 	_check(mixed_ok, "cada intento de la cola usa el clip que dice la regla")
+	var queue_kinds := {}
+	for t in ab.queue:
+		var k := CS.kind_of(t)
+		queue_kinds[k] = int(queue_kinds.get(k, 0)) + 1
+	print("  cola por defecto: %s" % str(queue_kinds))
+	_check(queue_kinds.size() >= 4,
+			"la cola por defecto mezcla >= 4 clips distintos (%d: %s)"
+			% [queue_kinds.size(), str(queue_kinds)])
 	var mods_in_default := 0
 	for t in ab.queue:
 		if String(t.get("id", "")).begins_with("nitoryu_"):
