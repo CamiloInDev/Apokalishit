@@ -7,10 +7,14 @@
 > defecto (5 piezas), katana, `ninja_40` vs `retired_soldier`, KO 75 s medido
 > (sin sangrado modelado) y stun **de prototipo**.
 >
+> **§10 tiene los números después de los arreglos** del carril J (stun del
+> bloqueo, brazo inutilizado y KO por stun apagado): el TTK pasa de 9 a 22
+> golpes y el KO por stun del 91,5 % al 0 %.
+>
 > Cada número va marcado como **[dato]** (sale de `combat.json`, `weapons.json`,
 > `armors.json`, `stat_presets.json`, `body_parts.json` o del código medido) o
 > **[decisión]** (elección de esta simulación o constante provisional del
-> proyecto). Lo que hay que arreglar está en §5 y §6.
+> proyecto). Lo que había que arreglar está en §5 y §6; lo arreglado, en §10.
 
 ## 1. Qué mide y cómo se corre
 
@@ -285,3 +289,59 @@ simulador los consume sin cambios.
 
 No se ha tocado `fighter.gd`, `damage.gd`, `combat.json`, `weapons.json`,
 `armors.json`, `game.ps1` ni `MEMORIA.md`.
+
+## 10. Post-arreglos (carril J)
+
+Los tres defectos de §5 se han arreglado **en el luchador y en la arena**, con
+el simulador como banco de pruebas. Medido el 2026-11-29, 200 duelos, misma
+semilla (20261129), mismo escenario A (`ninja_40` vs `retired_soldier`, katana,
+set por defecto):
+
+| Métrica (200 duelos) | **Antes** | **Después** |
+|---|---|---|
+| TTK del ganador (mediana · p10–p90) | **9** · 7–14 golpes | **22** · 9–50 golpes |
+| Segundos (mediana · p10–p90) | **23,6** · 16,2–34,9 | **55,5** · 22,7–129,7 |
+| Bloqueo global | **60,0 %** | 72,5 % |
+| Daño por impacto (media · mediana) | 5,00 · 3,34 | 3,61 · 2,10 |
+| KO por **vida** | **0,0 %** | **42,0 %** |
+| KO por **stun** | **91,5 %** | **0,0 %** |
+| KO por **parte mortal** (`death`) | 8,5 % | 58,0 % |
+| Vida al KO (media · mediana) | 78,0 · 77,4 | 21,6 · **2,3** |
+| Victorias P1 / P2 | 198 / 2 | 171 / 29 |
+
+Qué se tocó:
+
+1. **Stun del golpe bloqueado** (`fighter.gd`): `scale_damage()` escala tambien
+   el campo `stun`, y `stun_for()` recalcula la base **siempre** desde el corte
+   final (`cut × cut_into_stun`) en vez de fiarse del `stun` heredado. Un bloqueo
+   deja pasar el 25 % del daño y ahora tambien el 25 % del stun (el test de
+   `test_body_parts.gd` lo comprueba con tolerancia 1e-4).
+2. **Brazo que empuña destruido** (`arena_model.gd`): `p1_can_attack()` y
+   `_new_attack()` no arrancan la técnica si `attack_skill_effective() <= 0`
+   (HUD `brazo inutilizado`). En la arena no se llega a ella porque P2 no ataca,
+   pero el camino queda cerrado.
+3. **KO por stun apagado** (`fighter.gd`): `ENABLE_STUN_KO := false` (y
+   `stun_ko_enabled` por instancia). El stun queda como **interrupción**; el KO
+   viene de la vida o de una parte mortal.
+
+Lectura de los números nuevos:
+
+- **La vida ya decide**: el 42 % de los KO son por agotar la barra y el 58 % por
+  destruir un órgano con la vida **casi a 0** (mediana 2,3 de 150). Antes el
+  rival caía con 77/150.
+- **El TTK nuevo coincide con el contrafactual B** de §3 (sin KO por stun: ~20
+  golpes / ~50 s). Es el suelo que el modelo permite hoy: no hay idle,
+  recuperación de técnica, sangrado ni esquivas.
+- **El bloqueo sube al 72,5 %** por el brazo: con duelos tan largos el brazo
+  derecho acaba destruido y el simulador **sigue atacando con skill 0** (no usa
+  `p1_can_attack()`, es de este carril), así que el rival bloquea contra skill 0
+  (82–100 %). En la arena ese ataque ya no sale; en el simulador queda como
+  artefacto conocido de §5.2. El p90 de 50 golpes sale de ahí.
+- **`--no-stun-ko` es redundante ahora**: el KO por stun está apagado de serie,
+  así que el contrafactual y el escenario real dan lo mismo (`ko_stun = 0` en
+  los dos). El test lo sigue pasando.
+- Lo que **sigue** sin ser el motor: el KO de Kenshi es el de sangre (75 s,
+  −25), que no está modelado; y el flag `death` de pecho/cabeza es ahora el
+  segundo reloj (58 % de los KO). Si se quiere que la barra decida aún más, hay
+  que subir la fracción de vida de las zonas con `death` o modelar el sangrado
+  (§6.4 y §6.6).

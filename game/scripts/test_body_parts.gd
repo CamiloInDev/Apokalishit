@@ -344,15 +344,18 @@ func _test_stun() -> void:
 
 	# KO por el segundo umbral: vida de sobra para que no caiga por dano ni por
 	# la bandera `death` antes de que el acumulado llegue al umbral de KO, y una
-	# pieza de cabeza (sin `cut into stun` no hay stun: es la via de la armadura)
+	# pieza de cabeza (sin `cut into stun` no hay stun: es la via de la armadura).
+	# El KO por stun esta APAGADO por defecto (`ENABLE_STUN_KO`, carril AE): para
+	# medir el prototipo hay que encenderlo en la instancia.
 	var g = _fighter("retired_soldier", 2000.0)
 	g.equip_set(["armoured_hood"])
 	_check(not g.armor_for("head").is_empty(), "control: la cabeza tiene pieza")
+	g.stun_ko_enabled = true
 	var ko_hit := 0
 	while not g.is_ko() and ko_hit < 100:
 		g.take_hit(_hit(g, "head"), "head")
 		ko_hit += 1
-	_check(g.ko_by_stun, "el segundo umbral de aturdimiento deja KO")
+	_check(g.ko_by_stun, "con `stun_ko_enabled` el 2.º umbral deja KO")
 	_check(g.is_ko(), "is_ko() cierto por aturdimiento")
 	_check(g.hp > 0.0, "el KO por aturdimiento NO vacia la vida (queda cuerpo)")
 	_check(g.ko_buildup >= g.ko_stun_threshold() - TOL, "el acumulado paso el umbral de KO")
@@ -360,6 +363,37 @@ func _test_stun() -> void:
 			"el KO dura mas que un tambaleo")
 	_check(absf(g.ko_duration() - 75.0) <= TOL,
 			"el KO mide 75 s (blunt damage 99 x 0.75), no knockout time base")
+
+	# ... y con el interruptor por defecto (apagado) el mismo acumulado NO tumba:
+	# la derrota tiene que venir de la vida o de una parte mortal
+	var h = _fighter("retired_soldier", 2000.0)
+	h.equip_set(["armoured_hood"])
+	_check(not h.stun_ko_enabled, "por defecto el KO por stun esta apagado")
+	var hits_off := 0
+	while h.ko_buildup < h.ko_stun_threshold() and hits_off < 100:
+		h.take_hit(_hit(h, "head"), "head")
+		hits_off += 1
+	_check(h.ko_buildup >= h.ko_stun_threshold(), "el acumulado pasa el umbral igual")
+	_check(not h.ko_by_stun, "pero no hay KO por stun")
+	_check(not h.is_ko(), "sigue en pie con vida de sobra")
+	_check(h.is_staggered() or h.stun < h.stagger_threshold(),
+			"el tambaleo (interrupcion) sigue funcionando")
+
+	# el stun de un golpe bloqueado escala con el dano que se aplica (AE §5.1)
+	var fb = _fighter()
+	var clean := _hit(fb, "chest")
+	var blocked: Dictionary = F.scale_damage(clean, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
+	var s_clean: float = fb.stun_for(clean, "chest")
+	var s_blocked: float = fb.stun_for(blocked, "chest")
+	_check(s_clean > 0.0, "control: el golpe limpio acumula stun (%.2f)" % s_clean)
+	_check(s_blocked <= s_clean * F.PROVISIONAL_BLOCK_DAMAGE_MULT + TOL,
+			"el stun del bloqueo es <= el 25 %% del limpio (%.3f <= %.3f)" % [
+				s_blocked, s_clean * F.PROVISIONAL_BLOCK_DAMAGE_MULT])
+	_check(absf(float(blocked.get("stun", 0.0))
+			- float(clean.get("stun", 0.0)) * F.PROVISIONAL_BLOCK_DAMAGE_MULT) <= TOL,
+			"`scale_damage` escala tambien el campo `stun`")
+	_check(absf(s_blocked - s_clean * F.PROVISIONAL_BLOCK_DAMAGE_MULT) <= TOL,
+			"y `stun_for` da exactamente el 25 % (no el 100 % de antes)")
 
 
 func _test_reset() -> void:
@@ -543,6 +577,24 @@ func _test_arena() -> void:
 	_check(arena.status.contains("(ciclo)"), "el HUD marca el fallback al ciclo (%s)"
 			% arena.status)
 	_check(arena.f2.part_damage["chest"] > 0.0, "el fallback empieza por el pecho")
+
+	# brazo del arma destruido: el ataque NO arranca (AE §5.2)
+	arena.f1.reset()
+	arena.f2.reset()
+	arena.ko_timer = 0.0
+	_check(arena.p1_can_attack(), "control: con el brazo sano P1 puede atacar")
+	var arm := DMG.hit(katana, arena.f1.armor_for("right_arm"), "right_arm",
+			50.0, arena.consts)
+	arm["total"] = float(arena.f1.part_max["right_arm"])
+	arena.f1.take_hit(arm, "right_arm")
+	_check(not arena.p1_can_attack(), "brazo que empuna destruido: no puede atacar")
+	arena.tl = null
+	arena._new_attack()
+	_check(arena.tl == null, "`_new_attack` no arranca la tecnica")
+	_check(arena.status.contains("brazo inutilizado"),
+			"el HUD lo dice (%s)" % arena.status)
+	arena.f1.reset()
+	_check(arena.p1_can_attack(), "curado, vuelve a poder atacar")
 
 
 func _check(cond: bool, label: String) -> void:

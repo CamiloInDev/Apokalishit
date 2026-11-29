@@ -10,8 +10,9 @@
 > de la ventana medida `[0, hesitate_s)` abandona la técnica sin golpe (estado
 > `FEINT`), y fuera de ella no aborta nada. Y hay **aturdimiento** (prototipo, el
 > sistema médico real no acumula): `cut into stun` de la pieza que cubre la zona
-> acumula stun, al pasar el umbral el rival queda `STUN` (no puede bloquear) y al
-> segundo umbral cae KO. El KO medido son **75 s**. Y P2 ya no es uno solo: es una
+> acumula stun (escalado con el daño: un bloqueo da el 25 %), al pasar el umbral
+> el rival queda `STUN` (no puede bloquear) y **su KO está apagado por defecto**
+> (`ENABLE_STUN_KO`): el stun interrumpe, no tumba. El KO medido son **75 s**. Y P2 ya no es uno solo: es una
 > **escuadra** compuesta por el árbitro de IA (`AIDirector.squad_for`), con un
 > máximo de atacantes a la vez según los **slots** medidos de la raza y rotación
 > al caer cada rival (§1.5).
@@ -176,12 +177,27 @@ stun      += stun_golpe ;  ko_buildup += stun_golpe
 stun >= 30        → STUN: staggered 0,6 s, el stun gastado (stun −= 30),
                      el rival no puede bloquear, y si fuera el atacante su técnica
                      se corta (`interrupt()` → estado `STAGGER`)
-ko_buildup >= 90  → KO por aturdimiento (la vida que le queda NO se toca)
+ko_buildup >= 90  → KO por aturdimiento SOLO si `stun_ko_enabled` (apagado por
+                     defecto, ver abajo)
 ```
 
 El `cut_into_stun` es el de **la pieza que cubre esa parte** (§1.3): una zona sin
 armadura no convierte corte en stun, así que un luchador sin piezas no acumula
 aturdimiento.
+
+**El stun escala con el daño que entra.** `cut_final` es el corte **después** de
+armadura y, si el golpe se bloquea, después del ×0,25 del bloqueo: un golpe
+bloqueado genera el **25 %** del stun de uno limpio (antes generaba el 100 %,
+porque `scale_damage` copiaba el campo `stun` sin escalar y `stun_for` lo
+prefería; fue el defecto que el carril AE midió en `docs/m2-balance.md` §5.1:
+91,5 % de los KO por ese camino).
+
+**El KO por aturdimiento está apagado por defecto** (`ENABLE_STUN_KO = false` en
+`fighter.gd`). Con el encendido, el 91,5 % de los duelos del simulador terminaban
+por stun con el rival a ~77/150 de vida: la barra no decidía nada. Ahora el stun
+es **solo interrupción/tambaleo** y el KO viene de la vida o de una parte mortal;
+`Fighter.stun_ko_enabled` permite encenderlo por instancia para medir el
+prototipo (`test_body_parts.gd` lo hace).
 
 > **Aviso del carril X (`docs/m1-formula-ghidra-3.md` §5):** el sistema médico
 > **no** acumula stun, **no** aplica `cut into stun` (solo lo leen el loader de
@@ -251,6 +267,14 @@ acumulado ≥ capacidad) **no es usable** (`is_usable`): si es una pierna, el
 luchador queda **derribado** (`is_collapsed()`, velocidad 0 por el bitmask
 `collapse part` 0x10/0x20) y si es el brazo que empuña, su skill de ataque es 0.
 Se retiró el 0,5 provisional de pierna: no era un multiplicador.
+
+**Brazo inutilizado = no se ataca.** La arena comprueba `p1_can_attack()`
+(`attack_skill_effective() > 0`) antes de arrancar una técnica: con el brazo del
+arma destruido, `_new_attack()` no empieza y el HUD dice `brazo inutilizado`. Sin
+esa puerta el ataque salía con skill 0 —daño de suelo de la curva y, peor, el
+rival bloqueaba contra skill 0 (82–100 %)—, que es el artefacto que el carril AE
+midió como «duelos eternos» (`docs/m2-balance.md` §5.2). En la arena de hoy no se
+llega a ella porque P2 no ataca; en el simulador sí puede ocurrir.
 
 ### 1.3 Armadura por piezas (slots)
 
@@ -473,6 +497,9 @@ Zonas y aturdimiento (`test_body_parts.gd`, 112 checks):
 | **evidencia del mapa** | `ma shotei L`→brazo izquierdo, `ground attack R`→brazo derecho, `ma kicklow`→pierna izquierda |
 | **variantes** | `ma Double punch high` = 0 → 1 (brazo izq. → der.); un índice fuera de rango se recorta |
 | **arena** | rotación determinista como fallback, `Damage.hit` de esa parte aplicado, HUD con parte y zonas, aturdido no bloquea ni con `B`, el atacante aturdido ve su técnica interrumpida, **`limb` manda** (`(limb 0)` → brazo izquierdo) y `limb 4` cae al **ciclo** (`(ciclo)` → pecho) |
+| **stun del bloqueo** | `scale_damage(×0,25)` escala el campo `stun` y `stun_for` da exactamente el **25 %** del limpio (antes el 100 %) |
+| **KO por stun apagado** | por defecto `stun_ko_enabled == false`: el acumulado pasa el umbral y **no** tumba; con el interruptor encendido sí (y sin vaciar la vida) |
+| **brazo inutilizado** | con `right_arm` destruido `p1_can_attack()` es `false`, `_new_attack()` no arranca la técnica y el HUD dice `brazo inutilizado`; curado vuelve a atacar |
 
 Armadura por piezas (`test_armor_slots.gd`, 94 checks):
 
@@ -534,6 +561,7 @@ re game -Test        :: 17 suites, exit 0
 | `Fighter.PART_HP_FRACTION` | cabeza 0,12 · pecho 0,25 · estómago 0,18 · brazos 0,10 · piernas 0,125 | reparto entre partes: el motor usa **capacidad 100 × factor de `RACE.combat anatomy`** (no exportada), así que el reparto relativo no está medido | Ghidra/dumps: `RACE.combat anatomy` (factor por parte y raza) |
 | `Fighter.PROVISIONAL_LEG_MOVE` | 0 | **obsoleto**: el carril X cerró que la pierna se **deshabilita** por `collapse part`, no penaliza un porcentaje (`move_speed_factor()` = 0 si hay derribo) | cerrado por X; la constante queda a 0 por compatibilidad |
 | `Fighter.PROVISIONAL_KO_STUN_FACTOR` | 3 × (umbral 90) | no hay segunda constante de umbral; el stun acumulado es **prototipo** (X: no existe acumulador) | Ghidra: semántica de `+0x118` y del `lerp` de `0x140644250` |
+| **`Fighter.ENABLE_STUN_KO`** | **`false`** | el stun no es un KO en el motor (X) y, encendido, decidía el 91,5 % de los duelos con el rival a media vida (AE, `docs/m2-balance.md` §10). El interruptor por instancia es `stun_ko_enabled` | cerrar la semántica de `+0x118`, o modelar el KO por sangre (75 s) y borrar el prototipo |
 | `Fighter.PROVISIONAL_STAGGER_SCALE` | 0,02 (30 s → 0,6 s) | `knockout time base` = 30 s es la duración de un **KO**, no de un tambaleo | `MedicalSystem`: duración del tambaleo |
 | `Fighter.PROVISIONAL_BLOCK_DAMAGE_MULT` | 0.25 (pasa el 25 %) | `GLOBAL CONSTANTS` no trae el factor de absorción del bloqueo | Ghidra: qué hace el motor al bloquear (¿reduce, anula, convierte en aturdimiento?) |
 | `Fighter.PROVISIONAL_SKILL` | 10 | relleno para plantillas incompletas; no es un personaje medido | usar siempre una plantilla `STATS` (la arena ya lo hace) |
@@ -620,10 +648,10 @@ y sangrado (`bleed rate`, sin fórmula).
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento (prototipo), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed` + KO de 75 s**, `take_hit(dmg, part)` |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed` + KO de 75 s**, `take_hit(dmg, part)` |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
 | `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
@@ -631,7 +659,7 @@ y sangrado (`bleed rate`, sin fórmula).
 | `scripts/export_combat_mods.py` | exporta `limbs` (default 4 + `derived` si el volcado no trae la columna) |
 | `scripts/validate_combat_mods.py` | valida `limbs`: lista de 2 enteros en 0..4 |
 | `scripts/export_body_parts.py` | exportador reproducible (`--dumps` para worktrees sin volcado) |
-| `game/scripts/test_body_parts.gd` | 144 checks de zonas, efectos, stun, **KO 75 s, piernas/brazos deshabilitados y `limb`** |
+| `game/scripts/test_body_parts.gd` | 158 checks de zonas, efectos, stun (bloqueo al 25 %, KO apagado por defecto), **KO 75 s, piernas/brazos deshabilitados, `limb` y brazo inutilizado** |
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |

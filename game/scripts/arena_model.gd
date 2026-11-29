@@ -285,7 +285,22 @@ func _install(ap: AnimationPlayer, anim_name: String, a: Animation) -> void:
 	lib.add_animation(anim_name, a)
 
 
+## P1 puede atacar si el brazo que empuna sigue usable (skill efectiva > 0).
+func p1_can_attack() -> bool:
+	return f1.attack_skill_effective() > 0.0
+
+
 func _new_attack() -> void:
+	# Brazo que empuna destruido = no puede atacar (`collapse part` deshabilita el
+	# miembro; X §4.4). Sin esto el ataque sale con skill 0: dano de suelo y el
+	# rival bloquea contra skill 0, que es lo que el carril AE midio como el
+	# artefacto de los duelos eternos (docs/m2-balance.md §5.2).
+	if not p1_can_attack():
+		tl = null
+		p1.ap.play("idle")
+		status = "%s brazo inutilizado  -  no puede atacar" % f1.label
+		_refresh_hud()
+		return
 	var tech: Dictionary = selector.pick("katanas", 1.8, 50.0)
 	if tech.is_empty():
 		push_error("arena_model: ninguna tecnica valida para katanas")

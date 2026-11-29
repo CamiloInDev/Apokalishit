@@ -25,7 +25,11 @@ extends RefCounted
 ##   - aturdimiento ............ **PROTOTIPO**: `cut into stun` + `KO mult` +
 ##                               `knockout mult` + `stumble damage max`; el
 ##                               `MedicalSystem` no acumula stun ni aplica
-##                               `cut into stun` (carril X §5)
+##                               `cut into stun` (carril X §5). El stun
+##                               **interrumpe** (tambaleo) pero su KO esta
+##                               apagado (`ENABLE_STUN_KO`), porque con el
+##                               encendido el 91,5 % de los duelos terminaban
+##                               por stun con el rival a media vida (AE).
 ##
 ## PROVISIONAL (no hay dato en el volcado; ver docs/m2-combate.md):
 ##   - `PROVISIONAL_MAX_HP`: Kenshi no tiene una barra de vida global en ningun
@@ -111,6 +115,16 @@ const PROVISIONAL_LEG_MOVE := 0.0
 ## segunda constante de umbral en `type_27`).
 const PROVISIONAL_KO_STUN_FACTOR := 3.0
 
+## KO por el segundo umbral de aturdimiento: **DESACTIVADO por defecto**.
+## El carril X cerro que el sistema medico **no** acumula stun (no hay umbral que
+## medir) y el carril AE midio que, con esto activado, el **91,5 %** de los duelos
+## terminaban por stun con el rival a ~77/150 de vida: la vida no decidia nada
+## (`docs/m2-balance.md` §5.3). El stun queda como **interrupcion/tambaleo**; el
+## KO tiene que venir de la vida, de una parte mortal (`death`) o —cuando se
+## modele— del KO por sangre. Se puede reactivar por instancia con
+## `stun_ko_enabled = true` (tests, experimentos); no es una constante de balance.
+const ENABLE_STUN_KO := false
+
 ## Duracion del tambaleo = `knockout time base` (30 s) x este factor:
 ## PROVISIONAL. Los 30 s medidos son la duracion de un KO, no de un tambaleo.
 const PROVISIONAL_STAGGER_SCALE := 0.02
@@ -161,6 +175,10 @@ var ko_buildup := 0.0
 var stagger_timer := 0.0
 ## KO por el segundo umbral de aturdimiento (no por vida).
 var ko_by_stun := false
+## Interruptor por instancia del KO por aturdimiento (por defecto apagado:
+## `ENABLE_STUN_KO`). El tambaleo funciona igual; solo cambia si el acumulado
+## puede tumbar. Sirve para tests y para medir el prototipo.
+var stun_ko_enabled := ENABLE_STUN_KO
 ## Datos medidos de `body_parts.json` (partes + constantes de stun).
 var body: Dictionary = {}
 
@@ -496,17 +514,21 @@ func is_staggered() -> bool:
 ## Stun de un golpe. **PROTOTIPO, no medido**: el carril X no encontró acumulador
 ## de stun en `MedicalSystem` (no hay campo que suba con los golpes y baje con el
 ## tiempo) y `cut into stun` **no lo aplica el sistema médico**: solo lo leen el
-## loader de armadura y el tooltip (`docs/m1-formula-ghidra-3.md` §5). Se mantiene
-## como aproximación del prototipo con la forma
-## `cut_into_stun(pieza) x KO mult(parte) x knockout_mult(toughness)` para que la
-## arena tenga una interrupción; los umbrales 30/90 son diseño, no dato.
+## loader de armadura y el tooltip (`docs/m1-formula-ghidra-3.md` §5).
+##
+## La base se calcula SIEMPRE desde el corte que llega de verdad
+## (`cut x cut_into_stun`), no desde un campo `stun` heredado: asi un golpe
+## bloqueado (que solo deja pasar el 25 % del dano) tambien da el 25 % del stun.
+## El carril AE midio que, copiando `stun` sin escalar, un bloqueo generaba el
+## **100 %** del stun y el 91,5 % de los KO venian de ahi (docs/m2-balance.md).
+## El campo `stun` solo se usa si el corte es 0 (arma sin corte).
 func stun_for(damage: Dictionary, part: String) -> float:
 	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
 	var piece := armor_for(part)
 	var cis := DMG.cut_into_stun(piece, part)
-	var base := float(damage.get("stun", cut * cis))
+	var base := cut * cis
 	if base <= 0.0:
-		base = cut * cis
+		base = float(damage.get("stun", 0.0))
 	return maxf(0.0, base * part_coef(part, "ko_mult", 1.0) * ko_skill_factor())
 
 
@@ -563,6 +585,9 @@ func block_roll(attacker_skill_value: float, consts: Dictionary) -> bool:
 
 
 ## Escala un `Damage.hit()` (bloqueo, futuras reducciones). No toca `damage`.
+## El `stun` se escala igual que el dano: si un bloqueo deja pasar el 25 %, el
+## stun que genera tambien es el 25 % (antes se copiaba entero y el bloqueo no
+## protegia del reloj de stun; ver docs/m2-balance.md §5.1).
 static func scale_damage(damage: Dictionary, mult: float) -> Dictionary:
 	var out: Dictionary = damage.duplicate(true)
 	var total := 0.0
@@ -570,6 +595,8 @@ static func scale_damage(damage: Dictionary, mult: float) -> Dictionary:
 		out[kind] = maxf(0.0, float(damage.get(kind, 0.0)) * mult)
 		total += float(out[kind])
 	out["total"] = total
+	if damage.has("stun"):
+		out["stun"] = maxf(0.0, float(damage.get("stun", 0.0)) * mult)
 	out["hit_mult"] = mult
 	return out
 
@@ -604,8 +631,9 @@ func take_hit(damage: Dictionary, part := "chest") -> Dictionary:
 		stun = maxf(0.0, stun - th)   # el golpe gasta el tambaleo que provoca
 		stagger_timer = maxf(stagger_timer, stagger_duration())
 		staggered = true
-	if ko_buildup >= ko_stun_threshold():
-		# KO por aturdimiento: cae inconsciente SIN perder la vida que le queda
+	if stun_ko_enabled and ko_buildup >= ko_stun_threshold():
+		# KO por aturdimiento (APAGADO por defecto, ver `ENABLE_STUN_KO`): cae
+		# inconsciente SIN perder la vida que le queda.
 		# (en Kenshi uno se queda KO con el cuerpo entero).
 		ko_by_stun = true
 
