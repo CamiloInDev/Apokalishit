@@ -41,6 +41,7 @@ game/.godot/
 game/shots/
 # resultados del test A/B ciego (los genera game/scripts/ab_test.gd)
 game/data/ab_results.csv
+game/data/ab_results.csv.import
 
 
 # Blender
