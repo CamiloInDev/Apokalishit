@@ -130,6 +130,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 
 - Mapa colombiano post-apocalíptico (sin assets ni geometría de Kenshi)
 - Población, spawns, eventos de mundo
+  - [x] Pueblos y guarniciones medidos: 348 pueblos, 151 con guarnición
+        (`docs/m3-mundo.md`, 139 checks). Faltan coordenadas y estado de mundo.
 
 ## Riesgos conocidos
 

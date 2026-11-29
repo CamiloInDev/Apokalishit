@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 17 suites headless en verde (`re game -Test`).
+  con rig articulado. 18 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -96,6 +96,8 @@ tiempos y fórmulas, y se reimplementa.
 - **Mallas de referencia**: parser OGRE propio (554 mallas, 75 checks): katana
   1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm; 0.1 m/unidad confirmado
   (`scripts/ogre_mesh.py`, `docs/anim-mesh.md`).
+- **Pueblos M3**: 348 pueblos, 151 con guarnición y 293 con población; modelo
+  `world_map.gd` (`game/data/towns.json`, `docs/m3-mundo.md`, 139 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
@@ -128,7 +130,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

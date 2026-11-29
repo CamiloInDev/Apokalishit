@@ -104,6 +104,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 17:25 | AC | **integrado** en `main` (`4db2eb3`): parser de mallas OGRE (554 mallas, 75 checks). |
 | 2026-11-29 17:30 | AH | **en curso**: katana del maniquí a 1.2 m / guarda 10 cm. |
 | 2026-11-29 17:45 | J++++ | **integrado** en `main` (`892b1c2`): stun de bloqueo, brazo inutilizado y KO por stun off; TTK 22 golpes. |
+| 2026-11-29 18:00 | AG | **integrado** en `main` (`39e79cb`): 348 pueblos, guarniciones y población; 139 checks, suite 18. |
 
 ## Datos de trabajo en `lane-b`
 
