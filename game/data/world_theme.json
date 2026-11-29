@@ -1,0 +1,1084 @@
+{
+  "meta": {
+    "version": 1,
+    "id": "colombia_post_pausa",
+    "name": "Colombian Post-Apocalñlipse — tema del mundo propio",
+    "fecha": "2026-11-29",
+    "generated_by": "agente AZ (carril M3, mundo propio)",
+    "fuente": "docs/m3-colombia.md; nada de texto, nombres ni iconografía de Kenshi",
+    "legal": "Obra original: topónimos, facciones, símbolos y cultura son ficción propia. No se reutiliza contenido de Kenshi ni marcas, equipos, religiones o bandas reales.",
+    "rules": [
+      "Una sola especie humana: la identidad es la facción, no la raza.",
+      "RACE y race_stats.json quedan solo para animales y máquinas.",
+      "doctrine es propuesta de diseño (0..100), no una fórmula medida."
+    ],
+    "relations": [
+      "ally",
+      "trade",
+      "neutral",
+      "rival",
+      "enemy"
+    ],
+    "group_tactics": [
+      "solo",
+      "pair",
+      "squad",
+      "line",
+      "wall",
+      "swarm",
+      "charge",
+      "siege",
+      "ambush"
+    ],
+    "doctrine_range": [
+      0,
+      100
+    ],
+    "faction_ceiling": 32,
+    "counts": {
+      "regions": 6,
+      "factions": 12,
+      "settlement_types": 8
+    },
+    "notes": [
+      "Los colores son del tema, no de los datos medidos.",
+      "Las relaciones son recíprocas por contrato del validador."
+    ]
+  },
+  "regions": [
+    {
+      "id": "caribe",
+      "name": "Costa de la Sal",
+      "color": "#D9A441",
+      "accent": "#2A9DB5",
+      "climate": "Calor seco de llanura costera y brisa salada; huracanes de junio a noviembre.",
+      "terrain": [
+        "playa",
+        "mangle",
+        "ciénaga",
+        "llanura árida",
+        "acantilado"
+      ],
+      "resources": [
+        "sal",
+        "pesca",
+        "caliza",
+        "viento",
+        "cascos varados",
+        "coco"
+      ],
+      "dangers": [
+        "huracán",
+        "marea de leva",
+        "salitre en la máquina",
+        "fiebre de ciénaga",
+        "banco de arena"
+      ],
+      "tags": [
+        "costa",
+        "sal",
+        "puerto",
+        "calor",
+        "salitre"
+      ]
+    },
+    {
+      "id": "andina",
+      "name": "Los Altos",
+      "color": "#5C7A4A",
+      "accent": "#7D8F5A",
+      "climate": "Dos inviernos y dos veranos al año; frío de páramo arriba y templado en las hoyas.",
+      "terrain": [
+        "páramo",
+        "terraza",
+        "ladera",
+        "hoya",
+        "cordillera"
+      ],
+      "resources": [
+        "agua",
+        "papa",
+        "maíz",
+        "frijol",
+        "lana",
+        "carbón",
+        "madera"
+      ],
+      "dangers": [
+        "derrumbe",
+        "crecida de quebrada",
+        "niebla",
+        "altura",
+        "mancha en el monocultivo"
+      ],
+      "tags": [
+        "altura",
+        "agua",
+        "terraza",
+        "frío",
+        "quebrada"
+      ]
+    },
+    {
+      "id": "magdalena",
+      "name": "El Río Grande",
+      "color": "#2F6F8F",
+      "accent": "#C9B37E",
+      "climate": "Calor húmedo todo el año; creciente de abril a junio y de octubre a noviembre.",
+      "terrain": [
+        "vega",
+        "ciénaga",
+        "playón",
+        "bosque de ribera",
+        "canal"
+      ],
+      "resources": [
+        "pescado",
+        "madera",
+        "arena",
+        "oro de río",
+        "transporte",
+        "barro"
+      ],
+      "dangers": [
+        "crecida",
+        "caimán",
+        "mosquito",
+        "banco de lodo",
+        "tormenta"
+      ],
+      "tags": [
+        "río",
+        "vega",
+        "transporte",
+        "humedad",
+        "pesca"
+      ]
+    },
+    {
+      "id": "pacifico",
+      "name": "La Marisma",
+      "color": "#3E5C63",
+      "accent": "#6E8E8A",
+      "climate": "Lluvia casi diaria; la marea de dos aguas manda el calendario.",
+      "terrain": [
+        "mangle",
+        "estero",
+        "playa negra",
+        "selva húmeda",
+        "ría"
+      ],
+      "resources": [
+        "concha",
+        "cangrejo",
+        "corteza de mangle",
+        "plátano",
+        "coco",
+        "madera dura"
+      ],
+      "dangers": [
+        "marea",
+        "lluvia",
+        "paludismo",
+        "aislamiento",
+        "serpiente"
+      ],
+      "tags": [
+        "marea",
+        "mangle",
+        "lluvia",
+        "concha",
+        "aislamiento"
+      ]
+    },
+    {
+      "id": "llanos",
+      "name": "La Sabana",
+      "color": "#B07A3C",
+      "accent": "#8F6B43",
+      "climate": "Seis meses de agua y seis de polvo; el viento corre sin estorbo.",
+      "terrain": [
+        "sabana",
+        "estero",
+        "banco",
+        "médano",
+        "morichal"
+      ],
+      "resources": [
+        "ganado",
+        "caballo",
+        "cuero",
+        "sal de banco",
+        "pesca de estero",
+        "viento"
+      ],
+      "dangers": [
+        "sequía",
+        "incendio de sabana",
+        "crecida repentina",
+        "rayo",
+        "distancia"
+      ],
+      "tags": [
+        "sabana",
+        "ganado",
+        "caballo",
+        "viento",
+        "distancia"
+      ]
+    },
+    {
+      "id": "amazonia",
+      "name": "El Bajo Monte",
+      "color": "#24492F",
+      "accent": "#6B8F5E",
+      "climate": "Calor constante, lluvia en la tarde y humedad que no seca.",
+      "terrain": [
+        "monte",
+        "caño",
+        "terraza baja",
+        "raudal",
+        "claro"
+      ],
+      "resources": [
+        "madera",
+        "resina",
+        "fibra",
+        "medicina",
+        "pescado",
+        "fruta",
+        "tinte"
+      ],
+      "dangers": [
+        "monte cerrado",
+        "serpiente",
+        "fiebre",
+        "raudal",
+        "perderse"
+      ],
+      "tags": [
+        "monte",
+        "medicina",
+        "fibra",
+        "lluvia",
+        "frontera"
+      ]
+    }
+  ],
+  "factions": [
+    {
+      "id": "procesion_del_clavo",
+      "name": "La Procesión del Clavo",
+      "region": "andina",
+      "colors": [
+        "#5B2A5E",
+        "#E7DCC4",
+        "#8C1F1F"
+      ],
+      "ethos": "El dolor lava la deuda; la reliquia manda y el que duda se purga.",
+      "taboo": "Nadie toca la reliquia sin guante y nadie come antes de la procesión.",
+      "economy": [
+        "diezmo",
+        "cera",
+        "incienso",
+        "reliquias"
+      ],
+      "gear": {
+        "weapons": [
+          "machete_de_penitencia",
+          "cadena_con_clavo",
+          "cayado_de_procesion"
+        ],
+        "armor": [
+          "tunica_acolchada",
+          "capirote_de_cuero",
+          "guantes_de_reliquia"
+        ]
+      },
+      "doctrine": {
+        "aggression": 70,
+        "block": 50,
+        "feint": 25,
+        "morale": 90,
+        "retreat": 10,
+        "group": "line"
+      },
+      "skill_preset": "40",
+      "relations": {
+        "cortocircuito": "enemy",
+        "arco_quemado": "enemy",
+        "los_faros": "neutral",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "rival",
+        "los_terrazos": "trade",
+        "la_contaduria": "rival",
+        "los_fundidores": "trade",
+        "consejos_de_marea": "rival",
+        "casa_de_la_niebla": "rival",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "religión",
+        "penitencia",
+        "purga",
+        "procesión",
+        "reliquia"
+      ],
+      "silhouette": "Túnica morada hasta el suelo, capirote alto, cadena al cinto y un clavo de tres puntas al pecho.",
+      "symbol": "Clavo de tres puntas sobre un círculo de ceniza."
+    },
+    {
+      "id": "cortocircuito",
+      "name": "Los Cortocircuito",
+      "region": "andina",
+      "colors": [
+        "#D7E021",
+        "#1B1B1B",
+        "#E23C8C"
+      ],
+      "ethos": "Si no sirve, se abre, se cambia y se vuelve a armar; jefe es el que está soldando.",
+      "taboo": "Nadie jura lealtad a un jefe ni usa uniforme completo.",
+      "economy": [
+        "chatarra",
+        "baterías",
+        "reparación",
+        "contrabando"
+      ],
+      "gear": {
+        "weapons": [
+          "molotov",
+          "tubo_con_clavos",
+          "soplete"
+        ],
+        "armor": [
+          "peto_de_llanta",
+          "careta_de_soldadura",
+          "chaqueta_de_parches"
+        ]
+      },
+      "doctrine": {
+        "aggression": 60,
+        "block": 30,
+        "feint": 60,
+        "morale": 50,
+        "retreat": 55,
+        "group": "swarm"
+      },
+      "skill_preset": "20",
+      "relations": {
+        "procesion_del_clavo": "enemy",
+        "arco_quemado": "ally",
+        "los_faros": "rival",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "neutral",
+        "los_terrazos": "neutral",
+        "la_contaduria": "enemy",
+        "los_fundidores": "trade",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "neutral",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "calle",
+        "diy",
+        "anti_autoridad",
+        "ácido",
+        "chatarra"
+      ],
+      "silhouette": "Cresta de alambre, chaqueta de parches, careta de soldar levantada y un manojo de cables al hombro.",
+      "symbol": "Rayo partido en dos dentro de un engranaje mordido."
+    },
+    {
+      "id": "arco_quemado",
+      "name": "La Barra del Arco Quemado",
+      "region": "caribe",
+      "colors": [
+        "#D2621E",
+        "#141414",
+        "#EFE6D0"
+      ],
+      "ethos": "El territorio se canta; el que lo cruza sin cantar lo está invadiendo.",
+      "taboo": "No se pisa el arco ajeno sin cántico y no se abandona la tribuna en la tanda.",
+      "economy": [
+        "cobro_de_tribuna",
+        "cerveza",
+        "camisetas",
+        "seguridad"
+      ],
+      "gear": {
+        "weapons": [
+          "machete_corto",
+          "cadena",
+          "candado_de_nudillos"
+        ],
+        "armor": [
+          "casco_de_obra",
+          "peto_de_lamina",
+          "cinta_de_barra"
+        ]
+      },
+      "doctrine": {
+        "aggression": 80,
+        "block": 45,
+        "feint": 35,
+        "morale": 75,
+        "retreat": 15,
+        "group": "wall"
+      },
+      "skill_preset": "30",
+      "relations": {
+        "procesion_del_clavo": "enemy",
+        "cortocircuito": "ally",
+        "los_faros": "neutral",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "neutral",
+        "los_terrazos": "neutral",
+        "la_contaduria": "enemy",
+        "los_fundidores": "neutral",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "neutral",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "barra",
+        "territorio",
+        "cántico",
+        "tribuna",
+        "calle"
+      ],
+      "silhouette": "Casco de obra con cinta, camiseta de rayas naranja y negro, cadena cruzada al pecho y un trapo anudado al brazo.",
+      "symbol": "Arco de portería tachado por una llama."
+    },
+    {
+      "id": "los_faros",
+      "name": "Los Faros",
+      "region": "andina",
+      "colors": [
+        "#C9862B",
+        "#3A3F42",
+        "#E8C56A"
+      ],
+      "ethos": "Una lámpara encendida es un contrato: quien la prende responde por ella.",
+      "taboo": "No se corta la luz de un hospital ni se deja un contador sin firma.",
+      "economy": [
+        "electricidad",
+        "frío",
+        "baterías",
+        "reparación"
+      ],
+      "gear": {
+        "weapons": [
+          "baston_de_cobre",
+          "llave_de_tubo",
+          "cuchilla_de_empalme"
+        ],
+        "armor": [
+          "delantal_dielectrico",
+          "gafas_de_soldar",
+          "guantes_de_cuero"
+        ]
+      },
+      "doctrine": {
+        "aggression": 40,
+        "block": 65,
+        "feint": 30,
+        "morale": 65,
+        "retreat": 35,
+        "group": "squad"
+      },
+      "skill_preset": "30",
+      "relations": {
+        "procesion_del_clavo": "neutral",
+        "cortocircuito": "rival",
+        "arco_quemado": "neutral",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "ally",
+        "los_terrazos": "ally",
+        "la_contaduria": "rival",
+        "los_fundidores": "rival",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "neutral",
+        "guardia_del_llano": "trade"
+      },
+      "tags": [
+        "luz",
+        "turbina",
+        "contrato",
+        "mantenimiento",
+        "batería"
+      ],
+      "silhouette": "Delantal de cuero, gafas de soldar en la frente, tubo de cobre al cinto y un farol de bicicleta colgado.",
+      "symbol": "Farol de tres aspas dentro de un círculo de cable."
+    },
+    {
+      "id": "los_salineros",
+      "name": "Los Salineros",
+      "region": "caribe",
+      "colors": [
+        "#E4DCC4",
+        "#26364F",
+        "#B08A4F"
+      ],
+      "ethos": "El camino es de quien lo camina y la feria es de todos.",
+      "taboo": "No se roba en feria ni se rompe un paso pactado.",
+      "economy": [
+        "sal",
+        "flete",
+        "crédito",
+        "guía"
+      ],
+      "gear": {
+        "weapons": [
+          "machete_de_monte",
+          "garrote_de_carga",
+          "honda"
+        ],
+        "armor": [
+          "ruana_de_cuero",
+          "sombrero_de_palma",
+          "alforja_blindada"
+        ]
+      },
+      "doctrine": {
+        "aggression": 30,
+        "block": 55,
+        "feint": 40,
+        "morale": 60,
+        "retreat": 40,
+        "group": "squad"
+      },
+      "skill_preset": "20",
+      "relations": {
+        "procesion_del_clavo": "trade",
+        "cortocircuito": "trade",
+        "arco_quemado": "trade",
+        "los_faros": "trade",
+        "consejo_de_aguas": "trade",
+        "los_terrazos": "trade",
+        "la_contaduria": "rival",
+        "los_fundidores": "trade",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "trade",
+        "guardia_del_llano": "trade"
+      },
+      "tags": [
+        "caravana",
+        "feria",
+        "sal",
+        "paso",
+        "trueque"
+      ],
+      "silhouette": "Ruana de cuero, sombrero de palma, balanza de mano al cinto y dos mulas cargadas de panes de sal.",
+      "symbol": "Rombo de sal con dos caminos cruzados."
+    },
+    {
+      "id": "consejo_de_aguas",
+      "name": "El Consejo de Aguas",
+      "region": "magdalena",
+      "colors": [
+        "#1F6F63",
+        "#0F3B36",
+        "#D4C08C"
+      ],
+      "ethos": "El río no se manda; se escucha y se compuerta.",
+      "taboo": "No se abre ni se cierra una compuerta sin junta y no se pesca en veda.",
+      "economy": [
+        "agua",
+        "pesca",
+        "transporte_fluvial",
+        "madera"
+      ],
+      "gear": {
+        "weapons": [
+          "chuzo_de_vega",
+          "pala_afilada",
+          "arpon_de_rio"
+        ],
+        "armor": [
+          "peto_de_canoa",
+          "camisa_de_lona",
+          "canilleras_de_madera"
+        ]
+      },
+      "doctrine": {
+        "aggression": 35,
+        "block": 65,
+        "feint": 25,
+        "morale": 70,
+        "retreat": 30,
+        "group": "line"
+      },
+      "skill_preset": "20",
+      "relations": {
+        "procesion_del_clavo": "rival",
+        "cortocircuito": "neutral",
+        "arco_quemado": "neutral",
+        "los_faros": "ally",
+        "los_salineros": "trade",
+        "los_terrazos": "trade",
+        "la_contaduria": "trade",
+        "los_fundidores": "rival",
+        "consejos_de_marea": "ally",
+        "casa_de_la_niebla": "neutral",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "río",
+        "compuerta",
+        "junta",
+        "vega",
+        "flota"
+      ],
+      "silhouette": "Camisa de lona remendada, canilleras de madera, canalete al hombro y un silbato de junta al cuello.",
+      "symbol": "Tres ondas y una compuerta."
+    },
+    {
+      "id": "los_terrazos",
+      "name": "Los Terrazos",
+      "region": "andina",
+      "colors": [
+        "#8A6A3B",
+        "#4F6B3A",
+        "#D9C7A3"
+      ],
+      "ethos": "La montaña alimenta al que se queda y la semilla no se vende dos veces.",
+      "taboo": "No se vende la última semilla de un banco ni se deja una terraza sin muro.",
+      "economy": [
+        "semilla",
+        "papa",
+        "maíz",
+        "lana",
+        "carbón"
+      ],
+      "gear": {
+        "weapons": [
+          "azadon",
+          "honda_de_piedra",
+          "machete_de_cosecha"
+        ],
+        "armor": [
+          "ruana_de_fique",
+          "sombrero_de_jipa",
+          "canilleras_de_fique"
+        ]
+      },
+      "doctrine": {
+        "aggression": 30,
+        "block": 70,
+        "feint": 20,
+        "morale": 75,
+        "retreat": 25,
+        "group": "wall"
+      },
+      "skill_preset": "15",
+      "relations": {
+        "procesion_del_clavo": "trade",
+        "cortocircuito": "neutral",
+        "arco_quemado": "neutral",
+        "los_faros": "ally",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "trade",
+        "la_contaduria": "rival",
+        "los_fundidores": "neutral",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "trade",
+        "guardia_del_llano": "trade"
+      },
+      "tags": [
+        "terraza",
+        "semilla",
+        "páramo",
+        "común",
+        "cosecha"
+      ],
+      "silhouette": "Ruana de fique, sombrero de jipa, azadón al hombro y un morral de semillas cruzado al pecho.",
+      "symbol": "Tres terrazas escalonadas con una semilla encima."
+    },
+    {
+      "id": "la_contaduria",
+      "name": "La Contaduría",
+      "region": "andina",
+      "colors": [
+        "#46545F",
+        "#9AA7B0",
+        "#1E2429"
+      ],
+      "ethos": "Sin cuenta no hay república; sin recibo no hay derecho.",
+      "taboo": "No se perdona una deuda sin recibo ni se cobra dos veces el mismo paso.",
+      "economy": [
+        "renta",
+        "aduana",
+        "préstamo",
+        "registro"
+      ],
+      "gear": {
+        "weapons": [
+          "fusil_de_cerrojo",
+          "baston_de_mando",
+          "sable_de_ordenanza"
+        ],
+        "armor": [
+          "coraza_de_placas",
+          "casco_de_aduana",
+          "guantes_de_sello"
+        ]
+      },
+      "doctrine": {
+        "aggression": 55,
+        "block": 65,
+        "feint": 40,
+        "morale": 60,
+        "retreat": 30,
+        "group": "siege"
+      },
+      "skill_preset": "retired_soldier",
+      "relations": {
+        "procesion_del_clavo": "rival",
+        "cortocircuito": "enemy",
+        "arco_quemado": "enemy",
+        "los_faros": "rival",
+        "los_salineros": "rival",
+        "consejo_de_aguas": "trade",
+        "los_terrazos": "rival",
+        "los_fundidores": "ally",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "rival",
+        "guardia_del_llano": "enemy"
+      },
+      "tags": [
+        "estado",
+        "renta",
+        "aduana",
+        "deuda",
+        "registro"
+      ],
+      "silhouette": "Coraza de placas remendada, casco de aduana, librote al costado y un sello de bronce colgado del cinturón.",
+      "symbol": "Balanza sobre un libro abierto."
+    },
+    {
+      "id": "los_fundidores",
+      "name": "Los Fundidores",
+      "region": "magdalena",
+      "colors": [
+        "#B4491F",
+        "#2B2B2B",
+        "#D08A3E"
+      ],
+      "ethos": "Todo lo que se rompió vuelve al horno; nada se tira.",
+      "taboo": "No se tira metal al río ni se apaga el horno madre.",
+      "economy": [
+        "metal",
+        "herramienta",
+        "arma",
+        "carbón"
+      ],
+      "gear": {
+        "weapons": [
+          "martillo_de_horno",
+          "barra_de_acero",
+          "gancho_de_chatarra"
+        ],
+        "armor": [
+          "mandil_de_cuero",
+          "careta_de_malla",
+          "hombreras_de_escoria"
+        ]
+      },
+      "doctrine": {
+        "aggression": 60,
+        "block": 60,
+        "feint": 25,
+        "morale": 55,
+        "retreat": 25,
+        "group": "squad"
+      },
+      "skill_preset": "30",
+      "relations": {
+        "procesion_del_clavo": "trade",
+        "cortocircuito": "trade",
+        "arco_quemado": "neutral",
+        "los_faros": "rival",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "rival",
+        "los_terrazos": "neutral",
+        "la_contaduria": "ally",
+        "consejos_de_marea": "rival",
+        "casa_de_la_niebla": "rival",
+        "guardia_del_llano": "trade"
+      },
+      "tags": [
+        "horno",
+        "chatarra",
+        "forja",
+        "río",
+        "gremio"
+      ],
+      "silhouette": "Mandil de cuero quemado, careta de malla, guantes de amianto y un martillo de horno al hombro.",
+      "symbol": "Yunque sobre tres llamas."
+    },
+    {
+      "id": "consejos_de_marea",
+      "name": "Los Consejos de Marea",
+      "region": "pacifico",
+      "colors": [
+        "#3B4A8C",
+        "#1C2B4A",
+        "#7FB0A8"
+      ],
+      "ethos": "La marea lleva la cuenta; el que no la lee, se ahoga.",
+      "taboo": "No se corta mangle en veda ni se pesca el estero a ciegas.",
+      "economy": [
+        "concha",
+        "mangle",
+        "pesca",
+        "medicina"
+      ],
+      "gear": {
+        "weapons": [
+          "machete_de_mangle",
+          "arpon_de_concha",
+          "dardo"
+        ],
+        "armor": [
+          "peto_de_concha",
+          "tela_encerada",
+          "botas_de_estero"
+        ]
+      },
+      "doctrine": {
+        "aggression": 25,
+        "block": 50,
+        "feint": 55,
+        "morale": 70,
+        "retreat": 45,
+        "group": "ambush"
+      },
+      "skill_preset": "20",
+      "relations": {
+        "procesion_del_clavo": "rival",
+        "cortocircuito": "neutral",
+        "arco_quemado": "neutral",
+        "los_faros": "neutral",
+        "los_salineros": "neutral",
+        "consejo_de_aguas": "ally",
+        "los_terrazos": "neutral",
+        "la_contaduria": "neutral",
+        "los_fundidores": "rival",
+        "casa_de_la_niebla": "ally",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "marea",
+        "mangle",
+        "estero",
+        "concha",
+        "canto"
+      ],
+      "silhouette": "Peto de concha, tela encerada, canalete corto y un calendario de marea atado a la muñeca.",
+      "symbol": "Luna y ola enlazadas."
+    },
+    {
+      "id": "casa_de_la_niebla",
+      "name": "La Casa de la Niebla",
+      "region": "amazonia",
+      "colors": [
+        "#5B3A72",
+        "#2E5B3E",
+        "#C9A7D9"
+      ],
+      "ethos": "Lo que no se nombra no se caza; lo que se nombra se cuida.",
+      "taboo": "No se nombra una planta delante del enfermo ni se caza lo que no se ha nombrado.",
+      "economy": [
+        "medicina",
+        "resina",
+        "fibra",
+        "tinte"
+      ],
+      "gear": {
+        "weapons": [
+          "macana",
+          "cerbatana",
+          "dardo_con_resina"
+        ],
+        "armor": [
+          "manto_de_corteza",
+          "bolsa_de_resinas",
+          "guantes_de_tela_encerada"
+        ]
+      },
+      "doctrine": {
+        "aggression": 20,
+        "block": 40,
+        "feint": 60,
+        "morale": 65,
+        "retreat": 55,
+        "group": "ambush"
+      },
+      "skill_preset": "doctor_2",
+      "relations": {
+        "procesion_del_clavo": "rival",
+        "cortocircuito": "neutral",
+        "arco_quemado": "neutral",
+        "los_faros": "neutral",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "neutral",
+        "los_terrazos": "trade",
+        "la_contaduria": "rival",
+        "los_fundidores": "rival",
+        "consejos_de_marea": "ally",
+        "guardia_del_llano": "neutral"
+      },
+      "tags": [
+        "monte",
+        "medicina",
+        "botica",
+        "herbario",
+        "secreto"
+      ],
+      "silhouette": "Manto de corteza, bolsas de resina al pecho, dardos en bandolera y el rostro pintado de negro de humo.",
+      "symbol": "Hoja dentro de una espiral de humo."
+    },
+    {
+      "id": "guardia_del_llano",
+      "name": "La Guardia del Llano",
+      "region": "llanos",
+      "colors": [
+        "#A63C2E",
+        "#6B3F2A",
+        "#E0B36A"
+      ],
+      "ethos": "El que monta responde con la cara y con la palabra.",
+      "taboo": "No se niega la palabra empeñada ni se deja un caballo sin agua.",
+      "economy": [
+        "ganado",
+        "caballo",
+        "cuero",
+        "guía"
+      ],
+      "gear": {
+        "weapons": [
+          "lanza_de_res",
+          "machete_llanero",
+          "rejon"
+        ],
+        "armor": [
+          "chaleco_de_cuero",
+          "sombrero_de_sabana",
+          "polainas"
+        ]
+      },
+      "doctrine": {
+        "aggression": 65,
+        "block": 45,
+        "feint": 35,
+        "morale": 75,
+        "retreat": 20,
+        "group": "charge"
+      },
+      "skill_preset": "40",
+      "relations": {
+        "procesion_del_clavo": "neutral",
+        "cortocircuito": "neutral",
+        "arco_quemado": "neutral",
+        "los_faros": "trade",
+        "los_salineros": "trade",
+        "consejo_de_aguas": "neutral",
+        "los_terrazos": "trade",
+        "la_contaduria": "enemy",
+        "los_fundidores": "trade",
+        "consejos_de_marea": "neutral",
+        "casa_de_la_niebla": "neutral"
+      },
+      "tags": [
+        "sabana",
+        "caballo",
+        "ganado",
+        "honor",
+        "remonta"
+      ],
+      "silhouette": "Chaleco de cuero, sombrero de sabana, polainas y lanza de res cruzada a la espalda.",
+      "symbol": "Media luna sobre dos lanzas cruzadas."
+    }
+  ],
+  "settlement_types": [
+    {
+      "id": "bateria",
+      "name": "Batería",
+      "tags": [
+        "luz",
+        "nodo",
+        "postas",
+        "defensa"
+      ]
+    },
+    {
+      "id": "puerto",
+      "name": "Puerto",
+      "tags": [
+        "muelle",
+        "flete",
+        "aduana",
+        "agua"
+      ]
+    },
+    {
+      "id": "hacienda",
+      "name": "Hacienda",
+      "tags": [
+        "campo",
+        "cerca",
+        "patrón",
+        "res"
+      ]
+    },
+    {
+      "id": "vega",
+      "name": "Vega",
+      "tags": [
+        "río",
+        "crecida",
+        "cultivo",
+        "junta"
+      ]
+    },
+    {
+      "id": "mercado_de_paso",
+      "name": "Mercado de paso",
+      "tags": [
+        "feria",
+        "trueque",
+        "neutral",
+        "flete"
+      ]
+    },
+    {
+      "id": "salina",
+      "name": "Salina",
+      "tags": [
+        "sal",
+        "evaporación",
+        "costa"
+      ]
+    },
+    {
+      "id": "mirador",
+      "name": "Mirador",
+      "tags": [
+        "altura",
+        "vigía",
+        "señal",
+        "camino"
+      ]
+    },
+    {
+      "id": "ruina_habitada",
+      "name": "Ruina habitada",
+      "tags": [
+        "antes",
+        "infraestructura",
+        "okupa",
+        "riesgo"
+      ]
+    }
+  ]
+}
