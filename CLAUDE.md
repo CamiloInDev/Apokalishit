@@ -124,8 +124,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Mapa M3**: `leveldata` resuelto; 403 colocaciones, 172 pueblos medidos y
   15.580 edificios; cruce 403/403 con `towns.json` (`game/data/world_positions.json`,
   `docs/m3-mapa.md`).
-- **Guardado/carga**: v1 versionado con equipo, inventario y mundo
-  (`game/scripts/game_state.gd`, `docs/m2-guardado.md`, 168 checks).
+- **Guardado/carga**: v2 versionado con equipo, inventario, mundo y estado de
+  combate (vida por parte, sangre, stun, KO) y migración v1→v2
+  (`game/scripts/game_state.gd`, `docs/m2-guardado.md`, 351 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

@@ -129,7 +129,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
         con margen medido y supuestos marcados (`docs/m2-economia.md`).
   - [x] Botín al caer en la arena: tier por rol, una tirada, HUD y reset (68 checks).
   - [x] Inventario y recogida: botín a inventario, equipar y serializar (155 checks).
-  - [x] Guardado/carga v1: equipo, inventario y mundo, versionado (168 checks).
+  - [x] Guardado/carga v2: equipo, inventario, mundo y estado de combate, con
+        migración v1→v2 (351 checks).
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)
   - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
   - [x] Armadura por piezas: 5 slots, una pieza por parte por cobertura (94 checks).

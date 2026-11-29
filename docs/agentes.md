@@ -118,6 +118,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 20:45 | AN | **integrado** en `main` (`c84727c`): mapa M3 (403 colocaciones, 15.580 edificios). |
 | 2026-11-29 21:00 | AP | **integrado** en `main` (`5f32c50`): clip descendente calibrado (4.04/3.79). |
 | 2026-11-29 21:15 | AR | **integrado** en `main` (`695ae37`): guardado/carga (168 checks), suite 26. |
+| 2026-11-29 21:30 | AR+ | **integrado** en `main` (`32f6eca`): guardado v2 con condición de combate; 351 checks. |
 
 ## Datos de trabajo en `lane-b`
 
