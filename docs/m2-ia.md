@@ -8,6 +8,8 @@
 > `factions.json`, `ai_packages.json`, `race_stats.json` y `constants.json`,
 > todos de solo lectura (`docs/m2-facciones.md`). No toca `fighter.gd`,
 > `arena_model.gd`, `damage.gd` ni `equipment.gd`.
+> **§9 (carril AV, 2026-11-29)** añade la pieza que faltaba: comportamiento
+> mínimo por miembro (`game/scripts/enemy_ai.gd`, suite 27) cableado en la arena.
 
 ## 1. Qué es y qué no es
 
@@ -22,8 +24,9 @@ escuadra (`goals`) y **si puede aparecer** (`can_spawn`).
 
 No es IA de comportamiento: no hay máquina de estados, ni pathfinding, ni
 objetivos que se cumplen. `goals()` devuelve el plan tal como está en el FCS,
-no lo ejecuta. La arena sigue con su duelo 1 vs 1: nada de esto está cableado
-todavía (§6).
+no lo ejecuta. La arena pasó de duelo 1 vs 1 a 1 vs N (§6) y desde el carril AV
+cada miembro se mueve, ataca y bloquea con `enemy_ai.gd` (§9); este árbitro
+sigue sin ejecutar goals.
 
 ## 2. API
 
@@ -274,7 +277,8 @@ Detalles que siguen crudos a propósito:
 
 ## 6. Cómo lo usará la arena / M2
 
-El orden previsto (no implementado; la arena no se toca en este carril):
+El orden previsto (implementado salvo lo marcado; la arena ya monta la escuadra
+y, desde el carril AV, la mueve y la hace pelear: ver §9):
 
 ```gdscript
 # 1. al cargar un pueblo o un encuentro
@@ -305,9 +309,9 @@ Puntos de integración que necesitan al otro carril:
 * **stats por PNJ**: `member.id` es un `character_id` de `race_stats.json`
   (`characters[]`), que ya trae `combat_stats`, `race_ids` y `stats_preset`.
   `fighter.gd` aún no los consume (carril de skills).
-* **slots en el targeting**: `arena.gd` decide hoy contra un solo rival; los
-  slots deben limitar cuántos `Fighter` enemigos se traban a la vez y liberarse
-  al caer KO (el catálogo lo marca como acoplamiento con `stagger_ko`).
+* **slots en el targeting**: los slots ya limitan cuántos `Fighter` enemigos
+  atacan a la vez y se liberan al caer KO (`arena_model._attacker_indices`,
+  §9); falta que el motor elija objetivo entre varios, no solo el que recibe.
 * **estado de mundo**: sin `WORLD_EVENT_STATE` exportado, `can_spawn` deja
   pasar todo con aviso. No es un fallo del árbitro, es un dato que falta.
 
@@ -367,3 +371,128 @@ con `class_name` y el `.glb` funcionen:
   engendrado, hay que quitar el recorte, no el aviso.
 * **Sin población de pueblo** no hay tope al `max = 100` de los asaltos más allá
   del global de 10.
+
+## 9. IA de comportamiento mínima (carril AV)
+
+La escuadra P2 ya **no es decorativa**: cada miembro decide cada frame con
+`game/scripts/enemy_ai.gd` y la arena aplica la decisión
+(`arena_model._process_enemy_ai`). Es lo mínimo para que el 1 vs N tenga
+pelea; no es la IA de Kenshi.
+
+### 9.1 API
+
+```gdscript
+const EnemyAI := preload("res://scripts/enemy_ai.gd")
+
+var ai := EnemyAI.new(semilla, CombatData.load_all())
+var d  := ai.decide(unit, target, distancia_m, consts, contexto)
+# {action, tech, reason, distance, reach_m, cooldown_s, block_chance}
+ai.attack_started(unit, d.tech)   # abre cooldown (playback_s + margen)
+ai.tick(delta)                    # avanza cooldown / intención de bloqueo
+ai.cooldown(unit)                 # segundos que le quedan
+ai.reset()                        # nueva ronda (no re-siembra el RNG)
+```
+
+`contexto` es opcional y hoy solo trae `target_attacking` (el rival está en
+windup/swing), que es lo que habilita la tirada de bloqueo. `unit` y `target`
+son `Fighter` y **solo se leen**: la tirada de bloqueo usa el RNG propio
+(`Fighter.block_roll` escribiría `last_block_chance` y el rng del luchador) y
+el cooldown/la retirada viven en la instancia de `EnemyAI`.
+
+### 9.2 Estados y umbrales
+
+| `action` | Cuándo | Dato / decisión |
+|---|---|---|
+| `approach` | fuera de `Damage.reach_m(arma) + 0.35 m` | alcance **medido** (`0.05 × reach`, katana 21 → 1.05 m); margen **provisional** |
+| `attack` | en alcance, cooldown listo, sin aturdimiento, brazo usable y de pie | técnica por `TechniqueSelector` (pesos `chance` medidos), misma tabla que P1 |
+| `block` | el rival ataca, en alcance y la tirada de `Damage.block_chance` sale | probabilidad **medida**; `BLOCK_HOLD_S = 0.6 s` provisional |
+| `retreat` | vida ≤ 30 % **o** sangre ≤ 35 %; vuelve a 45 % / 50 % | **provisional** (no hay moral en el FCS) |
+| `idle` | aturdido, derribado, brazo inutilizado, KO/muerto, en cooldown o sin técnica | — |
+
+Umbrales en `enemy_ai.gd` (todos marcados PROVISIONAL salvo el alcance y la
+probabilidad de bloqueo, que salen de `damage.gd`):
+
+| Constante | Valor | Por qué |
+|---|---|---|
+| `REACH_MARGIN_M` | 0.35 m | evita oscilar en el borde del alcance |
+| `RETREAT_HP_FRACTION` / `RETREAT_BLOOD_FRACTION` | 0.30 / 0.35 | deja pelear a la escuadra casi entera |
+| `RETREAT_RESUME_*` | 0.45 / 0.50 | histeresis: la sangre se recupera a 0.3/s y sin ella temblaría |
+| `COOLDOWN_MARGIN_S` | 0.20 s | el `playback_s` de la técnica es medido; el margen no |
+| `BLOCK_HOLD_S` | 0.60 s | una tirada por ventana de ataque, no 60 por segundo |
+| `APPROACH_SPEED_MPS` / `RETREAT_SPEED_MPS` | 1.6 / 1.4 m/s | sin dato de locomoción; se escala por `move_speed_factor()` |
+
+### 9.3 Cómo lo aplica la arena
+
+```
+cada frame (delta > 0, sin hit-stop, ronda viva):
+  para cada miembro vivo:
+    ai.tick(delta); decidir con EnemyAI
+    si es el objetivo/hueco de slot:
+      approach -> avanza en línea recta hasta 0.8 × alcance (mín. 0.60 m)
+      attack   -> construye el clip de SU técnica, lo mete en SU AnimationPlayer
+                  y lanza SU AttackTimeline (blocked = tirada de P1)
+      block    -> marca la intención; el próximo ESP de P1 la consume y el golpe
+                  entra bloqueado (clash al 25 %, factor provisional de fighter)
+      retreat  -> se aleja hasta alcance + 1.2 m
+    si no tiene hueco: se acerca al anillo de espera (2.2 m delante de P1)
+  impacto/clash de la escuadra -> Damage.hit() + Fighter.take_hit() sobre P1
+                                  (parte por limb o PART_CYCLE), hit-stop y KO
+```
+
+Reglas que se respetan tal cual:
+
+- **`attack_slots`**: solo atacan `max_attackers` unidades (humano 1, `beak_thing`
+  3, `leviathan` 4); el resto se coloca y espera. Al caer el objetivo, el
+  siguiente hereda el hueco y su IA arranca limpia (sin cooldown heredado).
+- **KO por sangre y por parte**: el daño va por la misma vía que el de P1, así
+  que la sangre, el stun, las amputaciones y el KO de 75 s funcionan igual.
+- **teclas**: `ESP` ataca, `C` amaga, `B` fuerza el bloqueo de P2, `H` trata,
+  `G` recoge; ninguna cambia. La IA solo añade que P2 responda.
+- **determinismo**: semilla fija por miembro (`P2_SEED * 31 + índice`), RNG y
+  `TechniqueSelector` propios. Dos arenas con la misma semilla dan la misma vida
+  de P1 y los mismos ataques (lo comprueba la suite).
+
+Ejemplo medido en la suite (escuadra real `berserkers/default`, humana, 1 slot):
+
+| t | Estado | Detalle |
+|---|---|---|
+| 0.0 s | `approach` | P2-1 a 1.80 m; alcance 1.05 m + 0.35 de margen |
+| ~0.6 s | `attack` | a 0.84 m, `Cut left` (0.69 s); P1 bloquea el 70 % → clash |
+| ~1.6 s | `idle` | «recuperando 0.89 s» = playback + margen |
+| 4.0 s | — | 3 ataques, P1 150 → 143.2 de vida, 4 miembros en pie |
+
+El daño por ataque es bajo porque los miembros usan `P2_PRESET` =
+`retired_soldier` (katana 10) y P1 bloquea el 70 % con `ninja_40`; es el dato de
+los presets de la demo, no un bug de la IA.
+
+### 9.4 Verificación
+
+```bat
+re.cmd game -Test
+:: == IA ENEMIGA OK == (suite 27, test_enemy_ai.gd)
+```
+
+Cubre: las cinco acciones por distancia, técnica válida para el arma, cooldown
+por `playback_s`, bloqueo con la probabilidad medida (y 0 → nunca), retirada por
+vida y por sangre con histeresis, determinismo por semilla, que la IA **no muta**
+el `Fighter` (`serialize_combat`), ataque real a P1 en la arena, slots 1 vs 3,
+consumo de la intención de bloqueo y humo de 240 frames con dos arenas
+idénticas.
+
+### 9.5 Qué falta (de la IA, no del árbitro)
+
+* **pathfinding / navmesh**: se mueve en línea recta; sin obstáculos, sin
+  esquinas, sin formación real.
+* **IK y paso animado**: el clip mueve torso/brazo; las piernas no acompañan el
+  desplazamiento (no hay clip de caminar).
+* **IA táctica**: no elige objetivo entre varios, no flanquea, no pide refuerzos,
+  no huye en grupo; el objetivo es el que rota al caer.
+* **órdenes de escuadra**: `goals()`/`AI_TASK` siguen sin tabla de enums, así que
+  no hay patrullas, guardias ni trabajos que ejecutar.
+* **reacción al amago**: bloquea ataques, no amagos (ver `docs/m2-combate.md` §5).
+* **stats por personaje**: todos los miembros comparten `P2_PRESET`; sin el mapa
+  rol → `CHARACTER` no hay berserker distinto de berserker.
+* **animales**: no son `Fighter`; una escuadra de `beak_thing` en la arena usa
+  humanoides con más slots, no la bestia.
+* **dificultad**: sin valores medidos de agresividad/moral, los umbrales de esta
+  sección son los primeros que hay que tocar con el test A/B de la escuadra.

@@ -17,7 +17,9 @@
 > modelado: es el reloj que decide la mayoría de los duelos (§1.6). Y P2 ya no es uno solo: es una
 > **escuadra** compuesta por el árbitro de IA (`AIDirector.squad_for`), con un
 > máximo de atacantes a la vez según los **slots** medidos de la raza y rotación
-> al caer cada rival (§1.5).
+> al caer cada rival (§1.5). Desde el carril AV cada miembro **se mueve y ataca**:
+> la escuadra se acerca, pega a P1 con su propia línea de tiempo y bloquea
+> (§1.5, `game/scripts/enemy_ai.gd`).
 > Lo que **no** está medido —la vida, el reparto por parte, cuánto absorbe un
 > bloqueo, la escala del tambaleo, el set por defecto, el apilado de capas, el
 > mapeo `limb`→parte y la facción/semilla de la escuadra— va marcado como
@@ -32,6 +34,7 @@
 | **Vida por zona** | `fighter.part_max` / `part_damage` / `take_hit(dmg, part)` | `body_parts.json` (`type_16`) |
 | **Parte del golpe** | `arena_model._hit_part()` + `CombatData.limb_for_hit()` | `limb 1/2` de la técnica (`combat.json`), 4 = sin parte |
 | **Escuadra de P2 (1 vs N)** | `arena_model._build_enemy_squad()`, `max_attackers`, `_target_down()` | `AIDirector.squad_for()` + `attack_slots()` (`factions.json`/`squads.json`/`race_stats.json`) |
+| **IA de la escuadra** | `arena_model._process_enemy_ai()` + `game/scripts/enemy_ai.gd` | `Damage.reach_m()`, `Damage.block_chance()` (skills medidas), `technique_selector.gd` (`chance`), `attack_timeline.gd` |
 | **Botín al caer** | `arena_model._target_down()` → `_roll_loot()` | `Economy.loot_for(tier, seed)` (`economy.json`: `loot_groups`/`loot_tiers`) |
 | **Inventario y recogida** | `fighter.pick_up()` / `inventory_*` / `equip_from_inventory()`; `arena_model.pick_up_loot()` y `G` | ids de `economy.json`/`weapons.json`/`armors.json`; `weight_kg` |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
@@ -343,35 +346,62 @@ Con la semilla 2 la escuadra de `berserkers` son **4** miembros (`3 + líder`, d
 `berserker`; plantilla `berserker_squad`). Cada miembro es un `Fighter` propio
 (`P2-1`…`P2-4`) con el mismo preset `STATS` y el set de armadura por defecto.
 
-Colocación y turnos (sin IA de movimiento):
+Colocación y turnos (IA mínima, carril AV):
 
-- delante, en `x = 0.9`, el **objetivo** actual; detrás (z negativa) los demás
-  mientras queden huecos de slot; el resto espera más atrás (x = 1.9).
-- **solo el objetivo recibe daño y solo él bloquea**: un golpe no toca a la
-  escuadra; el resto está intacto hasta que le toca.
-- al caer el objetivo (`KO` o `MUERTO`) **entra el siguiente**: `f2`/`p2` pasan a
-  la unidad siguiente, la técnica en curso se corta y el HUD avisa
-  (`P2-1 KO cae  -  entra P2-2 (3/4, slots 1)`).
+- al arrancar, el **objetivo** está delante (`x = 0.9`) y los demás detrás, como
+  antes; a partir de ahí **la IA los mueve**: el objetivo se acerca en línea
+  recta hasta el alcance de su arma (katana 1,05 m; se para a 0,8 × alcance) y
+  los que no tienen hueco de slot se acercan al **anillo de espera** (2,2 m
+  delante de P1) y se quedan ahí. Ya no hay teletransporte al pulsar `ESP`.
+- **solo el objetivo recibe los golpes de P1** (el resto de la escuadra sigue
+  intacta hasta que le toca) y **solo los `max_attackers` con hueco atacan**;
+  con humanoides (1 slot) pega uno, cae y entra el siguiente.
+- el objetivo ataca a P1 con su `AttackTimeline`, **su propio `AnimationPlayer`**
+  y el clip que elige `ClipSelector`; el daño va por la misma vía que el de P1
+  (`Damage.hit()` + `Fighter.take_hit()`, parte por `limb` o `PART_CYCLE`).
+- el objetivo **bloquea** si P1 está en windup/swing y la tirada de
+  `block_chance` sale (~32 % con los presets de la demo); el bloqueo se cobra
+  como siempre: clash al 25 % del daño. `B` sigue forzando el bloqueo de P2.
+- **retirada**: con vida ≤ 30 % o sangre ≤ 35 % el miembro se aleja hasta
+  alcance + 1,2 m y deja de atacar (vuelve al pasar de 45 % / 50 %). Umbral
+  **provisional**.
+- al caer el objetivo (`KO` o `MUERTO`) **entra el siguiente** y su IA empieza
+  de cero (sin heredar cooldown); la técnica en curso se corta.
 - cuando **no queda nadie en pie**, la ronda termina
   (`escuadra P2 KO (0/4 en pie, KO real 75 s)`) y a los 2 s `reset` levanta a
-  todos, vuelve al `#1` y recoloca la formación.
+  todos, vuelve al `#1`, recoloca la formación y limpia cooldowns.
 
 Con `attack_slots = 1` (humanoides) el 1 contra N es una **cola**: pega uno, cae y
 entra el siguiente. Con una raza de más slots (`arena.p2_race = "beak_thing"`) se
-ponen 3 delante a la vez, que es lo que el dato mide; la arena lo soporta y la
-suite lo comprueba, aunque la demo use humanoides.
+ponen 3 a atacar a la vez, que es lo que el dato mide; la suite lo comprueba.
+
+Ejemplo (suite `test_enemy_ai.gd`, escuadra real `berserkers/default`, humana):
+
+```
+0,0 s   P2-1 a 1,80 m  -> approach
+0,6 s   P2-1 a 0,84 m  -> attack [Cut left]      P1 bloquea 70 % (25 % del daño)
+1,6 s   P2-1 en cooldown (playback + 0,20 s)     -> idle "recuperando"
+4,0 s   3 ataques de la escuadra, P1 150 -> 143,2 vida, nadie KO
+```
 
 Límites (documentados, no bugs):
 
-- **no hay IA**: los que esperan no se mueven, no atacan ni bloquean; tampoco
-  cambian de objetivo. La rotación solo la dispara un KO.
+- **no hay pathfinding**: se mueve en línea recta, sin obstáculos ni navmesh.
+- **no hay IK** ni paso animado: el clip solo mueve el torso/brazo; las piernas
+  no acompañan el desplazamiento.
 - todos los miembros comparten `STATS` (`P2_PRESET`): la escuadra da ids de rol
   (`berserker`), no plantillas de stats; falta el mapa rol → `STATS`.
+- el daño de la demo es bajo (los miembros usan `P2_PRESET` = `retired_soldier`,
+  katana 10, y P1 bloquea el 70 % con `ninja_40`): la escuadra hace ~2 puntos por
+  ataque. Es el dato de los presets, no un bug.
 - `MAX_SQUAD = 6` recorta la escuadra de la demo si el árbitro da más (el tope
   medido del motor es 10 por escuadra).
 - `squad_for` avisa `rol_sin_plantillas` en facciones sin rol `default`
   (p. ej. `shek_kingdom` cae a `default_resident`); la arena usa `berserkers`,
   que sí lo tiene.
+- el interruptor `arena.enemy_ai_enabled = false` apaga la IA entera (pruebas
+  que miden otras cajas); con él apagado vuelve el comportamiento antiguo: P2
+  quieto y solo el objetivo recibe.
 
 ### 1.6 Sangre: el KO medido (y el que decide)
 
@@ -887,6 +917,22 @@ Escuadra 1 vs N (`test_squad_arena.gd`, 51 checks):
 | reset | levanta a todos, vuelve al `#1`, deja la formación y la vida llena |
 | HUD | `P2 vivos/total`, `slots N`, lista `esc:` con `>` en el objetivo y `P2 objetivo:` |
 
+IA de la escuadra (`test_enemy_ai.gd`, suite 27):
+
+| Invariante | Qué comprueba |
+|---|---|
+| estados | las cinco acciones (`approach/attack/block/retreat/idle`) existen y las cinco se ejercen |
+| alcance | fuera de `Damage.reach_m` + margen → `approach`; dentro → `attack` con técnica de `combat.json` válida para el arma |
+| cooldown | tras lanzar, `idle` «recuperando» durante `playback_s + 0,20 s`; pasado el tiempo vuelve a atacar |
+| bloqueo | sale con la `block_chance` medida (~32,5 % con los presets de la demo), sin atacar no bloquea, con probabilidad 0 nunca, y fuera de alcance no bloquea |
+| retirada | vida ≤ 30 % o sangre ≤ 35 % → `retreat`, con histeresis (a 40 % sigue retirándose; al 90 % vuelve) |
+| determinismo | dos IA con la misma semilla dan la misma secuencia de 20 decisiones; otra semilla cambia técnicas |
+| sin mutar | `serialize_combat()` del enemigo y del rival idéntico antes/después de 30 decisiones; no escribe `last_block_chance` |
+| ataque real | en la arena el objetivo se acerca, ataca con su `AttackTimeline` y **P1 pierde vida**; el clip es uno de los tres propios |
+| slots | con humanoides ataca **1** aunque los 4 estén a tiro; con `beak_thing` atacan 3 y nunca más |
+| bloqueo en arena | la intención de bloqueo de la IA se consume en el golpe de P1 y el golpe entra bloqueado |
+| humo 240 frames | la escuadra pelea, P1 pierde vida, nadie se autodestruye, el HUD anota `IA P2:` y dos arenas acaban con la misma vida y los mismos ataques |
+
 Sangre (`test_body_parts.gd`, dentro de la suite de zonas; 190 checks en total):
 
 | Invariante | Qué comprueba |
@@ -950,7 +996,7 @@ Equipo instanciado en el luchador (`test_fighter_equipment.gd`, 124 checks, suit
 | arena | P1 y los 4 miembros llevan la grada/calidad de demo; el impacto aplica el número de la instancia y **no** el de la katana del catálogo |
 
 ```bat
-re game -Test        :: 25 suites, exit 0
+re game -Test        :: 27 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -969,6 +1015,8 @@ re game -Test        :: 25 suites, exit 0
   --headless --path game -s scripts/test_fighter_equipment.gd :: == EQUIPO LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_inventory.gd   :: == INVENTARIO OK (155 checks) ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_enemy_ai.gd    :: == IA ENEMIGA OK ==
 ```
 
 Inventario (`test_inventory.gd`, suite 25):
@@ -1026,7 +1074,13 @@ Inventario (`test_inventory.gd`, suite 25):
 | **grada del arma de la demo** | `katana@ancient/refitted_blade` (nivel 25) | elegir marca y modelo es decisión de demo; los multiplicadores son medidos (`weapon_grades.json`) y `weapon_grades` no se toca | botín/fabricación que elija `(fabricante, modelo)` con `models_for()` + `chance` |
 | **escuadra de la demo** | `berserkers`/`default`/semilla 2 (4 miembros) | la facción y la semilla son decisión de demo (la composición es del árbitro); `MAX_SQUAD = 6` es un tope de pantalla, no del motor (el medido es 10) | un mapa rol → `STATS`/`CHARACTER` y el estado de mundo (`can_spawn`) |
 | **miembros con la misma plantilla** | `P2_PRESET` para todos | la escuadra da ids de rol (`berserker`), no plantillas de stats; no hay `CHARACTER` en `game/data` | exportar `CHARACTER` (stats por personaje) y ligarlo a los miembros |
-| **sin IA en la escuadra** | los que esperan no se mueven ni atacan | el carril Z hace composición y slots, no comportamiento; aquí la rotación la dispara un KO | IA de combate (movimiento, objetivo, ataque) — carril futuro |
+| **IA de la escuadra** | `EnemyAI.decide()`: approach/attack/block/retreat/idle | los estados y umbrales son de diseño: Kenshi no expone moral, cooldown de PNJ ni radio de combate en el FCS (ver `docs/m2-ia.md` §9) | ordenes de escuadra (`AI_TASK`, sin tabla) y estado de mundo; parámetros de comportamiento de Ghidra si existen |
+| **margen de alcance** | `REACH_MARGIN_M = 0.35` | no hay dato: es un paso corto para que no oscile en el borde del alcance | radio de decisión del motor (si existe) |
+| **cooldown de la IA** | `playback_s` de la técnica + `0.20 s` | el `playback_s` es medido; el margen no | cómo encadena técnicas el motor |
+| **retirada** | vida ≤ 30 % o sangre ≤ 35 %; vuelve a 45 % / 50 % | no hay campo de moral ni de huida por PNJ en el FCS | `AI_TASK` y paquetes de IA (`goals`) ejecutables |
+| **velocidad de la IA** | 1,6 m/s (acerca), 1,4 m/s (retirada), escaladas por `move_speed_factor()` | no hay dato de locomoción por raza/skill en el volcado | `athletics`/`encumbrance` medidos y atados a la velocidad real |
+| **anillo de espera** | 2,2 m delante de P1 | decisión de demo: los slots que esperan se colocan, no se esconden | formación/órdenes de escuadra |
+| **sin IA táctica** | el objetivo es el que recibe; no hay cambio de objetivo ni flanqueo | el targeting del motor no está localizado | Ghidra: selección de objetivo y `AI_TASK` |
 | **tier de botín por rol** | `default/residents/bar → low`, `roaming → mid`, `special → high` | el FCS no liga facción/rol a botín y `SQUAD_TEMPLATE` no guarda `loot group`; los niveles y pools sí son medidos (`docs/m2-economia.md` §5.1) | exportar el `loot group` por escuadra/plantilla y asignarlo por facción |
 | **semilla de botín** | `202 + índice·17 + ronda·101` | el motor no expone con qué semilla tira el botín de un contenedor | Ghidra: RNG y momento de la tirada |
 | **sin peso máximo** | el peso se calcula y se pinta (`inventory_weight`) | Kenshi tiene `encumbrance` y velocidad por peso; esos campos no están exportados | exportar las constantes de carga y ligarlas a `move_speed_factor()` |
@@ -1097,14 +1151,16 @@ resolutor de `limb` y la tabla de anatomía por raza.
 
 **Pendiente del amago (lo que hoy no existe):**
 - **Castigar el amago**: la mecánica de Kenshi es que el rival *reacciona* al
-  amago (abre guardia, se echa atrás) y eso se paga. Aquí P2 no reacciona: el
-  amago solo cuesta 0,25 s de recuperación provisional. Necesita IA (carril
-  futuro) y, si existe, el dato de reacción.
+  amago (abre guardia, se echa atrás) y eso se paga. La IA nueva bloquea
+  **ataques** (`EnemyAI`, §1.5), pero no reacciona a un amago: este solo cuesta
+  0,25 s de recuperación provisional. Necesita reacción al amago y, si existe, el
+  dato.
 - Penalización real del amago (¿consume ventana? ¿retrasa la siguiente técnica?):
   no hay constante medida; ver §4.
 
-**Fuera de alcance a propósito:** IA que ataque (P2 solo defiende; los que esperan
-en la escuadra no actúan), esquivas (`is dodge`), derribos (`is prone`), heridas
+**Fuera de alcance a propósito:** IA **táctica** (elegir objetivo, flanquear,
+pedir refuerzos; la escuadra ya se mueve y ataca, §1.5), esquivas (`is dodge`),
+derribos (`is prone`), heridas
 visuales/animaciones de dolor (`ref.injury anims` / `ref.pain anim` de `type_16`),
 el **entablillado** (`function 2`: falta modelo de fractura) y la curación **por
 tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
@@ -1116,7 +1172,8 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`), **equipo instanciado** (`equip_weapon_instance`, `equip_weapon_grade`, `is_instance_id`, `equip_set` con `{id, quality}`, `piece_label`, `weapon_text`), **inventario** (`inventory`, `pick_up`, `inventory_count/text/weight/ids`, `equip_from_inventory`, `equip_weapon`, `equip_armor_piece`, `serialize`/`load_state`, `resolve_weapon`, `resolve_armor_piece`, `is_known_item`) |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **recogida en el inventario de P1** (`auto_pickup`, `pick_up_loot`, `try_pick_up`/`G`, `picked` por entrada, línea `P1 inv:` y `recogido:` en el estado), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD) |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **recogida en el inventario de P1** (`auto_pickup`, `pick_up_loot`, `try_pick_up`/`G`, `picked` por entrada, línea `P1 inv:` y `recogido:` en el estado), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD), **IA de escuadra** (`_process_enemy_ai`, `_start_enemy_attack`, `_on_enemy_impact`/`_on_enemy_clash`, movimiento y anillo de espera, `_ai_text`, `enemy_ai_enabled`) |
+| `game/scripts/enemy_ai.gd` | **nuevo (carril AV)**: `EnemyAI.decide()` con approach/attack/block/retreat/idle, cooldown por unidad, retirada con histeresis, sin mutar `Fighter` |
 | `game/project.godot` | acciones **`treat_p1`** (tecla `H`) y **`pick_up`** (tecla `G`); las teclas existentes no cambian |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
@@ -1128,6 +1185,7 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_body_parts.gd` | **190 checks** de zonas, efectos, stun (bloqueo al 25 %, KO apagado por defecto), **sangre (umbral −25, 75 s + heridas, `bleed_mult`)**, **KO 75 s, piernas/brazos deshabilitados, `limb` y brazo inutilizado** |
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
+| `game/scripts/test_enemy_ai.gd` | **nuevo (carril AV, suite 27)**: decisiones, cooldown, bloqueo, retirada, determinismo, no mutación, ataque real a P1, slots y humo de 240 frames |
 | `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
 | `game/scripts/test_treatment.gd` | **nuevo (carril AM)**: 121 checks de venda/botiquín (sangrado, curación por parte, cargos por `medic`, no revivir, errores, sin NaN, items sin mutar, `H` en la arena) |
 | `game/scripts/test_fighter_equipment.gd` | **nuevo (carril AO)**: 124 checks de equipo instanciado (set con calidad, arma por grada, camino base, ids malos, catálogo sin mutar, HUD y arena) |
@@ -1135,5 +1193,5 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **`-Test` incluye `test_inventory.gd`** (25 suites) |
+| `scripts/game.ps1` | **`-Test` incluye `test_inventory.gd` y `test_enemy_ai.gd`** (27 suites) |
 | `docs/m2-combate.md` | este documento |

@@ -24,8 +24,8 @@ extends Node3D
 ## `test_bone_clip.gd`, `test_clip_lateral.gd` y `test_clip_selector.gd`.
 ##
 ## Cada luchador tiene su propio AnimationPlayer:
-##   p1  "idle" (pose de reposo) y "swing" (golpe de la tecnica en curso)
-##   p2  "idle" siempre (todavia no ataca)
+##   p1     "idle" (pose de reposo) y "swing" (golpe de la tecnica en curso)
+##   p2-N   "idle" y "swing" (golpe de la tecnica que le toque, ver IA)
 ##
 ## COMBATE (M2): el golpe ya no es solo hit-stop. Al iniciar la tecnica se tira
 ## el bloqueo del rival con `Damage.block_chance` (skills medidas de
@@ -44,8 +44,17 @@ extends Node3D
 ## composicion a `AIDirector.squad_for(faccion, rol, semilla)` (determinista) y se
 ## instancia un luchador por miembro; `AIDirector.attack_slots` fija cuantos
 ## pueden atacar/recibir a la vez (humanoides 1: el resto espera). Al caer el
-## objetivo entra el siguiente; la ronda termina cuando no queda ninguno. No hay
-## IA de movimiento: los que esperan no se mueven ni atacan.
+## objetivo entra el siguiente; la ronda termina cuando no queda ninguno.
+##
+## IA DE ESCUADRA (carril AV): cada miembro tiene un `EnemyAI` propio
+## (`game/scripts/enemy_ai.gd`) con semilla determinista. El objetivo actual se
+## ACERCA hasta el alcance de su arma, ataca a P1 con su `AttackTimeline` y su
+## `AnimationPlayer`, y bloquea si la tirada sale; los demas huecos de slot
+## (`max_attackers`) se acercan y esperan su turno. Los que no son objetivo no
+## atacan: se respeta `attack_slots`. La IA solo LEE el `Fighter`; el daño a P1
+## se cobra con `Damage.hit()` + `Fighter.take_hit()` (misma via que P1 -> P2).
+## Lo que NO hay: pathfinding (se mueve en linea recta), IK, ordenes de escuadra
+## ni huida de grupo (docs/m2-ia.md §9).
 ##
 ## BOTIN: al caer un rival (KO o muerte) se tira su botin UNA vez con
 ## `Economy.loot_for(tier, semilla)` (los pools y el RNG medidos estan en
@@ -70,6 +79,7 @@ const CS := preload("res://scripts/clip_selector.gd")
 const DMG := preload("res://scripts/damage.gd")
 const F := preload("res://scripts/fighter.gd")
 const AI := preload("res://scripts/ai_director.gd")
+const EAI := preload("res://scripts/enemy_ai.gd")
 const ECON := preload("res://scripts/economy.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
@@ -123,6 +133,17 @@ const MAX_SQUAD := 6
 ## Separacion entre miembros: los que esperan van detras (z) y a los lados.
 const UNIT_SPACING := 0.9
 const WAIT_COLOR := Color(0.16, 0.38, 0.24)
+
+## IA de la escuadra (carril AV). Las velocidades y el anillo de espera son
+## PROVISIONALES (no hay dato de locomocion de PNJ en el FCS); el alcance y los
+## tiempos de tecnica SI son medidos. El cooldown y los umbrales de retirada
+## viven en `enemy_ai.gd`.
+const ENEMY_APPROACH_SPEED := 1.6      # m/s, igual que EnemyAI.APPROACH_SPEED_MPS
+const ENEMY_RETREAT_SPEED := 1.4       # m/s
+const ENEMY_STANDOFF_FRACTION := 0.8   # se para a 0.8 x alcance del arma
+const ENEMY_STANDOFF_MIN := 0.60       # m, para que no se peguen
+const ENEMY_HOLD_DISTANCE := 2.20      # m desde P1: anillo de los que esperan
+const ENEMY_BLOCK_INTENT_S := 0.60     # = EnemyAI.BLOCK_HOLD_S
 
 ## BOTIN por ROL de escuadra. **HIPOTESIS de demo**: el FCS no trae un campo que
 ## ligue faccion/rol a un nivel de botin; los niveles y sus pools SI son medidos
@@ -197,6 +218,9 @@ var loot_log: Array = []
 var auto_pickup := true
 ## Ultimo resultado de `pick_up_loot()` (para HUD y tests).
 var last_pickup: Dictionary = {}
+## Interruptor de la IA de la escuadra (por defecto encendida). Los tests que
+## miden cajas ajenas a la IA pueden apagarla sin tocar el comportamiento normal.
+var enemy_ai_enabled := true
 
 
 func _ready() -> void:
@@ -272,8 +296,16 @@ func _build_enemy_squad(presets: Array) -> void:
 				F.preset_values(P2_PRESET, presets), F.PROVISIONAL_MAX_HP, 202 + i)
 		_equip_demo(fighter)
 		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
-		enemy_units.append({"fighter": fighter, "visual": visual, "index": i,
-				"looted": false})
+		# IA determinista por miembro (semilla fija: misma escuadra = mismas
+		# decisiones) y su propio estado de ataque/animacion.
+		var ai = EAI.new(P2_SEED * 31 + i + 1, techs)
+		enemy_units.append({
+			"fighter": fighter, "visual": visual, "index": i,
+			"looted": false, "ai": ai,
+			"tl": null, "anim": null, "clip_kind": "",
+			"decision": {}, "hit_index": 0, "attacks": 0,
+			"block_intent": false, "block_timer": 0.0,
+		})
 	target_index = 0
 	_sync_target()
 	_layout_squad()
@@ -306,7 +338,9 @@ func _sync_target() -> void:
 
 
 ## Coloca la escuadra: los `max_attackers` primeros vivos delante y el resto
-## esperando detras (sin IA de movimiento: solo posicion).
+## esperando detras. Es la posicion de partida; luego la IA mueve a los vivos
+## (`_process_enemy_ai`): el objetivo se acerca a P1 y los demas al anillo de
+## espera.
 func _layout_squad() -> void:
 	var front := 0
 	for i in enemy_units.size():
@@ -322,6 +356,313 @@ func _layout_squad() -> void:
 		else:
 			visual.root.position = Vector3(1.9, 0, UNIT_SPACING * (i - max_attackers + 1))
 		visual.root.rotation.y = PI / 2.0
+
+
+# --- IA de la escuadra (carril AV) -------------------------------------------
+## P1 esta en windup/swing: la IA puede intentar bloquear ese golpe.
+func p1_attacking() -> bool:
+	return tl != null and tl.state in [TL.State.WINDUP, TL.State.SWING] \
+			and not f1.is_staggered()
+
+
+## Indices de las unidades con hueco de ataque AHORA: el objetivo y los
+## siguientes vivos hasta `max_attackers` (los slots medidos de la raza). El
+## resto espera su turno y no ataca.
+func _attacker_indices() -> Array:
+	var out: Array = []
+	for i in enemy_units.size():
+		var fighter = enemy_units[i].fighter
+		if fighter.is_ko() or fighter.is_dead():
+			continue
+		if i == target_index:
+			out.push_front(i)
+		elif out.size() < max_attackers:
+			out.append(i)
+	out.sort()
+	return out
+
+
+## True si la unidad `index` ocupa un hueco de ataque.
+func is_attacker(index: int) -> bool:
+	return _attacker_indices().has(index)
+
+
+## Consume la intencion de bloqueo de la unidad `index` (una por golpe de P1).
+## La tirada ya la hizo `EnemyAI`; aqui solo se aplica y se limpia.
+func consume_block_intent(index: int) -> bool:
+	if index < 0 or index >= enemy_units.size():
+		return false
+	var unit: Dictionary = enemy_units[index]
+	if not bool(unit.get("block_intent", false)):
+		return false
+	unit["block_intent"] = false
+	unit["block_timer"] = 0.0
+	return true
+
+
+## Un frame de la escuadra: decide con `EnemyAI`, mueve hacia el objetivo o el
+## anillo de espera y avanza las lineas de tiempo de sus ataques.
+func _process_enemy_ai(delta: float) -> void:
+	if enemy_units.is_empty() or f1 == null or delta <= 0.0:
+		return
+	var p1pos: Vector3 = p1.root.global_position
+	var attackers: Array = _attacker_indices()
+	var attacking := p1_attacking()
+	for i in enemy_units.size():
+		var unit: Dictionary = enemy_units[i]
+		var fighter = unit.fighter
+		var ai = unit.get("ai")
+		if ai != null:
+			ai.tick(delta)
+		unit["block_timer"] = maxf(0.0,
+				float(unit.get("block_timer", 0.0)) - delta)
+		if float(unit["block_timer"]) <= 0.0:
+			unit["block_intent"] = false
+		if fighter.is_ko() or fighter.is_dead():
+			continue
+		var visual: Dictionary = unit.visual
+		var pos: Vector3 = visual.root.global_position
+		var distance := Vector2(p1pos.x - pos.x, p1pos.z - pos.z).length()
+		var decision: Dictionary = {}
+		if ai != null:
+			decision = ai.decide(fighter, f1, distance, consts,
+					{"target_attacking": attacking})
+			unit["decision"] = decision
+		if i == target_index and String(decision.get("action", "")) == "block":
+			unit["block_intent"] = true
+			unit["block_timer"] = ENEMY_BLOCK_INTENT_S
+		if attackers.has(i):
+			_step_engaged(unit, p1pos, delta, decision)
+		else:
+			_step_waiting(unit, p1pos, delta)
+		_advance_enemy_timeline(unit, delta)
+		if ko_timer > 0.0:
+			return
+	_refresh_hud()
+
+
+## Unidad con hueco de ataque: se acerca, ataca, bloquea o se retira.
+func _step_engaged(unit: Dictionary, p1pos: Vector3, delta: float,
+		decision: Dictionary) -> void:
+	var fighter = unit.fighter
+	var visual: Dictionary = unit.visual
+	var action := String(decision.get("action", "idle"))
+	var move_factor := clampf(fighter.move_speed_factor(), 0.0, 1.0)
+	var reach: float = DMG.reach_m(fighter.weapon, consts)
+	if action == "retreat":
+		_move_away(visual.root, p1pos, ENEMY_RETREAT_SPEED * move_factor, delta,
+				reach + 1.2)
+	elif action == "approach":
+		var standoff: float = maxf(ENEMY_STANDOFF_MIN,
+				reach * ENEMY_STANDOFF_FRACTION)
+		_move_towards(visual.root, p1pos, ENEMY_APPROACH_SPEED * move_factor,
+				delta, standoff)
+		_face(visual.root, p1pos)
+	elif action == "attack":
+		_face(visual.root, p1pos)
+		if _enemy_free(unit):
+			_start_enemy_attack(int(unit.index), decision.get("tech", {}))
+
+
+## Unidad sin hueco: se acerca al anillo de espera y se queda ahi (no ataca).
+func _step_waiting(unit: Dictionary, p1pos: Vector3, delta: float) -> void:
+	var fighter = unit.fighter
+	var visual: Dictionary = unit.visual
+	var slot := Vector3(p1pos.x + ENEMY_HOLD_DISTANCE, 0.0,
+			UNIT_SPACING * float(int(unit.index) + 1))
+	_move_towards(visual.root, slot,
+			ENEMY_APPROACH_SPEED * clampf(fighter.move_speed_factor(), 0.0, 1.0),
+			delta, 0.05)
+
+
+## Mueve en linea recta hacia `to` sin pasar de `stop_distance` (en el plano XZ).
+func _move_towards(root: Node3D, to: Vector3, speed: float, delta: float,
+		stop_distance: float) -> void:
+	var pos: Vector3 = root.global_position
+	var flat := Vector3(to.x - pos.x, 0.0, to.z - pos.z)
+	var dist := flat.length()
+	if dist <= stop_distance or dist <= 0.001 or speed <= 0.0:
+		return
+	var step := minf(speed * delta, dist - stop_distance)
+	root.global_position = pos + flat / dist * step
+
+
+## Se aleja de `from` hasta `keep_distance` (retirada).
+func _move_away(root: Node3D, from: Vector3, speed: float, delta: float,
+		keep_distance: float) -> void:
+	var pos: Vector3 = root.global_position
+	var flat := Vector3(pos.x - from.x, 0.0, pos.z - from.z)
+	var dist := flat.length()
+	if dist >= keep_distance or dist <= 0.001 or speed <= 0.0:
+		return
+	var step := minf(speed * delta, keep_distance - dist)
+	root.global_position = pos + flat / dist * step
+
+
+## Gira el cuerpo hacia `to` (el modelo mira a -Z; ver `_spawn_fighter`).
+func _face(root: Node3D, to: Vector3) -> void:
+	var flat := Vector3(to.x - root.global_position.x, 0.0,
+			to.z - root.global_position.z)
+	if flat.length() <= 0.001:
+		return
+	root.rotation.y = atan2(-flat.x, -flat.z)
+
+
+## La unidad puede empezar una tecnica nueva (no tiene una viva).
+func _enemy_free(unit: Dictionary) -> bool:
+	var etl = unit.get("tl")
+	if etl == null:
+		return true
+	return etl.state in [TL.State.DONE, TL.State.CLASHED, TL.State.FEINT,
+			TL.State.CANCELLED, TL.State.STAGGER]
+
+
+## Arranca una tecnica del miembro: su clip, su `AnimationPlayer`, su linea de
+## tiempo y la tirada de bloqueo de P1 (con las skills medidas).
+func _start_enemy_attack(index: int, tech: Dictionary) -> void:
+	if tech.is_empty() or index < 0 or index >= enemy_units.size():
+		return
+	var unit: Dictionary = enemy_units[index]
+	var fighter = unit.fighter
+	var visual: Dictionary = unit.visual
+	var clip := CS.build(visual.skeleton, visual.skel_path, tech)
+	unit["anim"] = clip.anim
+	unit["clip_kind"] = String(clip.clip)
+	if not bool(clip.valid):
+		push_warning("arena_model: retimer invalido para "
+				+ String(tech.get("id", "?")))
+	_install(visual.ap, "swing", clip.anim)
+	visual.ap.play("swing")
+	visual.ap.seek(0.0, true)
+	var etl := TL.new(tech)
+	etl.blocked = f1.block_roll(fighter.attack_skill_effective(), consts)
+	etl.impact.connect(_on_enemy_impact.bind(index))
+	etl.clash.connect(_on_enemy_clash.bind(index))
+	etl.start()
+	unit["tl"] = etl
+	unit["attacks"] = int(unit.get("attacks", 0)) + 1
+	var ai = unit.get("ai")
+	if ai != null:
+		ai.attack_started(fighter, tech)
+	status = "%s ataca a P1  [%s]  %s  (bloqueo de P1 %.0f%%)" % [
+		fighter.label, String(clip.clip), String(tech.get("id", "?")),
+		f1.last_block_chance]
+	_refresh_hud()
+
+
+## Avanza la tecnica del miembro y mueve su clip por tiempo (igual que P1).
+func _advance_enemy_timeline(unit: Dictionary, delta: float) -> void:
+	var etl = unit.get("tl")
+	if etl == null:
+		return
+	var visual: Dictionary = unit.visual
+	if etl.state == TL.State.STAGGER:
+		visual.ap.play("idle")
+		return
+	if delta > 0.0:
+		etl.advance(delta)
+	if unit.get("tl") != etl:
+		return          # la tecnica murio dentro de `advance()` (KO/rotacion)
+	if etl.state in [TL.State.DONE, TL.State.CLASHED]:
+		visual.ap.play("idle")
+		return
+	var anim = unit.get("anim")
+	if anim != null:
+		visual.ap.seek(minf(etl.t, anim.length), true)
+
+
+## Impacto de una tecnica de la escuadra sobre P1: vida por zona, sangre y stun.
+func _on_enemy_impact(hit: int, index: int) -> void:
+	hit_stop = HIT_STOP
+	if index < 0 or index >= enemy_units.size():
+		return
+	var unit: Dictionary = enemy_units[index]
+	var etl = unit.get("tl")
+	if etl == null or not _round_live():
+		return
+	# mismo criterio que P1: un golpe bloqueado lo cobra el clash, no el impacto
+	if etl.blocked or etl.state in [TL.State.FEINT, TL.State.CANCELLED,
+			TL.State.STAGGER]:
+		return
+	var fighter = unit.fighter
+	var part := _enemy_part(unit, hit)
+	var dmg: Dictionary = DMG.hit(fighter.weapon, f1.armor_for(part), part,
+			fighter.attack_skill_effective(), consts)
+	var res: Dictionary = f1.take_hit(dmg, part,
+			float(fighter.weapon.get("bleed_mult", 1.0)))
+	status = "%s [%s] | IMPACTO a P1 %s [%s]  -%.1f  (P1 %s, sangre %s)  t=%.3fs" % [
+		fighter.label, String(unit.get("clip_kind", "")), _part_label(part),
+		f1.armor_id_for(part), float(res.applied), f1.hp_text(), f1.blood_text(),
+		etl.t]
+	_refresh_hud()
+	_check_ko()
+
+
+## P1 bloqueo el golpe de la escuadra: entra el mismo `Damage.hit()` escalado
+## por el factor PROVISIONAL de `fighter.gd` en la parte que tocaba.
+func _on_enemy_clash(index: int) -> void:
+	hit_stop = HIT_STOP
+	if index < 0 or index >= enemy_units.size():
+		return
+	var unit: Dictionary = enemy_units[index]
+	var etl = unit.get("tl")
+	if etl == null or not _round_live():
+		return
+	var fighter = unit.fighter
+	var part := _enemy_part(unit, 1)
+	var dmg: Dictionary = DMG.hit(fighter.weapon, f1.armor_for(part), part,
+			fighter.attack_skill_effective(), consts)
+	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
+	var res: Dictionary = f1.take_hit(reduced, part,
+			float(fighter.weapon.get("bleed_mult", 1.0)))
+	status = "%s [%s] | P1 BLOQUEA %s  -%.1f  (P1 %s, sangre %s)  t=%.3fs" % [
+		fighter.label, String(unit.get("clip_kind", "")), _part_label(part),
+		float(res.applied), f1.hp_text(), f1.blood_text(), etl.t]
+	_refresh_hud()
+	_check_ko()
+
+
+## Parte del golpe de un miembro: `limb` de la tecnica (medido) o la rotacion
+## determinista `PART_CYCLE` si trae 4. El contador es propio de cada unidad.
+func _enemy_part(unit: Dictionary, hit: int) -> String:
+	var limb := DATA.NO_LIMB
+	var part := ""
+	var etl = unit.get("tl")
+	if etl != null:
+		limb = DATA.limb_for_hit(etl.tech, hit)
+		part = DATA.part_for_limb(limb)
+	if part != "":
+		return part
+	var idx := int(unit.get("hit_index", 0))
+	unit["hit_index"] = idx + 1
+	return String(PART_CYCLE[idx % PART_CYCLE.size()])
+
+
+## Corta todas las tecnicas de la escuadra (cambio de objetivo, KO o reset).
+func _clear_enemy_attacks() -> void:
+	for unit in enemy_units:
+		unit["tl"] = null
+		unit["block_intent"] = false
+		unit["block_timer"] = 0.0
+		unit["decision"] = {}
+		if unit.get("visual") != null:
+			unit.visual.ap.play("idle")
+
+
+## Linea de HUD con el estado de cada miembro (`> P2-1 attack Cut left`).
+func _ai_text() -> String:
+	if enemy_units.is_empty():
+		return "IA P2: -"
+	var bits := []
+	for unit in enemy_units:
+		var fighter = unit.fighter
+		if fighter.is_ko() or fighter.is_dead():
+			bits.append("%s caido" % fighter.label)
+			continue
+		var mark := "> " if int(unit.get("index", -1)) == target_index else ""
+		bits.append("%s%s %s" % [mark, fighter.label,
+				EAI.decision_text(unit.get("decision", {}))])
+	return "IA P2: " + " · ".join(bits)
 
 
 # --- Botin -------------------------------------------------------------------
@@ -538,6 +879,8 @@ func _new_attack() -> void:
 
 	# Tirada de bloqueo del rival con las skills medidas. B (block_p2) la fuerza
 	# al 100 % para poder mirar el clash a mano. Un rival aturdido no bloquea.
+	# Si la IA del objetivo decidio bloquear este frame, manda su intencion (la
+	# tirada ya la hizo `EnemyAI` sin tocar el Fighter); se consume aqui.
 	var blocked := false
 	if f2.is_staggered():
 		blocked = false
@@ -545,6 +888,9 @@ func _new_attack() -> void:
 	elif p2_block:
 		blocked = true
 		f2.last_block_chance = 100.0
+	elif consume_block_intent(target_index):
+		blocked = true
+		f2.last_block_chance = f2.block_chance(f1.attack_skill_effective(), consts)
 	else:
 		blocked = f2.block_roll(f1.attack_skill_effective(), consts)
 
@@ -742,7 +1088,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED,
 			TL.State.STAGGER]):
 		p1.root.position.x = -0.9
-		_layout_squad()   # recoloca la escuadra (el objetivo delante)
+		# La escuadra ya NO se recoloca a mano: la IA la mueve y el que esta a
+		# tiro se queda cerca (antes cada ESP la teletransportaba a x = 0.9).
 		_new_attack()
 
 
@@ -787,6 +1134,14 @@ func _process(delta: float) -> void:
 	if hit_stop > 0.0:
 		hit_stop -= delta
 		delta = 0.0
+
+	# IA de la escuadra (carril AV): decidir, moverse y pegar a P1. Va antes del
+	# reloj de P1 para que un KO de P1 corte el frame; con hit-stop `delta = 0`
+	# no se mueve ni se tira nada (igual que P1).
+	if enemy_ai_enabled and delta > 0.0:
+		_process_enemy_ai(delta)
+		if ko_timer > 0.0:
+			return
 
 	# Amago: el reloj de la tecnica esta congelado (state FEINT). Se cuenta la
 	# recuperacion corta y, al acabar, se libera la tecnica.
@@ -901,6 +1256,7 @@ func _target_down() -> void:
 	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
 	tl = null
 	p1.ap.play("idle")
+	_clear_enemy_attacks()
 	target_index = next
 	_sync_target()
 	_layout_squad()
@@ -923,6 +1279,7 @@ func _next_alive_index() -> int:
 func _round_over(winner: String, dead: bool) -> void:
 	ko_timer = KO_RESET_DELAY
 	tl = null
+	_clear_enemy_attacks()
 	var visual = p1 if winner == "P1" else p2
 	var loser = f1 if winner == "P1" else f2
 	visual.model.rotation_degrees.z = 75.0
@@ -941,6 +1298,12 @@ func _reset_round() -> void:
 		unit.looted = false
 		unit.visual.model.rotation_degrees.z = 0.0
 		unit.visual.ap.play("idle")
+		unit["hit_index"] = 0
+		unit["attacks"] = 0
+		var ai = unit.get("ai")
+		if ai != null:
+			ai.reset()
+	_clear_enemy_attacks()
 	# El botin no se repite: la ronda avanza (nueva semilla) y el libro de la
 	# ronda se descarta. El INVENTARIO de P1 NO se toca: lo recogido es suyo
 	# (persistente, ver `docs/m2-combate.md` §1.10).
@@ -971,11 +1334,11 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\nP1: %s\nP1 inv: %s\n%s\n%s" % [
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\n%s\nP2 arm: %s\nP1: %s\nP1 inv: %s\n%s\n%s" % [
 		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
 		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
-		f2.parts_text(), _squad_text(), f2.armor_set_text(), f1.weapon_text(),
-		inventory_hud_text(), loot_text(), status]
+		f2.parts_text(), _squad_text(), _ai_text(), f2.armor_set_text(),
+		f1.weapon_text(), inventory_hud_text(), loot_text(), status]
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"
