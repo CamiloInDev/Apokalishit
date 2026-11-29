@@ -15,11 +15,16 @@ tiempos y fórmulas, y se reimplementa.
 - **564 animaciones** medidas desde `.skeleton` (OGRE) con duración real.
 - **44 técnicas de combate** con tiempos absolutos (hesitate, impacto, bloqueo,
   cancelación, eventos) en `re/kenshi/dumps/combat_timings.csv`.
-- **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos +
-  arena con rig articulado. Tests headless en verde.
+- **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
+  con rig articulado. 3 suites headless en verde (`re game -Test`).
+- **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
+  `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
+- **Modelo low-poly propio**: maniquí de 204 tris, 20 huesos y katana en
+  `BoneAttachment3D`, generado por script (`blender/make_m0_mannequin.py`).
+- **Blender + MCP** instalados; se puede modelar por CLI (`blender -b -P ...`)
+  sin GUI ni addon.
 - **Símbolos Ghidra**: solo 771 de 7.630 son candidatos válidos (headers = build
   1.0.68). No confiar sin verificar.
-- **Blender + MCP** instalados; falta modelar el humanoide low-poly (M0).
 
 ## Reglas duras
 
@@ -44,9 +49,11 @@ tiempos y fórmulas, y se reimplementa.
 ```bat
 re env            :: PowerShell con entorno (JAVA_HOME, PATH, venv)
 re game           :: editor Godot
-re game -Play     :: arena de combate
-re game -Test     :: tests headless (exit 0 = OK)
+re game -Play     :: arena de combate (rig procedural)
+re game -Play -Model :: arena con el modelo .glb
+re game -Test     :: tests headless (combate + retiming + modelo)
 re blender        :: abre Blender (MCP incluido)
+re ghidra-fix     :: repara el lock huérfano del proyecto Ghidra
 re detect "RUTA"  :: triage de un binario
 ```
 
@@ -96,10 +103,11 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
 
 ## Siguiente paso
 
-1. **Retiming**: deformar una animación de golpe para que `hesitate` / `impact` /
-   `cancel_after` caigan en los valores de `combat_timings.csv`.
-2. **Modelo low-poly** propio en Blender (rig + animaciones sobre esas curvas) →
-   glTF → `AnimationTree`; sustituye el rig procedural de `game/scripts/arena.gd`.
+1. **Ver y ajustar la arena con modelo**: `re game -Play -Model` y corregir
+   `ARM_SIGN` / `ELBOW_SIGN` y cámara en `game/scripts/arena_model.gd` (es lo
+   único que no se puede validar sin GUI).
+2. **Clip de hueso real** en Blender (`m0.blend`) y retimearlo con `Retimer`;
+   sustituye el arco de nodos de `swing_clip.gd`.
 3. **Test A/B ciego** (criterio de salida de M0).
 
 ## Idiomas

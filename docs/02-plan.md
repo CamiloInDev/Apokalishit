@@ -46,7 +46,13 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] Rig articulado provisional (hombro–codo–mano) mueve el arma por las fases
 - [x] Elección de técnica por pesos (`chance` + categoría de arma + skill)
 - [x] Blender 5.2.5 LTS + addon MCP instalado y habilitado
-- [ ] Modelo humanoide low-poly con huesos y animaciones keyframeadas propias
+- [x] **Retiming**: mapa de tiempos `src_marks → dst_marks` que remapea y recorta
+      cualquier `Animation`; testeado con las 44 técnicas (`test_retiming.gd`)
+- [x] **Modelo low-poly** propio por script: 204 tris, 20 huesos, katana en
+      `BoneAttachment3D` (`blender/make_m0_mannequin.py` → `.glb`)
+- [x] Arena con el modelo (`arena_model.gd`, `re game -Play -Model`)
+- [ ] Ajuste visual del modelo en pantalla (ejes/signos del brazo)
+- [ ] Animación de hueso keyframeada propia en Blender (sustituir el arco de nodos)
 - [ ] Test A/B ciego: ¿se siente Kenshi sin decirle al jugador qué es?
 
 ### Criterio de salida

@@ -2,14 +2,16 @@
 #
 #   re game            -> editor de Godot
 #   re game -Play      -> jugar la arena (ESC para salir)
-#   re game -Test      -> test headless de la maquina de combate (exit code)
+#   re game -Play -Model -> arena con el modelo low-poly propio (.glb)
+#   re game -Test      -> tests headless (maquina de combate + retiming + modelo)
 #
 # No toca nada del proyecto: solo lanza el ejecutable de %USERPROFILE%\rea-tools.
 
 [CmdletBinding()]
 param(
     [switch]$Play,
-    [switch]$Test
+    [switch]$Test,
+    [switch]$Model
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,7 +26,7 @@ if (-not (Test-Path $Godot)) {
 
 if ($Test) {
     $failed = 0
-    foreach ($suite in @('test_combat.gd', 'test_retiming.gd')) {
+    foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd')) {
         Write-Host "`n=== $suite ==="
         & $Godot --headless --path $Game -s "scripts/$suite"
         if ($LASTEXITCODE -ne 0) { $failed++ }
@@ -35,7 +37,11 @@ if ($Test) {
 
 if ($Play) {
     if (-not (Test-Path $Editor)) { throw "Falta el ejecutable GUI: $Editor" }
-    Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`""
+    if ($Model) {
+        Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`"", "scenes/arena_model.tscn"
+    } else {
+        Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`""
+    }
     return
 }
 
