@@ -153,9 +153,11 @@ func _test_tracks() -> void:
 	if ht >= 0:
 		var p0: Vector3 = src.track_get_key_value(ht, 0)
 		var p3: Vector3 = src.track_get_key_value(ht, STRUCK)
-		_check(p0.distance_to(sk.get_bone_rest(hips).origin) < 1e-5,
-				"clave de cadera en reposo = rest local (%s)" % p0)
-		_check(absf((p3.y - p0.y) - float(CD.HIPS_DROP[STRUCK])) < 1e-4,
+		var rest0 := BP.local_position(sk, hips, CD.source_hips_drop(0))
+		_check(p0.distance_to(rest0) < 1e-5,
+				"clave de cadera en reposo = rest local + pose 0 (%s)" % p0)
+		_check(absf((p3.y - p0.y)
+				- (float(CD.HIPS_DROP[STRUCK]) - float(CD.HIPS_DROP[0]))) < 1e-4,
 				"en el impacto la cadera baja %.3f m" % (p3.y - p0.y))
 
 	var idle := CD.rest_animation(sk, skel_path)
@@ -202,8 +204,9 @@ func _test_poses() -> void:
 	# ---- pico: la mano arranca arriba, a la derecha, codo cerrado, hoja al cielo ----
 	_check(pico.hand_rel_hips.x < -0.10,
 			"pico: la mano esta a la DERECHA (x=%+.2f rel cadera)" % pico.hand_rel_hips.x)
-	_check(pico.hand.y > rest.hand.y + 0.35,
-			"pico: la mano sube respecto al reposo (dy=%+.2f)" % (pico.hand.y - rest.hand.y))
+	_check(pico.hand_rel_hips.y > rest.hand_rel_hips.y + 0.35,
+			"pico: la mano sube respecto al reposo (dy=%+.2f sobre la cadera)"
+			% (pico.hand_rel_hips.y - rest.hand_rel_hips.y))
 	_check(pico.tip.y > BLADE_UP,
 			"pico: la hoja apunta ARRIBA (punta y=%.2f)" % pico.tip.y)
 	_check(pico.tip.y > rest.tip.y + 1.20,

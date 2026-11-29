@@ -37,8 +37,9 @@ extends RefCounted
 ## QUE ES PROPIO (no viene del volcado)
 ## ------------------------------------
 ##   * las 5 poses y sus angulos, elegidos para este rig y su katana: la subida
-##     la hacen el hombro (pitch -2.2 en el pico, -3.0 en el amago), el codo
-##     (2.50 -> 1.40) y el yaw del hombro (-1.80 -> -0.60), no la curva del mod;
+##     la hacen el hombro (pitch -1.55 en el pico, -1.50 en el amago), el codo
+##     (2.50 -> -1.55, ver abajo) y el yaw del hombro (-1.80 -> -0.60), no la
+##     curva del mod;
 ##   * 12 tracks (los mismos del clip sagital, SIN clavicula) y el mismo esquema
 ##     de `rest.basis * R` y de `BonePose`;
 ##   * el pie se contragira (`FOOT = -(THIGH + SHIN)`) para quedarse plano, que
@@ -46,13 +47,31 @@ extends RefCounted
 ##   * la recuperacion vuelve a la guardia del reposo, no al ultimo frame del
 ##     volcado (que termina con la hoja a media altura).
 ##
+## CALIBRACION CONTRA LA REFERENCIA (carril AP, `docs/m0-clip-downward.md` §8)
+## --------------------------------------------------------------------------
+## La primera version fallaba la guardia (rodilla 38-60 grados frente a 56-113)
+## y el amago (swing 170 frente a 117). Medido con `scripts/compare_clips.py`
+## sobre `katana_zangeki1` retargeteado al MISMO rig:
+##   * guardia: la sentadilla es simetrica (`SHIN = -2 x THIGH`), que es la unica
+##     familia de poses que deja el tobillo bajo la cadera sin IK; con `THIGH`
+##     0.80 la rodilla mide -92 grados y la cadera baja lo que acorta la pierna
+##     (0.258 m), asi que el tobillo NO se mueve (deriva 0.002 m);
+##   * amago: el codo va NEGATIVO (-1.55), o sea el antebrazo se pliega hacia
+##     ARRIBA por detras del hombro: el humero se queda a 118 grados (la
+##     referencia 117) y la mano sube igual a 0.76 m sobre la cadera. Con el codo
+##     positivo habia que poner el humero casi vertical (-3.00) para subir la
+##     mano, y el swing se iba a 170;
+##   * impacto: mano en (0.19, 0.01, -0.32) [lateral, alto, adelante] en la pose
+##     del clip de origen frente a (0.26, 0.00, -0.28) de la referencia y el
+##     torso a -31 grados de yaw frente a -23 (antes -60).
+##
 ## POSES (mismas marcas que los otros dos clips: el `Retimer` pone el pico en
 ## 0.55 x hesitate y el impacto en el `impact_s` medido):
 ##
-##     t=0.00  reposo
+##     t=0.00  reposo   guardia de katana (rodilla -57, cadera -0.10)
 ##     t=0.28  pico     la mano arranca arriba y a la DERECHA, codo cerrado (37 grados)
 ##     t=0.50  amago    la mano llega a su punto mas alto; aqui cae el `hesitate`
-##     t=0.72  impacto  la mano cae ~0.85 m, cruza a +X y la hoja va adelante-abajo
+##     t=0.72  impacto  la mano cae ~0.76 m, cruza a +X y la hoja va adelante-abajo
 ##     t=1.00  recuperacion
 ##
 ## Convenio de signo (el mismo de `bone_clip.gd`, `clip_lateral.gd` y
@@ -80,50 +99,60 @@ const BONE_HIPS := "hips"
 
 ## Brazo que sube y cae. Los angulos salen de la geometria medida en la
 ## referencia (mano 0.86 m sobre la cadera en el pico, codo 41-170 grados):
-##   * pico: el hombro va arriba-atras (pitch -2.20) y el codo se cierra 2.50 rad
+##   * pico: el hombro va arriba-atras (pitch -1.55) y el codo se cierra 2.50 rad
 ##     (143 grados de flexion -> el medido queda en 37 grados), la guardia de
 ##     katana con la hoja recogida al hombro que mide la referencia.
-##   * amago: el hombro llega a -3.00 (practicamente vertical) y el codo se abre
-##     a 1.40 (medido 100): la mano sube otros 0.35 m y la hoja queda sobre la
-##     cabeza (punta 2.55 m).
-##   * impacto: el hombro cae a 0.80 y el codo se abre a 0.20 (el medido,
-##     ~169 grados): la mano baja 0.85 m y queda adelante y cruzada.
-const SHOULDER := [0.0, -2.20, -3.00, 0.80, 0.0]
-const ELBOW := [0.0, 2.50, 1.40, 0.20, 0.0]
+##   * amago: el hombro se queda en -1.50 (swing medido 118: la referencia 117) y
+##     el codo pasa a -1.55, que pliega el antebrazo hacia arriba por detras: la
+##     mano sube a 0.76 m sobre la cadera y la hoja queda sobre la cabeza (punta
+##     2.55 m). El codo recorre de +2.50 a -1.55 pasando por el brazo estirado en
+##     el 40 % del clip (el latigazo de la subida), no girando por delante.
+##   * impacto: el hombro cae a 1.02 y el codo se abre a 0.20 (el medido,
+##     ~169 grados): la mano baja 0.76 m y queda adelante y cruzada.
+const SHOULDER := [0.0, -1.55, -1.50, 1.02, 0.0]
+const ELBOW := [0.0, 2.50, -1.55, 0.20, 0.0]
 ## Muneca: orienta la HOJA sin mover la mano. En el pico devuelve la hoja al
-## plano vertical (si no, la flexion del codo la deja apuntando atras); el 3.60
-## del amago es el recurso extremo de este rig (sin twist de antebrazo) para
-## dejar la hoja sobre la cabeza; en el impacto la lleva adelante-abajo, que es
-## el plano del corte.
-const WRIST := [0.0, 1.50, 3.60, -0.40, 0.0]
+## plano vertical (si no, la flexion del codo la deja apuntando atras); en el
+## amago el 0.00 (antes 3.60, con el codo positivo) la deja sobre la cabeza; en
+## el impacto la lleva adelante-abajo, que es el plano del corte.
+const WRIST := [0.40, 1.50, 0.00, -0.20, 0.40]
 
 ## Torso: se inclina adelante durante el gesto (Kenshi mantiene -22 grados) y
 ## deshace el coilado al golpear. `spine`/`chest` apuntan hacia arriba -> el
-## pitch NEGATIVO los inclina adelante.
-const SPINE := [0.0, -0.14, -0.18, -0.30, 0.0]
-const CHEST := [0.0, -0.08, -0.10, -0.14, 0.0]
+## pitch NEGATIVO los inclina adelante. Medido: -9 grados en la guardia, -25 en
+## el amago y -27 en el impacto (referencia -10 / -25 / -29).
+const SPINE := [-0.16, -0.14, -0.45, -0.50, -0.16]
+const CHEST := [-0.08, -0.08, -0.22, -0.24, -0.08]
 
 ## Yaw (radianes) por hueso. + = coilado a la derecha (hombro derecho atras).
 ## El descendente diagonal sale de aqui: coilado en el pico/amago y cruzando en
 ## el impacto, como el giro medido del pecho en la referencia (-74 -> +62
-## grados entre el 26 y el 65 % de la clip).
-const CHEST_YAW := [0.0, 0.95, 0.05, -0.85, 0.0]
-const SPINE_YAW := [0.0, 0.30, 0.02, -0.30, 0.0]
+## grados entre el 26 y el 65 % de la clip). En el impacto NO se pasa de -0.45:
+## la referencia ya ha desenrollado a -23 grados de yaw de hombros y pasarse
+## (antes -0.85) era el delta duro mas grande despues del paso.
+const CHEST_YAW := [0.0, 0.95, 0.05, -0.45, 0.0]
+const SPINE_YAW := [0.0, 0.30, 0.02, -0.16, 0.0]
 ## Yaw del hombro: con el torso coilado, es lo que deja la mano a la DERECHA
 ## (x < 0) en el pico sin bajar la hoja, y lo que la abre al cruzar en el
 ## impacto. Equivale a la rotacion interna del humero (~100 grados), que es lo
-## que hace una guardia de katana.
-const SHOULDER_YAW := [0.0, -1.80, -0.60, 0.30, 0.0]
+## que hace una guardia de katana. En el impacto va NEGATIVO (-0.45): con el
+## brazo ya bajo, el yaw positivo devolvia la mano al lado derecho.
+const SHOULDER_YAW := [0.0, -1.80, -0.60, -0.45, 0.0]
 
-## Piernas: sentadilla corta y constante, sin paso. El tobillo se queda a la
-## altura del reposo y la planta plana por contragiro del pie.
-const THIGH_R := [0.0, 0.26, 0.30, 0.34, 0.0]
-const SHIN_R := [0.0, -0.52, -0.60, -0.68, 0.0]
-const THIGH_L := [0.0, 0.22, 0.26, 0.30, 0.0]
-const SHIN_L := [0.0, -0.52, -0.60, -0.66, 0.0]
+## Piernas: guardia de katana, sin paso. Sentadilla SIMETRICA (`SHIN = -2 x
+## THIGH`) porque es la unica familia de poses que deja el tobillo debajo de la
+## cadera sin IK: al doblar la rodilla la pierna se acorta y la cadera baja
+## exactamente eso (`HIPS_DROP`), asi que el tobillo se queda a su altura de
+## reposo y la planta plana por contragiro del pie. La referencia mide rodilla
+## -56 (guardia) / -91 (amago) / -79 (impacto) y cadera -0.14 / -0.31 / -0.35;
+## aqui -57 / -92 / -80 y -0.10 / -0.26 / -0.19 (el resto lo pide el pie).
+const THIGH_R := [0.50, 0.80, 0.80, 0.70, 0.50]
+const SHIN_R := [-1.00, -1.60, -1.60, -1.40, -1.00]
+const THIGH_L := [0.50, 0.80, 0.80, 0.70, 0.50]
+const SHIN_L := [-1.00, -1.60, -1.60, -1.40, -1.00]
 ## FOOT = -(THIGH + SHIN): misma receta que `bone_clip.gd` (planta plana).
-const FOOT_R := [0.0, 0.26, 0.30, 0.34, 0.0]
-const FOOT_L := [0.0, 0.30, 0.34, 0.36, 0.0]
+const FOOT_R := [0.50, 0.80, 0.80, 0.70, 0.50]
+const FOOT_L := [0.50, 0.80, 0.80, 0.70, 0.50]
 
 ## Hueso -> pitch (radianes) por pose. El orden fija el de los tracks.
 const ANGLES := {
@@ -148,10 +177,11 @@ const YAW := {
 	BONE_SHOULDER: SHOULDER_YAW,
 }
 
-## Desplazamiento vertical de la cadera (metros) por pose: sentadilla corta,
-## sin componente horizontal (el clip esta en el sitio; la raiz horneada del mod
-## se descarta, `docs/anim-retarget.md` §3.3).
-const HIPS_DROP := [0.0, -0.04, -0.05, -0.07, 0.0]
+## Desplazamiento vertical de la cadera (metros) por pose: es exactamente lo que
+## acorta la pierna al doblar la rodilla (0.85 x (1 - cos(THIGH))), asi que el
+## tobillo no sube ni baja; sin componente horizontal (el clip esta en el sitio;
+## la raiz horneada del mod se descarta, `docs/anim-retarget.md` §3.3).
+const HIPS_DROP := [-0.104, -0.258, -0.258, -0.185, -0.104]
 
 
 ## Clip de origen (sin retimear) sobre `sk`. `skeleton_path` es la ruta del
