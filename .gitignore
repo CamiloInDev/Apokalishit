@@ -35,6 +35,8 @@ desktop.ini
 # Godot
 game/.godot/
 *.translation
+# capturas de las poses (las regenera game/scripts/shot_poses.gd)
+game/shots/
 
 
 # Blender

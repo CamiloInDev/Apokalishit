@@ -15,11 +15,12 @@ Convenciones:
       sin artefactos de peso automatico.
 """
 
+import math
 import os
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLEND_OUT = os.path.join(ROOT, "blender", "m0.blend")
@@ -68,8 +69,7 @@ def caja(nombre, centro, tam, mat, grupo):
     return obj
 
 
-HUESOS = [
-    # nombre,          head,               tail,               padre
+HUESOS = [    # nombre,          head,               tail,               padre
     ("root",          (0, 0, 0.00),       (0, 0, 0.10),       None),
     ("hips",          (0, 0, 0.95),       (0, 0, 1.05),       "root"),
     ("spine",         (0, 0, 1.05),       (0, 0, 1.30),       "hips"),
@@ -167,7 +167,14 @@ def crear_cuerpo(arm_obj):
 
 
 def crear_katana(arm_obj):
-    """Katana propia (caja + guarda + mango) emparentada al hueso hand.R."""
+    """Katana propia (caja + guarda + mango) emparentada al hueso hand.R.
+
+    La geometria se modela con la hoja hacia +Z; luego se aplica una matriz de
+    mundo explicita (giro de -80 grados en X -> hoja casi horizontal al frente,
+    y traslacion para que el mango caiga DENTRO de la mano). Se fija
+    matrix_world DESPUES de emparentar al hueso: Blender resuelve la base local
+    a partir de la matriz de mundo, que es lo unico verificable a ojo.
+    """
     mats = {
         "steel": material("M0_Steel", (0.78, 0.80, 0.84)),
         "grip": material("M0_Grip", (0.10, 0.09, 0.08)),
@@ -186,14 +193,20 @@ def crear_katana(arm_obj):
     for vg in list(katana.vertex_groups):
         katana.vertex_groups.remove(vg)
 
-    # al hueso de la mano derecha
+    # centro de la mano (misma coordenada que la caja "mano.R" de PARTES)
+    mano = Vector((-0.24, 0.0, 0.88))
+    agarre_local = Vector((0.0, 0.0, 0.06))          # centro del mango
+    # -140 grados: en reposo la hoja cuelga hacia adelante/abajo (punta a ~11 cm
+    # del suelo) y al girar el hombro adelante en el impacto queda horizontal.
+    # Con -80 (hoja al frente) el golpe terminaba apuntando al cielo.
+    giro = Matrix.Rotation(math.radians(-140.0), 4, "X")
+    destino = Matrix.Translation(mano - giro.to_3x3() @ agarre_local) @ giro
+
     katana.parent = arm_obj
     katana.parent_type = "BONE"
     katana.parent_bone = "hand.R"
-    # tras fijar el padre a hueso, el origen se interpreta respecto al tail
     katana.matrix_parent_inverse.identity()
-    katana.location = Vector((-0.24, 0.0, 0.95))
-    katana.rotation_euler = (0.0, 0.0, 0.0)
+    katana.matrix_world = destino
     return katana
 
 

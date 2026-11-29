@@ -16,7 +16,7 @@ tiempos y fórmulas, y se reimplementa.
 - **44 técnicas de combate** con tiempos absolutos (hesitate, impacto, bloqueo,
   cancelación, eventos) en `re/kenshi/dumps/combat_timings.csv`.
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 3 suites headless en verde (`re game -Test`).
+  con rig articulado. 4 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Modelo low-poly propio**: maniquí de 204 tris, 20 huesos y katana en
@@ -100,15 +100,19 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
    usar `preload()` y no anotar tipos con `class_name`.
 5. Los `.mod` de Kenshi guardan **solo campos cambiados**: merge campo a campo
    (base + mods), nunca reemplazo por registro.
+6. **`Skeleton3D.set_bone_pose_rotation()` rompe la jerarquía** en Godot 4.7.2
+   si el `rest` local del hueso no es identidad (hombros, caderas…): incluso la
+   pose identidad desplaza a los hijos. Usar `set_bone_pose(bone, rest * R)`,
+   encapsulado en `game/scripts/bone_pose.gd`.
+7. Un `.glb` regenerado **no se reimporta** en modo `-s`; hay que borrar
+   `game/.godot/imported/<archivo>-*` y correr `--headless --editor --quit`.
 
 ## Siguiente paso
 
-1. **Ver y ajustar la arena con modelo**: `re game -Play -Model` y corregir
-   `ARM_SIGN` / `ELBOW_SIGN` y cámara en `game/scripts/arena_model.gd` (es lo
-   único que no se puede validar sin GUI).
-2. **Clip de hueso real** en Blender (`m0.blend`) y retimearlo con `Retimer`;
-   sustituye el arco de nodos de `swing_clip.gd`.
-3. **Test A/B ciego** (criterio de salida de M0).
+1. **Clip de hueso real** en Blender (`m0.blend`) y retimearlo con `Retimer`;
+   sustituye el arco de nodos de `swing_clip.gd` (incluida la coreografía de la
+   hoja, que hoy cuelga en el amago).
+2. **Test A/B ciego** (criterio de salida de M0).
 
 ## Idiomas
 

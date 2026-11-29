@@ -23,11 +23,12 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 3 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 4 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí de 20 huesos + katana, generado por script | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
-| Arena con el modelo | ⚠️ funciona, pero ejes/signos del brazo sin ajustar a ojo | `game/scripts/arena_model.gd` |
+| Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
+| Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
 | Test A/B ciego | ❌ falta (criterio de salida de M0) | — |
 
 ## 3. Decisiones cerradas
@@ -78,7 +79,9 @@ Campos clave: `anim hesitate point` (amago), `anim stop frame` (impacto),
 ├── game/                proyecto Godot (project.godot, data, scenes, scripts)
 │   ├── scripts/retiming.gd       mapa src_marks -> dst_marks + retime_animation
 │   ├── scripts/swing_clip.gd     clip de golpe propio + muestreo
+│   ├── scripts/bone_pose.gd      posar huesos del .glb (usa set_bone_pose, NO el setter de rotacion)
 │   ├── scripts/arena_model.gd    arena con el .glb (Skeleton3D + BoneAttachment3D)
+│   ├── scripts/shot_poses.gd     captura las 3 poses a PNG sin abrir el editor
 │   └── assets/models/m0_mannequin.glb
 ├── blender/
 │   ├── make_m0_mannequin.py      genera rig + malla + katana y exporta .glb
@@ -115,6 +118,16 @@ Campos clave: `anim hesitate point` (amago), `anim stop frame` (impacto),
    Arreglo: `re ghidra-fix` (mata huérfanos + borra locks; `-Verify` prueba el
    arranque). Si el MCP `ghidra` no aparece en la sesión, reinicia el cliente
    después de `re ghidra-fix`.
+7. **`Skeleton3D.set_bone_pose_rotation()` rompe la jerarquía** en Godot 4.7.2
+   con huesos cuyo `rest` local no es identidad (todos los que cambian de
+   dirección respecto a su padre en un glTF: hombros, caderas…). Medido: pasar
+   la rotación **identidad** desplazaba la mano 0.85 m. Usar siempre
+   `set_bone_pose(bone, rest * R)` — está encapsulado en
+   `game/scripts/bone_pose.gd` y lo vigila `test_arm.gd`.
+8. Un `.glb` regenerado **no se reimporta** con `godot --headless -s script.gd`
+   (el modo script no escanea imports). Hay que borrar
+   `game/.godot/imported/<archivo>-*` y correr
+   `godot --headless --editor --path game --quit`.
 
 ## 7. MCPs activos (verificados)
 
@@ -224,14 +237,15 @@ Reglas para agentes:
 
 **M0 — feel del combate (en curso).** Ya están: máquina de estados con tiempos
 reales, selector por pesos, bloqueo con clash, combo, hit-stop, tests; retiming
-funcional (mapa de tiempos + clip recortado a `playback_s`) y modelo low-poly
-propio con 20 huesos + katana en `BoneAttachment3D`.
+funcional (mapa de tiempos + clip recortado a `playback_s`); modelo low-poly
+propio con 20 huesos, katana empuñada, y poses de brazo en plano sagital
+medidas y testeadas (`bone_pose.gd` + `test_arm.gd`).
 Falta, en orden:
-1. **Ver y ajustar** `arena_model.gd` en pantalla (signos/ejes del brazo):
-   `re game -Play -Model`. Es lo único que no se pudo validar sin GUI.
-2. **Clip de esqueleto real**: llevar el arco a keyframes de hueso en Blender
+1. **Clip de hueso real**: llevar el arco a keyframes de hueso en Blender
    (`m0.blend`) y retimear ese clip; hoy el arco se muestrea y se aplica a huesos.
-3. **Test A/B ciego**. Si no se siente Kenshi, se ajusta con datos, no a ojo.
+   De paso, la hoja queda colgando en el amago: la coreografía de la katana
+   (muñeca) pertenece a este paso.
+2. **Test A/B ciego**. Si no se siente Kenshi, se ajusta con datos, no a ojo.
 
 **M1 — fórmulas**: daño/armadura/bloqueo/escalado vía Ghidra o caja negra.
 **M2 — sandbox**: facciones, IA de escuadras, economía (datos ya extraídos).
@@ -260,26 +274,27 @@ Falta, en orden:
 | 2026-11-29 | **repo git inicializado** (primer commit) + `re ghidra-fix` para el lock huérfano |
 | 2026-11-29 | **Retiming** implementado y testeado (40 checks, las 44 técnicas) |
 | 2026-11-29 | **Maniquí low-poly propio** generado por script (204 tris, 20 huesos, katana en `hand.R`) |
+| 2026-11-29 | **Rig del brazo corregido**: la katana va empuñada (antes flotaba a 1.5 m) y las poses giran en el plano sagital; `set_bone_pose_rotation` se descarta por romper la jerarquía (ver trampa 7) |
 
 ## 13. Handoff — cerrar y retomar
 
 **Estado al cerrar:** 2026-11-29. Base verde: `re game -Test` → `== TODO OK ==`,
-`== RETIMING OK ==`, `== MODELO OK ==` (exit 0). Todo está persistido en archivos;
-no hay estado solo en la sesión.
+`== RETIMING OK ==`, `== MODELO OK ==`, `== BRAZO OK ==` (exit 0). Todo está
+persistido en archivos; no hay estado solo en la sesión.
 
 ### Qué pegarle a la sesión nueva
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (3 suites: TODO OK / RETIMING OK / MODELO OK).
-> Siguiente tarea: ver `re game -Play -Model` y ajustar los ejes del brazo.
+> Verifica con `re game -Test` (4 suites: TODO OK / RETIMING OK / MODELO OK / BRAZO OK).
+> Siguiente tarea: clip de hueso real en Blender (`m0.blend`) + retimearlo.
 > MCPs: `ghidra`, `blender`, `godot`; el de Godot necesita el editor abierto
 > y `godot_enable_toolset("animation,scene_edit,scripts,runtime,project,scene_3d")`.
 > Si `ghidra` no conecta: `re ghidra-fix`.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK.
 2. `opencode mcp list` (o `/mcp` en Claude Code) → los tres `connected`.
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect
@@ -287,11 +302,9 @@ no hay estado solo en la sesión.
 
 ### Pendiente exacto (en orden)
 
-1. **Ajuste visual** de `arena_model.gd`: `ARM_SIGN` / `ELBOW_SIGN` y cámara.
-   Es trabajo de ojos, no de tests: `re game -Play -Model`.
-2. **Clip de hueso real** en Blender y retimearlo (`Retimer` ya lo soporta:
+1. **Clip de hueso real** en Blender y retimearlo (`Retimer` ya lo soporta:
    `retime_animation()` remapea cualquier `Animation`, incluidas las de esqueleto).
-3. **Test A/B ciego** (criterio de salida de M0).
+2. **Test A/B ciego** (criterio de salida de M0).
 
 ### Qué sobrevive al cerrar
 

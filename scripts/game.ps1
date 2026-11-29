@@ -26,7 +26,7 @@ if (-not (Test-Path $Godot)) {
 
 if ($Test) {
     $failed = 0
-    foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd')) {
+    foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd', 'test_arm.gd')) {
         Write-Host "`n=== $suite ==="
         & $Godot --headless --path $Game -s "scripts/$suite"
         if ($LASTEXITCODE -ne 0) { $failed++ }

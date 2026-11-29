@@ -16,11 +16,14 @@ const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
 const SWING := preload("res://scripts/swing_clip.gd")
+const BP := preload("res://scripts/bone_pose.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
-const ARM_SIGN := -1.0
-const ELBOW_SIGN := -1.0
+## Signos de la flexion medida con el clip retimeado (ver test_arm.gd): con +1
+## el brazo va adelante cuando el clip pide angulo positivo.
+const ARM_SIGN := 1.0
+const ELBOW_SIGN := 1.0
 
 var techs: Array = []
 var selector
@@ -138,10 +141,9 @@ func _pose(f: Dictionary, shoulder_x: float, elbow_x: float) -> void:
 	var sk: Skeleton3D = f.skeleton
 	if sk == null:
 		return
-	if f.upperarm >= 0:
-		sk.set_bone_pose_rotation(f.upperarm, Quaternion(Vector3.RIGHT, shoulder_x * ARM_SIGN))
-	if f.forearm >= 0:
-		sk.set_bone_pose_rotation(f.forearm, Quaternion(Vector3.RIGHT, elbow_x * ELBOW_SIGN))
+	# Eje sagital (X del mundo): +angulo = brazo adelante. Ver bone_pose.gd.
+	BP.rotate_bone(sk, f.upperarm, shoulder_x * ARM_SIGN)
+	BP.rotate_bone(sk, f.forearm, elbow_x * ELBOW_SIGN)
 
 
 func _on_impact(_hit: int) -> void:

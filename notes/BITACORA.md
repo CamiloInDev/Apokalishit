@@ -4,6 +4,49 @@ Una entrada por sesión. La pregunta va **antes** de abrir cualquier herramienta
 
 ---
 
+## 2026-11-29 — Rig del brazo: katana empuñada y poses sagitales
+
+**Pregunta:** ¿por qué las poses del brazo salen giradas/laterales en la arena
+con modelo, y por qué la katana flota?
+**Juego / build:** Kenshi 1.0.68 (solo datos ya extraídos)
+**Tiempo:** 1 sesión
+
+### Hecho
+- **Katana empuñada**: `crear_katana()` en `make_m0_mannequin.py` fija
+  `matrix_world` (giro −140° en X + traslación) después de emparentar al hueso,
+  en vez de `location`/`rotation_euler` en espacio de hueso. Antes el mango
+  estaba a 1.5 m de la mano; ahora la caja del arma contiene el hueso `hand.R`.
+- **Rotación de la hoja**: de −80° (al frente) a −140° (colgando adelante/abajo).
+  Con −80°, al girar el hombro adelante en el impacto la punta terminaba a 2.15 m
+  de altura, apuntando al cielo.
+- **Poses en plano sagital**: nuevo `game/scripts/bone_pose.gd` con
+  `rotate_bone(sk, idx, angle)`; el eje se calcula desde el `rest` global del
+  hueso (`sagittal_axis`), así no depende del `roll`.
+- **Arena**: `arena_model.gd` usa `BonePose`, `ARM_SIGN = ELBOW_SIGN = +1`.
+- **Tests**: nueva suite `test_arm.gd` (14 checks) + `re game -Test` corre 4.
+- **Capturas sin GUI**: `game/scripts/shot_poses.gd` renderiza las 3 poses a
+  `game/shots/` (ignorado por git).
+
+### Hallado
+1. **`Skeleton3D.set_bone_pose_rotation()` está roto en 4.7.2** cuando el `rest`
+   local del hueso no es la identidad: pasar la rotación **identidad** movía la
+   mano 0.85 m (hombro) y 0.71 m (húmero). Reproducido en un esqueleto sintético
+   de 3 huesos, así que no es cosa del `.glb`. `set_bone_pose(bone, rest * R)`
+   sí respeta la jerarquía y es lineal con el ángulo.
+2. El `roll` de los huesos no era la causa (probado con roll 90: seguía igual);
+   el eje se resuelve midiendo el `rest` global.
+3. Un `.glb` regenerado **no se reimporta** cuando se lanza un script con `-s`
+   (el modo script no escanea imports): hay que borrar `.godot/imported/<glb>-*`.
+4. La lectura de una imagen ya vista en la sesión puede devolver la versión
+   anterior; para comparar hay que escribir a un nombre nuevo.
+
+### Siguiente
+- Clip de hueso real en Blender (`m0.blend`) y retimearlo; incluye la muñeca
+  (hoy la hoja cuelga en el amago).
+- Test A/B ciego.
+
+---
+
 ## 2026-11-29 — Retiming + modelo M0 (continuación)
 
 **Pregunta:** ¿con qué seguimos y por qué el MCP de Ghidra se desconectó?
