@@ -24,10 +24,11 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Equipo M1 | ✅ 19 armas (15 jugables) + 94 armaduras, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
 | Daño M1 | ⚠️ esqueleto con constantes medidas y fórmula hipótesis, 46 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
+| Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
 | Godot M0 (feel) | ✅ máquina de estados + selector + arena + 6 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
-| Modelo low-poly propio | ✅ maniquí de 20 huesos + katana, generado por script | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
+| Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, katana y ropa por placas | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
@@ -338,6 +339,8 @@ hipótesis hasta que el carril F la confirme en Ghidra (`docs/m1-dano.md`).
 | 2026-11-29 | **Clip de cuerpo**: 9 tracks (brazo + torso + piernas); el torso se inclina y la pierna derecha avanza en el impacto, pies a <2 cm del suelo; 47 checks |
 | 2026-11-29 | **Equipo M1** (carril B): 19 armas + 94 armaduras a JSON; `armour.csv` era producción y la ropa está en `type_3.csv`; exportador + validador; sin descripciones de Kenshi |
 | 2026-11-29 | **Daño M1 (esqueleto)**: constantes medidas de `type_27` + fórmula hipótesis marcada; 46 checks de invariantes; la tabla clase×material queda para Ghidra (carril F) |
+| 2026-11-29 | **Catálogo de mecánicas** (carril C): 62 mecánicas en 7 familias, estados y top-10; cuatro nombres de archivo del volcado mienten (`characters.csv`=BUILDING, etc.) |
+| 2026-11-29 | **Maniquí v2** (carril D): 1.848 tris, manos/pies/cara, ropa por placas y katana de 96 tris; rig y agarre intactos; `test_model` ahora propaga el exit code |
 
 ## 13. Handoff — cerrar y retomar
 

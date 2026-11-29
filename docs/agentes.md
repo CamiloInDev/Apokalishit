@@ -66,6 +66,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 09:45 | B | **integrado** en `main` (`5599296`): 19 armas + 94 armaduras + exportador + validador; `python scripts/validate_equipment.py` -> EQUIPO OK |
 | 2026-11-29 10:05 | A | **daño M1 (esqueleto)**: `damage.gd` + `test_damage.gd` (46 checks), constantes de `type_27`, fórmula marcada como hipótesis. 6 suites verdes. |
 | 2026-11-29 10:05 | F | **en curso**: fórmula de daño, tabla clase×material y escala de reach en Ghidra. Sin commits. |
+| 2026-11-29 10:30 | C | **integrado** en `main` (`bc72ff9`): 62 mecánicas en 7 familias + índice + validador; top-10 al final del doc |
+| 2026-11-29 10:30 | D | **integrado** en `main` (`1d595e5`): maniquí v2 (1.848 tris, katana 96), 6 suites verdes; renders en `blender/renders/` (ignorado) |
 
 ## Datos de trabajo en `lane-b`
 

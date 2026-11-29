@@ -30,8 +30,9 @@ tiempos y fórmulas, y se reimplementa.
   acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform, orden
   al azar, votos a `game/data/ab_results.csv`). Falta el voto humano.
-- **Modelo low-poly propio**: maniquí de 204 tris, 20 huesos y katana en
-  `BoneAttachment3D`, generado por script (`blender/make_m0_mannequin.py`).
+- **Modelo low-poly propio**: maniquí v2 de 1.848 tris, 20 huesos, manos/pies/cara,
+  ropa por placas y katana (96 tris) en `BoneAttachment3D`, generado por script
+  (`blender/make_m0_mannequin.py`).
 - **Blender + MCP** instalados; se puede modelar por CLI (`blender -b -P ...`)
   sin GUI ni addon.
 - **Símbolos Ghidra**: solo 771 de 7.630 son candidatos válidos (headers = build
