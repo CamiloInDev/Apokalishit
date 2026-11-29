@@ -1,0 +1,1866 @@
+[
+ {
+  "id": "nitoryu_off_hand_cut",
+  "name": "Nitoryu off-hand cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.688,
+  "phases": {
+   "hesitate_s": 0.344,
+   "impact_s": 0.688,
+   "impact2_s": 0.688,
+   "clash_s": 0.559,
+   "cancel_after_s": 0.654
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.551,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_cut_static",
+  "name": "Nitoryu off-hand cut static",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.736,
+  "phases": {
+   "hesitate_s": 0.368,
+   "impact_s": 0.736,
+   "impact2_s": 0.736,
+   "clash_s": 0.708,
+   "cancel_after_s": 0.699
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.589,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   80,
+   100
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": -999.0,
+  "distance_static": 99.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_downward_cut",
+  "name": "Nitoryu off-hand downward cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down",
+  "playback_s": 0.863,
+  "phases": {
+   "hesitate_s": 0.518,
+   "impact_s": 0.665,
+   "impact2_s": 0.863,
+   "clash_s": 0.483,
+   "cancel_after_s": 0.82
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.345,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_downward_cut_static",
+  "name": "Nitoryu off-hand downward cut static",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.083,
+  "phases": {
+   "hesitate_s": 0.217,
+   "impact_s": 0.834,
+   "impact2_s": 1.083,
+   "clash_s": 0.65,
+   "cancel_after_s": 1.029
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.542,
+    "pct": 50.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": -999.0,
+  "distance_static": 999.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_combo",
+  "name": "Nitoryu off-hand combo",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "downward combo",
+  "playback_s": 1.444,
+  "phases": {
+   "hesitate_s": 0.578,
+   "impact_s": 0.762,
+   "impact2_s": 1.222,
+   "clash_s": 0.735,
+   "cancel_after_s": 1.372
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.578,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 0.939,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   60
+  ],
+  "directions": [
+   "3",
+   "1"
+  ],
+  "distance": 10.0,
+  "distance_static": 10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_twin_overhead",
+  "name": "Nitoryu twin overhead",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down",
+  "playback_s": 0.863,
+  "phases": {
+   "hesitate_s": 0.518,
+   "impact_s": 0.665,
+   "impact2_s": 0.665,
+   "clash_s": 0.483,
+   "cancel_after_s": 0.82
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.345,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_cross_slash",
+  "name": "Nitoryu cross slash",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.688,
+  "phases": {
+   "hesitate_s": 0.344,
+   "impact_s": 0.688,
+   "impact2_s": 0.688,
+   "clash_s": 0.559,
+   "cancel_after_s": 0.654
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.551,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "2",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_x_cut",
+  "name": "Nitoryu X cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.182,
+  "phases": {
+   "hesitate_s": 0.473,
+   "impact_s": 0.532,
+   "impact2_s": 0.91,
+   "clash_s": 0.485,
+   "cancel_after_s": 1.123
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.473,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 0.768,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   80
+  ],
+  "directions": [
+   "2",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_dash_slash",
+  "name": "Nitoryu dash slash",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "flyknee",
+  "playback_s": 1.778,
+  "phases": {
+   "hesitate_s": 0.356,
+   "impact_s": 1.316,
+   "impact2_s": 1.333,
+   "clash_s": 1.2,
+   "cancel_after_s": 1.511
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.604,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   90,
+   90
+  ],
+  "directions": [
+   "3",
+   "2"
+  ],
+  "distance": 35.0,
+  "distance_static": 28.0,
+  "chance": 3.0,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_rising_cut",
+  "name": "Nitoryu off-hand rising cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.97,
+  "phases": {
+   "hesitate_s": 0.485,
+   "impact_s": 0.97,
+   "impact2_s": 0.97,
+   "clash_s": 0.576,
+   "cancel_after_s": 0.921
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.776,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_twin_sweep",
+  "name": "Nitoryu twin sweep",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.083,
+  "phases": {
+   "hesitate_s": 0.65,
+   "impact_s": 0.715,
+   "impact2_s": 0.758,
+   "clash_s": 0.643,
+   "cancel_after_s": 1.029
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.433,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_one_two",
+  "name": "Nitoryu one-two",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.3,
+  "phases": {
+   "hesitate_s": 0.52,
+   "impact_s": 0.585,
+   "impact2_s": 1.001,
+   "clash_s": 0.533,
+   "cancel_after_s": 1.235
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.52,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 0.845,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   80
+  ],
+  "directions": [
+   "1",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_backhand",
+  "name": "Nitoryu off-hand backhand",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_belly_cut",
+  "name": "Nitoryu off-hand belly cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_main_hand_chop",
+  "name": "Nitoryu main-hand chop",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_shoulder_cut",
+  "name": "Nitoryu off-hand shoulder cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_main_hand_level_cut",
+  "name": "Nitoryu main-hand level cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_high_cut",
+  "name": "Nitoryu off-hand high cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_main_hand_backhand",
+  "name": "Nitoryu main-hand backhand",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.5,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.8,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_beat_and_cut",
+  "name": "Nitoryu beat and cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma chudan",
+  "playback_s": 1.333,
+  "phases": {
+   "hesitate_s": 0.8,
+   "impact_s": 0.96,
+   "impact2_s": 1.333,
+   "clash_s": 0.805,
+   "cancel_after_s": 1.267
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.533,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_double_chop",
+  "name": "Nitoryu double chop",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.3,
+  "phases": {
+   "hesitate_s": 0.78,
+   "impact_s": 0.871,
+   "impact2_s": 1.3,
+   "clash_s": 0.785,
+   "cancel_after_s": 1.235
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.52,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_leg_cut",
+  "name": "Nitoryu leg cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.0,
+  "phases": {
+   "hesitate_s": 0.6,
+   "impact_s": 0.66,
+   "impact2_s": 1.0,
+   "clash_s": 0.594,
+   "cancel_after_s": 0.95
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.4,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_dual_cut",
+  "name": "Nitoryu dual cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma chudan",
+  "playback_s": 1.333,
+  "phases": {
+   "hesitate_s": 0.8,
+   "impact_s": 0.96,
+   "impact2_s": 1.333,
+   "clash_s": 0.805,
+   "cancel_after_s": 1.267
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.533,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_off_hand_chest_cut",
+  "name": "Nitoryu off-hand chest cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.97,
+  "phases": {
+   "hesitate_s": 0.485,
+   "impact_s": 0.97,
+   "impact2_s": 0.97,
+   "clash_s": 0.576,
+   "cancel_after_s": 0.921
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.776,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_main_hand_chest_cut",
+  "name": "Nitoryu main-hand chest cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.97,
+  "phases": {
+   "hesitate_s": 0.485,
+   "impact_s": 0.97,
+   "impact2_s": 0.97,
+   "clash_s": 0.576,
+   "cancel_after_s": 0.921
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.776,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_figure_eight",
+  "name": "Nitoryu figure eight",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma 2strike",
+  "playback_s": 1.583,
+  "phases": {
+   "hesitate_s": 0.633,
+   "impact_s": 0.792,
+   "impact2_s": 1.108,
+   "clash_s": 0.667,
+   "cancel_after_s": 1.504
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.633,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 1.029,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "2",
+   "3"
+  ],
+  "distance": 10.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_three_cuts",
+  "name": "Nitoryu three cuts",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.733,
+  "phases": {
+   "hesitate_s": 0.693,
+   "impact_s": 0.659,
+   "impact2_s": 1.023,
+   "clash_s": 0.577,
+   "cancel_after_s": 1.647
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.693,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 1.127,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "2",
+   "3"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 75.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_fan_sweep",
+  "name": "Nitoryu fan sweep",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma chudan",
+  "playback_s": 1.333,
+  "phases": {
+   "hesitate_s": 0.8,
+   "impact_s": 0.933,
+   "impact2_s": 0.973,
+   "clash_s": 0.751,
+   "cancel_after_s": 1.267
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.533,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "2",
+   "2"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_twin_shear",
+  "name": "Nitoryu twin shear",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop down static",
+  "playback_s": 1.083,
+  "phases": {
+   "hesitate_s": 0.65,
+   "impact_s": 0.715,
+   "impact2_s": 0.737,
+   "clash_s": 0.643,
+   "cancel_after_s": 1.029
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.433,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "3",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_twin_body_cut",
+  "name": "Nitoryu twin body cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "chop left",
+  "playback_s": 0.97,
+  "phases": {
+   "hesitate_s": 0.485,
+   "impact_s": 0.698,
+   "impact2_s": 0.708,
+   "clash_s": 0.636,
+   "cancel_after_s": 0.921
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.776,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "3",
+   "2"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": 40.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_big_chop",
+  "name": "Nitoryu big chop",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "bigchopv2",
+  "playback_s": 2.179,
+  "phases": {
+   "hesitate_s": 0.436,
+   "impact_s": 1.003,
+   "impact2_s": 2.179,
+   "clash_s": 0.872,
+   "cancel_after_s": 1.853
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.741,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 25.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 59.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_two_step",
+  "name": "Nitoryu two step",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "downward combo",
+  "playback_s": 1.444,
+  "phases": {
+   "hesitate_s": 0.578,
+   "impact_s": 0.722,
+   "impact2_s": 1.156,
+   "clash_s": 0.667,
+   "cancel_after_s": 1.372
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.578,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 0.939,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   80
+  ],
+  "directions": [
+   "1",
+   "3"
+  ],
+  "distance": 10.0,
+  "distance_static": 10.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_head_wrap",
+  "name": "Nitoryu head wrap",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma 2strike",
+  "playback_s": 1.583,
+  "phases": {
+   "hesitate_s": 0.633,
+   "impact_s": 0.792,
+   "impact2_s": 1.108,
+   "clash_s": 0.667,
+   "cancel_after_s": 1.504
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.633,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 1.029,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   75,
+   80
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": 10.0,
+  "distance_static": -10.0,
+  "chance": 0.8,
+  "min_skill": 75.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_spin",
+  "name": "Nitoryu spin",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "flyknee",
+  "playback_s": 2.319,
+  "phases": {
+   "hesitate_s": 0.464,
+   "impact_s": 0.835,
+   "impact2_s": 1.901,
+   "clash_s": 0.725,
+   "cancel_after_s": 1.971
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.788,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   90
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": 28.0,
+  "distance_static": 22.0,
+  "chance": 4.0,
+  "min_skill": 75.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_step_cut",
+  "name": "Nitoryu step cut",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "ma chudan",
+  "playback_s": 2.041,
+  "phases": {
+   "hesitate_s": 0.816,
+   "impact_s": 1.0,
+   "impact2_s": 1.727,
+   "clash_s": 0.903,
+   "cancel_after_s": 1.939
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.816,
+    "pct": 40.0
+   },
+   {
+    "name": "95379-sfx.mod",
+    "time_s": 1.327,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   80,
+   60
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 15.0,
+  "distance_static": 10.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 59.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_big_chop_2",
+  "name": "Nitoryu big chop 2",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "bigchopv2",
+  "playback_s": 2.179,
+  "phases": {
+   "hesitate_s": 0.436,
+   "impact_s": 1.046,
+   "impact2_s": 1.286,
+   "clash_s": 0.949,
+   "cancel_after_s": 1.853
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.741,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   70
+  ],
+  "directions": [
+   "1",
+   "2"
+  ],
+  "distance": 28.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": 20.0,
+  "max_skill": 59.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_our_rengeki",
+  "name": "Nitoryu our rengeki",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "bigchopv2",
+  "playback_s": 2.576,
+  "phases": {
+   "hesitate_s": 0.515,
+   "impact_s": 1.005,
+   "impact2_s": 1.597,
+   "clash_s": 0.879,
+   "cancel_after_s": 2.189
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.876,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   70,
+   80
+  ],
+  "directions": [
+   "2",
+   "3"
+  ],
+  "distance": 25.0,
+  "distance_static": 15.0,
+  "chance": 0.8,
+  "min_skill": 60.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ },
+ {
+  "id": "nitoryu_advancing_three",
+  "name": "Nitoryu advancing three",
+  "kind": "attack",
+  "source_mod": "3812165089",
+  "animation": "flyknee",
+  "playback_s": 2.319,
+  "phases": {
+   "hesitate_s": 0.464,
+   "impact_s": 1.113,
+   "impact2_s": 1.716,
+   "clash_s": 1.015,
+   "cancel_after_s": 1.971
+  },
+  "events": [
+   {
+    "name": "95378-sfx.mod",
+    "time_s": 0.788,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   90
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": 35.0,
+  "distance_static": 25.0,
+  "chance": 0.8,
+  "min_skill": 75.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  },
+  "derived": {
+   "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+  }
+ }
+]
