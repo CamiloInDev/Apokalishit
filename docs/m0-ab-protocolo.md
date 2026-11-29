@@ -133,11 +133,17 @@ de clips distintos por animación base (BE/BF/BG) y se vuelve a votar con
 ## 7. Cómo se corre
 
 ```bat
-:: votar la base (sagital), ventana con teclado
-re game -Play -AB --rounds=3
+:: votar la base (6 pares de katana sin mods)
+re game -Play -AB
 
-:: votar base + Nitoryu (incluye 6 laterales votables)
+:: votar la biblioteca completa: 38 pares (~8 min) — la sesión recomendada
+re game -Play -AB --mods
+
+:: la misma sesión con tres rondas (114 pares, ~25 min)
 re game -Play -AB --mods --rounds=3
+
+:: comprobar qué se lanzaría, sin abrir ventana
+re game -Play -AB --mods -DryRun
 
 :: analizar (excluye pares idénticos y "eran iguales", detecta sesgo de posición
 :: y separa el resultado por clip)

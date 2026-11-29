@@ -13,7 +13,13 @@ param(
     [switch]$Play,
     [switch]$Test,
     [switch]$Model,
-    [switch]$AB
+    [switch]$AB,
+    [switch]$Mods,
+    [int]$Rounds = 0,
+    [switch]$DryRun,
+    # Argumentos extra para la escena (p. ej. `--mods --rounds=3` en -AB).
+    # Llegan tras `--`, que es donde Godot expone `OS.get_cmdline_user_args()`.
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Extra
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,14 +44,47 @@ if ($Test) {
 }
 
 if ($Play) {
-    if (-not (Test-Path $Editor)) { throw "Falta el ejecutable GUI: $Editor" }
+    $list = @("--path", "`"$Game`"")
     if ($AB) {
-        Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`"", "scenes/ab_test.tscn"
+        $list += "scenes/ab_test.tscn"
     } elseif ($Model) {
-        Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`"", "scenes/arena_model.tscn"
-    } else {
-        Start-Process -FilePath $Editor -ArgumentList "--path", "`"$Game`""
+        $list += "scenes/arena_model.tscn"
     }
+    # Argumentos de escena: los switches propios y los que lleguen por la cola.
+    # PowerShell puede partir `--rounds=3` en `--rounds 3`: se vuelve a unir.
+    $scene = @()
+    if ($Extra) { $scene += $Extra }
+    if ($Mods) { $scene += "--mods" }
+    if ($Rounds -gt 0) { $scene += "--rounds=$Rounds" }
+    $norm = @()
+    $i = 0
+    while ($i -lt $scene.Count) {
+        $a = [string]$scene[$i]
+        if ($a -eq "--rounds" -and ($i + 1) -lt $scene.Count -and
+                ([string]$scene[$i + 1]) -match '^\d+$') {
+            $norm += "--rounds=" + [string]$scene[$i + 1]
+            $i += 2
+            continue
+        }
+        $norm += $a
+        $i += 1
+    }
+    if ($norm.Count -gt 0) {
+        $list += "--"
+        $list += $norm
+    }
+    $line = ($list -join ' ')
+    if ($DryRun) {
+        Write-Host "$Editor $line"
+        return
+    }
+    if (-not (Test-Path $Editor)) { throw "Falta el ejecutable GUI: $Editor" }
+    Start-Process -FilePath $Editor -ArgumentList $list
+    return
+}
+
+if ($DryRun) {
+    Write-Host "$Editor --editor --path `"$Game`""
     return
 }
 

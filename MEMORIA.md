@@ -85,7 +85,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds`; **instrucciones, progreso y resumen con p-valor en pantalla** | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py`, `docs/m0-ab-como-votar.md` |
-| Test A/B ciego | ⚠️ **18 pares: measured 9 / uniform 9, p=1.0**; el tiempo solo no se percibe con un clip genérico. Pivota a clips distintos por técnica (BE/BF/BG) | `game/data/ab_results.csv` |
+| Test A/B ciego | ⚠️ **primera ronda: 18 pares, measured 9 / uniform 9, p=1.0** (clip genérico). Ahora: 6 clips + 14 bases densas y 38 pares con `--mods`; falta el voto | `game/data/ab_results.csv`, `docs/m0-ab-como-votar.md` |
 | Referencia de animación | ✅ 564 animaciones y 997k keyframes medidos; 14 clips de katana volcados; 3 desvíos grandes vs nuestro clip | `scripts/ogre_keyframes.py`, `docs/referencia-kenshi.md` |
 
 ## 3. Decisiones cerradas

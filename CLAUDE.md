@@ -201,7 +201,9 @@ re env            :: PowerShell con entorno (JAVA_HOME, PATH, venv)
 re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
-re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
+re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV).
+                   ::   `--mods` = 38 pares (biblioteca completa, ~8 min);
+                   ::   `--rounds=N` repite; `-DryRun` solo imprime el comando.
 re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
