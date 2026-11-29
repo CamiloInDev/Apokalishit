@@ -1,23 +1,25 @@
 # M2 — combate jugable (mínimo con consecuencias)
 
 > Estado: **conectado y testeado, con varios números provisionales**. El golpe ya
-> hace algo: aplica `Damage.hit()` (modelo `hipotesis`, `docs/m1-dano.md`) a **una
-> parte del cuerpo**, la vida por zona baja, el bloqueo es una **tirada** de
-> `Damage.block_chance` con las skills medidas, y a 0 de vida (o con una parte
+> hace algo: aplica `Damage.hit()` (modelo de Ghidra, `docs/m1-dano.md`) a **una
+> parte del cuerpo**, con **la pieza de armadura de esa parte** (set por slots:
+> head/body/legs/feet/shirt), la vida por zona baja, el bloqueo es una **tirada**
+> de `Damage.block_chance` con las skills medidas, y a 0 de vida (o con una parte
 > mortal destruida) hay KO con reinicio. El **amago** existe: `C` dentro de la
 > ventana medida `[0, hesitate_s)` abandona la técnica sin golpe (estado `FEINT`),
 > y fuera de ella no aborta nada. Y hay **aturdimiento**: `cut into stun` de la
-> armadura acumula stun, al pasar el umbral el rival queda `STUN` (no puede
-> bloquear) y al segundo umbral cae KO.
+> pieza que cubre la zona acumula stun, al pasar el umbral el rival queda `STUN`
+> (no puede bloquear) y al segundo umbral cae KO.
 > Lo que **no** está medido —la vida, el reparto por parte, cuánto absorbe un
-> bloqueo, la escala del tambaleo— va marcado como provisional en el código y
-> aquí (ver §4).
+> bloqueo, la escala del tambaleo, el set por defecto y el apilado de capas— va
+> marcado como provisional en el código y aquí (ver §4).
 
 ## 1. Qué se conectó
 
 | Pieza | Dónde | Dato que consume |
 |---|---|---|
 | Luchador (vida, skills, equipo) | `game/scripts/fighter.gd` | `weapons.json`, `armors.json`, `stat_presets.json`, `constants.json` |
+| **Armadura por piezas** | `fighter.armor_by_slot` / `equip_set()` / `armor_for(part)` | `armors.json` (`slot`, `coverage_groups`, clase × material) |
 | **Vida por zona** | `fighter.part_max` / `part_damage` / `take_hit(dmg, part)` | `body_parts.json` (`type_16`) |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
 | **Aturdimiento** | `fighter.take_hit → stun_for()`, `tick()`, `is_staggered()` | `cut into stun`, `KO mult`, `knockout mult`, `stumble damage max`, `stun recovery rate` |
@@ -42,7 +44,7 @@ ESP → _new_attack()
   C después                → no aborta: el golpe sigue hasta su impacto
 
   si no bloquea:  impacto → parte = rotación determinista (PART_CYCLE)
-                            → Damage.hit(katana, armadura_p2, parte, skill, consts)
+                            → Damage.hit(katana, f2.armor_for(parte), parte, skill, consts)
                             → f2.take_hit(dict, parte)     # vida por parte + stun
   si bloquea:     clash    → mismo Damage.hit() escalado × 0.25
                             → f2.take_hit(dict, parte)     # idem, 25 %
@@ -108,15 +110,15 @@ Kenshi **no tiene barra de vida global**: acumula daño por parte. `type_16`
 ahí sale todo lo que aplica este carril. El reparto de vida entre partes **sí es
 provisional** (no existe en el FCS).
 
-| Parte | fracción (provisional) | vida con 500 | `KO mult` | `affects skills` | `affects move speed` | `death` | `severance` |
+| Parte | fracción (provisional) | vida con 150 | `KO mult` | `affects skills` | `affects move speed` | `death` | `severance` |
 |---|---|---|---|---|---|---|---|
-| `head` | 0,12 | 60 | **2,0** | **0,60** | 0,0 | sí | sí |
-| `chest` | 0,25 | 125 | 1,0 | 0,0 | 0,0 | sí | no |
-| `stomach` | 0,18 | 90 | 1,0 | 0,0 | **0,30** | sí | sí |
-| `left_arm` | 0,10 | 50 | 0,5 | 0,25 | 0,0 | no | sí |
-| `right_arm` | 0,10 | 50 | 0,5 | **1,00** | 0,0 | no | sí |
-| `left_leg` | 0,125 | 62,5 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
-| `right_leg` | 0,125 | 62,5 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
+| `head` | 0,12 | 18 | **2,0** | **0,60** | 0,0 | sí | sí |
+| `chest` | 0,25 | 37,5 | 1,0 | 0,0 | 0,0 | sí | no |
+| `stomach` | 0,18 | 27 | 1,0 | 0,0 | **0,30** | sí | sí |
+| `left_arm` | 0,10 | 15 | 0,5 | 0,25 | 0,0 | no | sí |
+| `right_arm` | 0,10 | 15 | 0,5 | **1,00** | 0,0 | no | sí |
+| `left_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
+| `right_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
 
 Todo lo de `KO mult`, `affects_*` y las banderas sale **tal cual** de
 `re/kenshi/dumps/type_16.csv` (exportado por `scripts/export_body_parts.py` a
@@ -132,7 +134,7 @@ Cómo se aplica:
 
 ```
 take_hit(dmg, part)  →  part_damage[part] += dmg.total      (sin recortar)
-                        hp = max(0, 500 − Σ part_damage)    (la suma manda)
+                        hp = max(0, 150 − Σ part_damage)    (la suma manda)
                         part_fraction = clamp(part_damage/part_max, 0, 1)
 
 skill de ataque  = skill(arma) × (1 − affects_skills[brazo que empuña] × fracción)
@@ -158,7 +160,8 @@ del modelo), de ahí que la skill de ataque dependa del brazo derecho.
 | `knockout time base` | 30 s | duración del KO; el tambaleo usa 30 × 0,02 = **0,6 s** (provisional) |
 
 ```
-stun_golpe = cut_final × cut_into_stun(armadura) × ko_mult(parte) × knockout_mult(toughness)
+stun_golpe = cut_final × cut_into_stun(PIEZA de esa parte) × ko_mult(parte)
+             × knockout_mult(toughness)
 stun      += stun_golpe ;  ko_buildup += stun_golpe
 
 stun >= 30        → STUN: staggered 0,6 s, el stun gastado (stun −= 30),
@@ -167,11 +170,63 @@ stun >= 30        → STUN: staggered 0,6 s, el stun gastado (stun −= 30),
 ko_buildup >= 90  → KO por aturdimiento (la vida que le queda NO se toca)
 ```
 
-Ejemplo real de la demo (`retired_soldier`, toughness 25, `armoured_rags`):
-`knockout_mult = 3,27`, pecho → **14,7** de stun por golpe (tambaleo al 3.º),
-cabeza → **29,4** (tambaleo al 2.º). El contundente **no** entra todavía en el
-stun: su vía va por `MedicalSystem` y no hay fórmula (`docs/m1-formula-ghidra.md`
-§8).
+El `cut_into_stun` es el de **la pieza que cubre esa parte** (§1.3): una zona sin
+armadura no convierte corte en stun, así que un luchador sin piezas no acumula
+aturdimiento (es la vía medida, no un descuido).
+
+Ejemplo con el set por defecto (`retired_soldier`, toughness 25 →
+`knockout_mult = 3,27`, katana a skill 50):
+
+| zona | pieza | corte que llega | `cut into stun` | stun/golpe |
+|---|---|---|---|---|
+| pecho | `chain_shirt` | 16,0 | 0,40 | **20,9** (tambaleo al 2.º) |
+| cabeza | `armoured_hood` | 7,0 | 0,30 | **13,7** (al 3.º) |
+| pierna | `drifter_s_leather_pants` | 16,8 | 0,50 | **27,4** (al 2.º) |
+| brazo | `armoured_rags` | 7,0 | 0,10 | **2,3** |
+
+El contundente **no** entra todavía en el stun: su vía va por `MedicalSystem` y no
+hay fórmula (`docs/m1-formula-ghidra.md` §8).
+
+### 1.3 Armadura por piezas (slots)
+
+Kenshi equipa por slots y cada pieza cubre unas partes. `fighter.gd` tiene
+`armor_by_slot` (`slot → pieza`), `equip_set(ids)` y `armor_for(part)`; `take_hit`
+y `stun_for` usan la pieza **de esa parte**, y esa misma pieza se pasa a
+`Damage.hit`.
+
+**Set por defecto** (`Fighter.DEFAULT_ARMOR_SET`, 5 piezas reales de `armors.json`):
+
+| slot | pieza | clase / material | cobertura (`coverage_groups`) | `cut into stun` | usa |
+|---|---|---|---|---|---|
+| `head` | `armoured_hood` | medium / plate | head 90 | 0,30 | cabeza |
+| `body` | `armoured_rags` | medium / plate | chest 90 · stomach 20 · arms 80 | 0,10 | brazos |
+| `legs` | `drifter_s_leather_pants` | light / leather | legs 90 | 0,50 | piernas |
+| `feet` | `drifter_s_boots` | light / leather | legs 40 | 0,40 | — (pierde contra el pantalón) |
+| `shirt` | `chain_shirt` | medium / chain (**slot 8**) | chest 100 · stomach 100 · arms 25 | 0,40 | pecho y estómago |
+
+**Selección de pieza** (`armor_for(part)`):
+
+```
+grupo  = Damage.part_group(part)          # chest, stomach, arms, legs, head
+mejor  = la pieza del set con MAS cobertura en ese grupo (estricta, > 0)
+empate = gana el orden ARMOR_PRIORITY: body → shirt → head → legs → feet
+ninguna cubre → {} (sin resistencia y sin cut into stun)
+```
+
+Consecuencias medidas que se ven en la demo:
+
+- la **camisa** (`shirt`, slot 8) gana el pecho y el estómago por cobertura
+  (100 > 90 / 20), y `Damage` le aplica su correctivo de slot **0,8 / 0,8 / 0,5**
+  (por eso el pecho resiste 0,47 y no 0,58);
+- el **cuerpo** sigue mandando en los brazos (80 > 25);
+- las **botas** nunca ganan: cubren `legs` 40 y el pantalón 90. En Kenshi son
+  capas; este modelo elige **una** pieza por parte (ver §5).
+
+Números con el set puesto (katana a skill 50, `damage.gd` v3): cabeza 7,0 ·
+pecho 16,0 · estómago 16,0 · brazos 7,0 · piernas 16,8 (−45 % a −77 % según la
+zona). Sin armadura, 30. Por eso la vida provisional bajó de 500 a **150**: con
+la tabla clase × material un golpe ya no hace 45, y 500 daba 30–70 golpes por
+combate.
 
 ## 2. Cómo se juega
 
@@ -186,21 +241,24 @@ re game -Play -Model
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `ESC` | salir |
 
-HUD (tres líneas):
+HUD (cuatro líneas):
 
 ```
-P1 500/500     P2 410/500  STUN 0.6s
-P2: cab 15 · pecho 80 · est 90 · brI 50 · brD 5 · piI 63 · piD 63
-Cut left | IMPACTO cab  -45.0  (P2 410/500)  t=0.688s
+P1 150/150     P2 134/150  STUN 0.6s
+P2: cab 18 · pecho 38 · est 38 · brI 18 · brD 18 · piI 19 · piD 19
+P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
+Cut left | IMPACTO cab [armoured_hood]  -7.0  (P2 134/150)  t=0.688s
 ```
 
 - Línea 1: vida total de los dos y, si toca, `STUN 0.6s` (aturdido) o
   `stun 12/30` (acumulando).
 - Línea 2: vida por zona de P2 (`·sev` marca una parte amputada).
-- Línea 3: técnica, fase (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`),
-  **parte golpeada**, daño aplicado, vida resultante y la tirada de bloqueo
-  (`bloqueo rival 33%`). Al KO: `P2 KO  -  reinicio en 2 s`; si una parte mortal
-  se destruyó: `P2 MUERTO  -  reinicio en 2 s`.
+- Línea 3: el **set de armadura** de P2 (una pieza por slot).
+- Línea 4: técnica, fase (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`),
+  **parte golpeada** y **pieza que la cubre** (`[armoured_hood]`), daño aplicado,
+  vida resultante y la tirada de bloqueo (`bloqueo rival 33%`). Al KO:
+  `P2 KO  -  reinicio en 2 s`; si una parte mortal se destruyó:
+  `P2 MUERTO  -  reinicio en 2 s`.
 
 **Qué parte se golpea**: `PART_CYCLE = [chest, head, right_arm, stomach,
 left_leg, left_arm, right_leg]`, rotando un paso por golpe cobrado. Es
@@ -227,13 +285,11 @@ Luchadores de la demo (skills de plantillas `STATS` **medidas**, no inventadas):
 | P1 (ataca) | `ninja_40` | 50 | 10 | 35 | — |
 | P2 (defiende) | `retired_soldier` | 10 | 25 | 25 | 70 + (25 − 50)/10 × 15 = **32,5 %** |
 
-Con la vida provisional de 500 (125 en el pecho, 60 en la cabeza): katana a
-skill 50 → **45 de corte** por golpe sin bloquear, **11,25** si bloquea. Cada
-parte aguanta ~2 golpes; el total, ~12. El pecho acumula 14,7 de stun por golpe
-(tambaleo al 3.º) y la cabeza 29,4 (al 2.º). La armadura (`armoured_rags`, pecho
-90 % de cobertura) aporta su `cut into stun` de 0,1 al aturdimiento, pero **hoy no
-reduce el daño**: los bonus medidos son 0 y la tabla clase × material sigue en
-Ghidra (`docs/m1-dano.md` §1).
+Con la vida provisional de **150** (pecho 37,5 · cabeza 18): katana a skill 50
+contra el set por defecto → **7,0–16,8 de corte** por golpe según la pieza
+(§1.3), **3,5–8,4** si bloquea; sin armadura, 30. Cada parte aguanta 2–4 golpes y
+el total ~12. El pecho acumula 20,9 de stun por golpe (tambaleo al 2.º), la
+cabeza 13,7 (al 3.º) y la pierna 27,4 (al 2.º).
 
 ## 3. Invariantes del test
 
@@ -292,30 +348,46 @@ Zonas y aturdimiento (`test_body_parts.gd`, 112 checks):
 | `STAGGER` | `interrupt()` corta la técnica en swing, no emite impacto, no se repite y cierra amago/cancelación |
 | arena | rotación determinista de partes, `Damage.hit` de esa parte aplicado, HUD con parte y zonas, aturdido no bloquea ni con `B`, y el atacante aturdido ve su técnica interrumpida |
 
+Armadura por piezas (`test_armor_slots.gd`, 94 checks):
+
+| Invariante | Qué comprueba |
+|---|---|
+| set por defecto | 5 piezas reales, una por slot (`head/body/legs/feet/shirt`), y las 7 partes tienen pieza |
+| resolución | cada parte va a **su** pieza por mayor cobertura: cabeza→`armoured_hood`, pecho/estómago→`chain_shirt`, brazos→`armoured_rags`, piernas→`drifter_s_leather_pants` |
+| desempate | a igual cobertura gana `body` (orden `ARMOR_PRIORITY`), y el orden del array no cambia el resultado |
+| sin cobertura | `armor_for` = `{}`, resistencia 0, `cut into stun` 0 y **sin stun** |
+| resistencia por pieza | cada pieza da su resistencia (0,47–0,77 con corte) y al menos 3 valores distintos |
+| slot 8 | la camisa es `slot_raw = 8` y su corte se multiplica por 0,8 (correctivo medido) |
+| stun por pieza | `stun_for` usa el `cut into_stun` de la pieza de esa parte (0,30 / 0,40 / 0,50 / 0,10) |
+| equipar | `equip_set` acepta Array y Dictionary, una pieza por slot (la última gana), `[]` deja sin armadura y `equip(id)` sigue equipando una sola |
+| reset | `reset()` **no** toca el set ni la resolución por parte |
+| arena | P1/P2 llevan el set, el HUD lista el set y el status nombra la pieza del pecho; el daño del pecho coincide con `Damage.hit` de **esa** pieza |
+
 ```bat
-re game -Test        :: 9 suites, exit 0
+re game -Test        :: 12 suites en game.ps1 (exit 0); + test_armor_slots.gd
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
-  --headless --path game -s scripts/test_fighter.gd    :: == LUCHADOR OK ==
+  --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
-  --headless --path game -s scripts/test_feint.gd      :: == AMAGO OK ==
+  --headless --path game -s scripts/test_feint.gd       :: == AMAGO OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
-  --headless --path game -s scripts/test_body_parts.gd :: == ZONAS OK ==
+  --headless --path game -s scripts/test_body_parts.gd  :: == ZONAS OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_armor_slots.gd :: == ARMADURA OK ==
 ```
 
-> **Si `damage.gd` cambia (v2 de Ghidra)**: los invariantes de vida/daño siguen
-> valiendo sin tocar nada (comparan contra `Damage.hit().total`, no contra
-> números). Lo único clavado a la fórmula actual de bloqueo son tres checks de
-> `block_chance` (70 / 82 / 55), los mismos que ya tiene `test_damage.gd`: si el
-> carril F cambia `block_chance`, hay que actualizar los dos ficheros. Ojo: este
-> carril llama a `Damage.hit(weapon, armor, part, skill, consts)` y lee
-> `damage.cut`; si v2 cambia la firma o esos campos, hay que adaptar
-> `fighter.gd`/`test_body_parts.gd`.
+> **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
+> tocar nada (comparan contra `Damage.hit().total`, no contra números). Lo único
+> clavado a la fórmula son los tres checks de `block_chance` (70 / 82 / 55), los
+> mismos que ya tiene `test_damage.gd`. Este carril llama a
+> `Damage.hit(weapon, armor_de_la_parte, part, skill, consts)` (y lee
+> `damage.cut`/`damage.stun`): si la firma o esos campos cambian, hay que adaptar
+> `fighter.gd` y sus tests.
 
 ## 4. Qué es provisional
 
 | Provisional | Valor | Por qué no está medido | Qué lo cierra |
 |---|---|---|---|
-| `Fighter.PROVISIONAL_MAX_HP` | 500 | no hay HP global ni por parte en ningún CSV: Kenshi acumula daño por **parte** (`LOCATIONAL_DAMAGE`) y sangre. 500 se elige para que un golpe de katana (45 medido) no destruya el pecho y dispare `death` en el acto | Ghidra/`MedicalSystem`: cómo se acumula el daño por parte y cuándo se cae |
+| `Fighter.PROVISIONAL_MAX_HP` | 150 | no hay HP global ni por parte en ningún CSV: Kenshi acumula daño por **parte** (`LOCATIONAL_DAMAGE`) y sangre. 150 se recalibró al aterrizar la tabla clase × material (un golpe de katana pasó de 45 a 7–17) para que un combate dure ~12 golpes | Ghidra/`MedicalSystem`: cómo se acumula el daño por parte y cuándo se cae |
 | `Fighter.PART_HP_FRACTION` | cabeza 0,12 · pecho 0,25 · estómago 0,18 · brazos 0,10 · piernas 0,125 | reparto entre partes: el FCS no lo trae (solo `bodypart degeneration rate`) | Ghidra: capacidad de daño por parte |
 | `Fighter.PROVISIONAL_LEG_MOVE` | 0,5 | `type_16` da `affects move speed` = 0,0 en las piernas; el cojeo va por el estado del miembro / `collapse` | `MedicalSystem`: efecto real de una pierna herida en la velocidad |
 | `Fighter.PROVISIONAL_KO_STUN_FACTOR` | 3 × (umbral 90) | no hay segunda constante de umbral en `type_27`; solo `stumble damage max` (40 × 0,75 = 30) | Ghidra: umbral real de KO por aturdimiento |
@@ -328,7 +400,9 @@ re game -Test        :: 9 suites, exit 0
 | hit-stop | 100 ms | constante de diseño del M0 | nada: Kenshi no lo expone |
 | `arena_model.FEINT_RECOVERY` | 0.25 s | Kenshi no expone cuánto cuesta amagar; 0.25 s es más corto que cualquier técnica de katana (0,69 s de `Cut left`) | Ghidra: si el amago consume la ventana de `hesitate`/`acceptable end time` o penaliza la siguiente técnica |
 | pose del amago | vuelve a `idle` en el acto | no hay clip de amago: `bone_clip.gd` solo genera windup→impacto y las 44 técnicas son ataques/bloqueos/esquivas | un clip propio de amago (carril A / Blender), retimeado a la ventana |
-| armadura sin efecto | resistencia 0 | bonus medidos 0 + tabla clase × material ausente | carril F: ya confirmó la estructura (armadura 0..0.9 / 0..0.8) y está aterrizando en `damage.gd` v2 |
+| **una capa por parte** | la pieza de mayor cobertura gana | Kenshi **apila** capas (camisa debajo del cuerpo) y suma/resiste por capas; aquí se elige una sola pieza por parte | Ghidra: cómo combina el motor varias piezas en la misma zona |
+| **set por defecto** | `DEFAULT_ARMOR_SET` (5 piezas) | elegir las piezas es decisión de demo; son reales y cubren las 7 zonas | equipo por facción/personaje (`CHARACTER` + `ARMOUR`) |
+| **calidad de la pieza** | la del `armors.json` (`level_bonus`, `quality` = 1,0) | la calidad de una **instancia** (Rusted Junk…Edgewalkers) no está aplicada; `Damage` usa `level_bonus × 0,01 + quality` | gradas de armadura (`WEAPON_MANUFACTURER` para armas ya está; para armaduras falta el equivalente) |
 
 Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su API),
 `constants.json`, `weapons.json`, `armors.json`, `skills.json`,
@@ -337,11 +411,11 @@ Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su AP
 ## 5. Qué falta
 
 **De Ghidra (carril F):**
-1. Orden de operaciones del daño y la tabla clase × material × calidad. La
-   estructura **ya está confirmada** (topes efectivos 15/75, corte por skill,
-   contundente por fuerza, armadura 0..0.9 / 0..0.8, perforante multiplica) y
-   está aterrizando en `damage.gd` v2; este carril la hereda sin cambios porque
-   solo llama a `Damage.hit()`.
+1. Orden de operaciones del daño y la tabla clase × material × calidad: **ya
+   implementado** en `damage.gd` v3 (topes 15/75, corte por skill, contundente por
+   fuerza, armadura 0..0.9 / 0..0.8, perforante multiplica, slot 8, reach). Este
+   carril lo hereda sin cambios porque solo llama a `Damage.hit()`; lo que falta
+   es la **calidad por instancia** y el **apilado de capas** (ver §4).
 2. Qué hace exactamente un bloqueo: si resta daño, lo anula o lo convierte en
    `cut into stun` (el `cut into stun` **ya se usa** para el aturdimiento; falta
    saber si el bloqueo también lo toca).
@@ -367,8 +441,8 @@ paso exacto de `docs/m1-formula-ghidra.md` §10.4.
 - Carril A: clip de amago (hoy la pose cae a `idle` en el acto) y, en la arena
   procedural (`arena.gd`, sin modelo), `C` sigue llamando a `can_cancel()`: allí
   no se conectó el amago porque esa arena es del carril A.
-- Carril B: armaduras por slot con su cobertura real por parte; hoy el luchador
-  lleva **una** pieza y se consulta su `coverage_groups`.
+- Carril B: calidades de armadura por fabricante (como ya hay para armas) para
+  que la pieza tenga su `quality` de instancia; el slot/cobertura ya se consume.
 - Carril G: un selector de plantilla por personaje/facción en vez de dos ids
   fijos en `arena_model.gd`.
 
@@ -389,14 +463,15 @@ paso exacto de `docs/m1-formula-ghidra.md` §10.4.
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento, `tick()`, `interrupt` de efectos, `take_hit(dmg, part)` |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento, `tick()`, **armadura por slots** (`armor_by_slot`, `equip_set`, `armor_for`), `take_hit(dmg, part)` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | partes en impacto/clash, rotación determinista, HUD de zonas y STUN, corte del atacante aturdido |
-| `game/data/body_parts.json` | **nuevo**: partes y constantes de stun medidas (`type_16` + `type_27`) |
-| `scripts/export_body_parts.py` | **nuevo**: exportador reproducible (`--dumps` para worktrees sin volcado) |
-| `game/scripts/test_body_parts.gd` | **nuevo**: 112 checks de zonas, efectos y stun |
-| `game/scripts/test_fighter.gd` | 48 checks (el KO por total ahora pega a extremidades para no caer por `death`) |
+| `game/scripts/arena_model.gd` | partes en impacto/clash, **pieza de la parte** en el HUD, set por defecto, rotación determinista, HUD de zonas y STUN, corte del atacante aturdido |
+| `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
+| `scripts/export_body_parts.py` | exportador reproducible (`--dumps` para worktrees sin volcado) |
+| `game/scripts/test_body_parts.gd` | 112 checks de zonas, efectos y stun (ajustado a piezas por parte) |
+| `game/scripts/test_armor_slots.gd` | **nuevo**: 94 checks de set, resolución por parte, slot 8 y stun por pieza |
+| `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | `-Test` incluye `test_fighter.gd`, `test_feint.gd` y `test_body_parts.gd` (9 suites) |
+| `scripts/game.ps1` | **sin tocar**: tiene 12 suites; `test_armor_slots.gd` lo engancha el coordinador |
 | `docs/m2-combate.md` | este documento |

@@ -46,11 +46,11 @@ const ARMORS_PATH := "res://data/armors.json"
 const PRESETS_PATH := "res://data/stat_presets.json"
 const BODY_PARTS_PATH := "res://data/body_parts.json"
 
-## Vida inicial: PROVISIONAL, ver cabecera. Con el dano medido de una katana a
-## skill 50 (~45 por golpe) 100 de vida hacia que UN golpe destruyera el pecho
-## (25) y activara la bandera `death` de `type_16` en el acto; 500 deja ~2 golpes
-## por parte y ~12 al total, con la misma proporcion entre partes.
-const PROVISIONAL_MAX_HP := 500.0
+## Vida inicial: PROVISIONAL, ver cabecera. Con la tabla clase x material
+## medida (`damage.gd` v3) un golpe de katana a skill 50 hace 7-17 segun la
+## pieza (antes 45 sin tabla); 500 de vida daba 30-70 golpes. 150 deja ~2-3
+## golpes por parte y ~12 al total, con la misma proporcion entre partes.
+const PROVISIONAL_MAX_HP := 150.0
 ## Fraccion del dano que pasa cuando el golpe se bloquea: PROVISIONAL.
 const PROVISIONAL_BLOCK_DAMAGE_MULT := 0.25
 ## Skill de relleno para plantillas incompletas: PROVISIONAL.
@@ -75,6 +75,26 @@ const PART_HP_FRACTION := {
 
 ## Brazo que empuna el arma (la katana va en `hand.R` del modelo).
 const WEAPON_HAND := "right_arm"
+
+## Slots de armadura que modela Kenshi (`armors.json` -> `slot`). El slot 8
+## (`shirt`) es una capa y `Damage` le aplica su correctivo (0.8 / 0.8 / 0.5).
+const ARMOR_SLOTS := ["head", "body", "legs", "feet", "shirt"]
+## Orden de desempate al elegir pieza por parte: si dos cubren igual, gana la
+## primera de esta lista (cuerpo antes que camisa, que es la capa de debajo).
+const ARMOR_PRIORITY := ["body", "shirt", "head", "legs", "feet"]
+
+## Set por defecto: 5 piezas REALES de `armors.json`, una por slot.
+## Elegidas para que cada parte tenga su pieza y para que se vean los dos
+## efectos medidos: la camisa (slot 8) gana el pecho/estomago por cobertura y su
+## correctivo de slot se nota; las botas quedan por debajo del pantalon en la
+## pierna (el modelo no apila capas, ver docs/m2-combate.md).
+const DEFAULT_ARMOR_SET := [
+	"armoured_hood",            # head  (medium plate, head 90, cut into stun 0.30)
+	"armoured_rags",            # body  (medium plate, chest 90 / stomach 20 / arms 80)
+	"drifter_s_leather_pants",  # legs  (light leather, legs 90, cut into stun 0.50)
+	"drifter_s_boots",          # feet  (light leather, legs 40: por debajo del pantalon)
+	"chain_shirt",              # shirt (medium chain, chest 100 / stomach 100 / arms 25)
+]
 
 ## Coeficiente PROVISIONAL de pierna en la velocidad. `type_16` trae
 ## `affects move speed` = 0.0 en las piernas (solo Stomach 0.3): en Kenshi el
@@ -114,6 +134,8 @@ var weapon: Dictionary = {}
 var armor: Dictionary = {}
 var weapon_id := ""
 var armor_id := ""
+## Armadura por slot: `slot -> pieza de armors.json` (head/body/legs/feet/shirt).
+var armor_by_slot: Dictionary = {}
 ## Ultimo golpe recibido (el dict de `Damage.hit()` ya aplicado).
 var last_damage: Dictionary = {}
 ## Ultima probabilidad usada por `block_roll()` (0..100).
@@ -217,12 +239,103 @@ static func preset_values(preset_id: String, presets: Array = []) -> Dictionary:
 
 
 ## Resuelve los ids contra el JSON medido. Cadena vacia = sin arma / sin armadura.
+## `p_armor_id` equipa UNA pieza en su slot (compatibilidad con el prototipo de
+## una sola armadura); para un conjunto completo, `equip_set()`.
 func equip(p_weapon_id: String, p_armor_id := "") -> void:
 	var d := data()
 	weapon_id = p_weapon_id
-	armor_id = p_armor_id
 	weapon = {} if p_weapon_id == "" else DMG.weapon_by_id(d.weapons, p_weapon_id)
-	armor = {} if p_armor_id == "" else DMG.armor_by_id(d.armors, p_armor_id)
+	if p_armor_id == "":
+		equip_set([])
+	else:
+		equip_set([p_armor_id])
+
+
+## Equipa un conjunto. Acepta un Array de ids o un Dictionary `slot -> id`.
+## Cada pieza va a su slot (`armors.json.slot`); una pieza por slot.
+func equip_set(ids) -> void:
+	var d := data()
+	armor_by_slot = {}
+	if ids is Array:
+		for id in ids:
+			_add_armor_piece(d.armors, String(id), "")
+	elif ids is Dictionary:
+		for slot in ids:
+			_add_armor_piece(d.armors, String(ids[slot]), String(slot))
+	_sync_armor_ref()
+
+
+## Set por defecto: las 5 piezas de `DEFAULT_ARMOR_SET`.
+func equip_default_set() -> void:
+	equip_set(DEFAULT_ARMOR_SET)
+
+
+func _add_armor_piece(armors: Array, id: String, slot_hint: String) -> void:
+	if id == "":
+		return
+	var piece: Dictionary = DMG.armor_by_id(armors, id)
+	if piece.is_empty():
+		return
+	var slot := slot_hint if slot_hint != "" else String(piece.get("slot", ""))
+	if slot == "":
+		return
+	armor_by_slot[slot] = piece
+
+
+## `armor`/`armor_id` siguen existiendo como atajo del slot `body` (o de la
+## primera pieza del set) para el codigo y los tests antiguos.
+func _sync_armor_ref() -> void:
+	armor = {}
+	armor_id = ""
+	if armor_by_slot.has("body"):
+		armor = armor_by_slot["body"]
+	elif not armor_by_slot.is_empty():
+		armor = armor_by_slot[armor_by_slot.keys()[0]]
+	armor_id = String(armor.get("id", ""))
+
+
+## Slot cuya pieza cubre esa parte con MAS cobertura (`coverage_groups`). Si
+## ninguna la cubre, "". En empate gana `ARMOR_PRIORITY`.
+func armor_slot_for(part: String) -> String:
+	var group := DMG.part_group(part)
+	var best_slot := ""
+	var best_cov := 0.0
+	for slot in ARMOR_PRIORITY:
+		var piece = armor_by_slot.get(slot, {})
+		if not (piece is Dictionary) or (piece as Dictionary).is_empty():
+			continue
+		var groups: Dictionary = piece.get("coverage_groups", {})
+		var cov := float(groups.get(group, 0.0))
+		if cov > best_cov:
+			best_cov = cov
+			best_slot = String(slot)
+	return best_slot
+
+
+## Pieza que cubre esa parte (o `{}` si ninguna). Es la que se pasa a
+## `Damage.hit(..., part, ...)` y la que da `cut into stun`.
+func armor_for(part: String) -> Dictionary:
+	var slot := armor_slot_for(part)
+	if slot == "":
+		return {}
+	return armor_by_slot.get(slot, {})
+
+
+## Id corto de la pieza que cubre la parte, para el HUD ("-" si no hay).
+func armor_id_for(part: String) -> String:
+	var piece := armor_for(part)
+	return String(piece.get("id", "-")) if not piece.is_empty() else "-"
+
+
+## Resumen del set para el HUD: ids de las piezas en orden de slot, unidos por
+## " · " ("sin armadura" si no hay ninguna).
+func armor_set_text() -> String:
+	var bits := []
+	for slot in ARMOR_SLOTS:
+		var piece = armor_by_slot.get(slot, {})
+		if piece is Dictionary and not piece.is_empty():
+			bits.append(String(piece.get("id", "")))
+	return " · ".join(bits) if not bits.is_empty() else "sin armadura"
 
 
 func skill(skill_id: String) -> float:
@@ -348,17 +461,17 @@ func is_staggered() -> bool:
 	return stagger_timer > 0.0
 
 
-## Stun de un golpe. Via confirmada: `cut into stun` de la armadura (0..1) por el
-## `KO mult` de la parte (medido) por `knockout mult` segun toughness. Si el
-## modelo de dano ya devuelve `stun`, se usa como base. El contundente todavia no
-## entra: su via va por `MedicalSystem` y no hay formula (formula-ghidra §8).
+## Stun de un golpe. Via confirmada: `cut into stun` de la PIEZA que cubre esa
+## parte (0..1) por el `KO mult` de la parte (medido) por `knockout mult` segun
+## toughness. `Damage.hit()` ya devuelve ese `stun` calculado con la pieza de la
+## parte; una parte sin cobertura no acumula stun (no hay `cut into stun`).
+## El contundente todavia no entra: su via va por `MedicalSystem` y no hay
+## formula (docs/m1-formula-ghidra.md §8).
 func stun_for(damage: Dictionary, part: String) -> float:
 	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
-	var cis := clampf(float(armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
-	var base := float(damage.get("stun", 0.0))
-	# `Damage.hit` v2 devuelve stun 0 si la parte no esta cubierta. En el
-	# prototipo el luchador lleva UNA pieza: si no hay cobertura, se usa su
-	# `cut_into_stun` igualmente (documentado en docs/m2-combate.md).
+	var piece := armor_for(part)
+	var cis := DMG.cut_into_stun(piece, part)
+	var base := float(damage.get("stun", cut * cis))
 	if base <= 0.0:
 		base = cut * cis
 	return maxf(0.0, base * part_coef(part, "ko_mult", 1.0) * ko_skill_factor())

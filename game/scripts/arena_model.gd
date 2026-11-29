@@ -59,8 +59,6 @@ const P1_PRESET := "ninja_40"
 const P2_PRESET := "retired_soldier"
 const P1_WEAPON := "katana"
 const P2_WEAPON := "katana"
-const P1_ARMOR := "armoured_rags"
-const P2_ARMOR := "armoured_rags"
 
 var techs: Array = []
 var selector
@@ -114,11 +112,15 @@ func _build_scene() -> void:
 	p2 = _spawn_fighter(Color(0.25, 0.65, 0.35), Vector3(0.9, 0, 0), PI / 2.0)
 
 	var presets := F.load_presets()
-	f1 = F.new("P1", P1_WEAPON, P1_ARMOR, F.preset_values(P1_PRESET, presets),
+	f1 = F.new("P1", P1_WEAPON, "", F.preset_values(P1_PRESET, presets),
 			F.PROVISIONAL_MAX_HP, 101)
 	# el rival conserva su propio dado: la tirada de bloqueo es reproducible
-	f2 = F.new("P2", P2_WEAPON, P2_ARMOR, F.preset_values(P2_PRESET, presets),
+	f2 = F.new("P2", P2_WEAPON, "", F.preset_values(P2_PRESET, presets),
 			F.PROVISIONAL_MAX_HP, 202)
+	# armadura POR PIEZAS: set por defecto (head/body/legs/feet/shirt), 5 piezas
+	# reales de armors.json; cada parte usa la que la cubre (`armor_for`)
+	f1.equip_default_set()
+	f2.equip_default_set()
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -243,12 +245,12 @@ func _on_impact(_hit: int) -> void:
 			TL.State.STAGGER] or tl.blocked or not _round_live():
 		return
 	var part := _next_part()
-	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, part,
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var res: Dictionary = f2.take_hit(dmg, part)
-	status = "%s | IMPACTO %s  -%.1f  (P2 %s)  t=%.3fs%s" % [
-		tl.tech.id, _part_label(part), float(res.applied), f2.hp_text(), tl.t,
-		_hit_notes(res)]
+	status = "%s | IMPACTO %s [%s]  -%.1f  (P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, _part_label(part), f2.armor_id_for(part), float(res.applied),
+		f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 
@@ -262,13 +264,13 @@ func _on_clash() -> void:
 	# El bloqueo no anula el golpe: entra el mismo `Damage.hit()` escalado por el
 	# factor PROVISIONAL de fighter.gd, en la parte que tocaba.
 	var part := _next_part()
-	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, part,
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	var res: Dictionary = f2.take_hit(reduced, part)
-	status = "%s | CLASH %s  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
-		tl.tech.id, _part_label(part), float(res.applied), f2.hp_text(), tl.t,
-		_hit_notes(res)]
+	status = "%s | CLASH %s [%s]  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, _part_label(part), f2.armor_id_for(part), float(res.applied),
+		f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 
@@ -438,6 +440,6 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     %s %s%s\nP2: %s\n%s" % [
+	hud.text = "%s %s     %s %s%s\nP2: %s\nP2 arm: %s\n%s" % [
 		f1.label, f1.hp_text(), f2.label, f2.hp_text(), stun,
-		f2.parts_text(), status]
+		f2.parts_text(), f2.armor_set_text(), status]

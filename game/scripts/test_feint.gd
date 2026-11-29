@@ -205,7 +205,7 @@ func _test_zero_damage() -> void:
 	# mismo cableado que la arena: el impacto aplica Damage.hit al rival
 	var tl = TL.new(tech)
 	tl.impact.connect(func(_i):
-		f2.take_hit(DMG.hit(f1.weapon, f2.armor, "chest", f1.attack_skill(), consts)))
+		f2.take_hit(DMG.hit(f1.weapon, f2.armor_for("chest"), "chest", f1.attack_skill(), consts)))
 	tl.start()
 	_run_until(tl, float(tech.phases.hesitate_s) - 0.02)
 	tl.feint()
@@ -219,7 +219,7 @@ func _test_zero_damage() -> void:
 	# control: la misma tecnica sin amagar SI baja la vida
 	var tl_ok = TL.new(tech)
 	tl_ok.impact.connect(func(_i):
-		f2.take_hit(DMG.hit(f1.weapon, f2.armor, "chest", f1.attack_skill(), consts)))
+		f2.take_hit(DMG.hit(f1.weapon, f2.armor_for("chest"), "chest", f1.attack_skill(), consts)))
 	tl_ok.start()
 	_run_until(tl_ok, float(tech.playback_s) + 0.1)
 	_check(f2.hp < f2.max_hp, "control: sin amago el mismo golpe si hace dano")

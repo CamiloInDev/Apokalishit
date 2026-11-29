@@ -88,7 +88,7 @@ func _test_damage_applied() -> void:
 	print("\n-- dano aplicado (sin bloqueo) --")
 	var f = _fighter()
 	var katana := DMG.weapon_by_id(weapons, "katana")
-	var dmg := DMG.hit(katana, f.armor, "chest", f.attack_skill(), consts)
+	var dmg := DMG.hit(katana, f.armor_for("chest"), "chest", f.attack_skill(), consts)
 	_check(float(dmg["total"]) > 0.0, "un golpe de katana hace dano (>0)")
 	_check(String(dmg["model_status"]) == DMG.MODEL_STATUS,
 			"el golpe usa el estado del modelo de dano")
@@ -121,7 +121,7 @@ func _test_block_reduction() -> void:
 	print("\n-- dano con bloqueo (factor provisional) --")
 	var f = _fighter()
 	var katana := DMG.weapon_by_id(weapons, "katana")
-	var dmg := DMG.hit(katana, f.armor, "chest", f.attack_skill(), consts)
+	var dmg := DMG.hit(katana, f.armor_for("chest"), "chest", f.attack_skill(), consts)
 	var total: float = float(dmg["total"])
 
 	# bloqueo perfecto: no entra nada

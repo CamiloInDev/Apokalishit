@@ -75,7 +75,7 @@ func _fighter(preset := "retired_soldier", max_hp := F.PROVISIONAL_MAX_HP, seed 
 ## El mismo golpe que hace la arena, a una parte concreta.
 func _hit(f, part: String) -> Dictionary:
 	var katana := DMG.weapon_by_id(weapons, "katana")
-	return DMG.hit(katana, f.armor, part, f.attack_skill(), consts)
+	return DMG.hit(katana, f.armor_for(part), part, f.attack_skill(), consts)
 
 
 func _sum_parts(f) -> float:
@@ -196,7 +196,7 @@ func _test_effects() -> void:
 
 	# brazo que empuna (derecho) al 100 %: skill de ataque 0
 	var katana := DMG.weapon_by_id(weapons, "katana")
-	var arm_dmg := DMG.hit(katana, f.armor, "right_arm", 10.0, consts)
+	var arm_dmg := DMG.hit(katana, f.armor_for("right_arm"), "right_arm", 10.0, consts)
 	arm_dmg["total"] = float(f.part_max["right_arm"])
 	f.take_hit(arm_dmg, "right_arm")
 	_check(absf(f.part_fraction("right_arm") - 1.0) <= TOL, "brazo derecho destruido")
@@ -236,15 +236,17 @@ func _test_effects() -> void:
 			"las dos piernas se multiplican (0.5 x 0.5)")
 
 	# KO mult: la cabeza acumula el doble de aturdimiento que el pecho.
-	# Sin armadura: el corte que llega es el mismo y solo cambia el KO mult
-	# (con `armoured_rags` el pecho resiste .765 y la cabeza no, y el ratio
-	# compararia cosas distintas).
+	# Las dos partes con la MISMA pieza (`armour_shek` cubre cabeza y pecho con
+	# la misma clase, material y `cut into stun`), asi el corte que llega es el
+	# mismo y solo cambia el `KO mult` de la parte.
 	var a = _fighter()
 	var b = _fighter()
-	a.armor = {}
-	b.armor = {}
+	a.equip_set(["armour_shek"])
+	b.equip_set(["armour_shek"])
 	var da := _hit(a, "head")
 	var db := _hit(b, "chest")
+	_check(absf(float(da.get("cut", 0.0)) - float(db.get("cut", 0.0))) <= TOL,
+			"control: cabeza y pecho reciben el mismo corte con la misma pieza")
 	_check(absf(a.stun_for(da, "head") - 2.0 * b.stun_for(db, "chest")) <= TOL,
 			"KO mult: la cabeza aturde el doble que el pecho")
 
@@ -294,8 +296,9 @@ func _test_stun() -> void:
 	_check(absf(f.stun) <= TOL and not f.is_staggered(), "empieza sin aturdimiento")
 
 	var dmg := _hit(f, "chest")
-	var cis := clampf(float(f.armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
+	var cis := DMG.cut_into_stun(f.armor_for("chest"), "chest")
 	var base := float(dmg.get("stun", float(dmg.cut) * cis))
+	_check(cis > 0.0, "el pecho lo cubre una pieza con cut into stun > 0 (%.2f)" % cis)
 	var expected := base * f.part_coef("chest", "ko_mult") * f.ko_skill_factor()
 	var res: Dictionary = f.take_hit(dmg, "chest")
 	_check(absf(float(res.stun_gain) - expected) <= TOL,
@@ -331,8 +334,11 @@ func _test_stun() -> void:
 	_check(absf(f.stun) <= TOL, "el aturdimiento se recupera del todo")
 
 	# KO por el segundo umbral: vida de sobra para que no caiga por dano ni por
-	# la bandera `death` antes de que el acumulado llegue al umbral de KO
+	# la bandera `death` antes de que el acumulado llegue al umbral de KO, y una
+	# pieza de cabeza (sin `cut into stun` no hay stun: es la via de la armadura)
 	var g = _fighter("retired_soldier", 2000.0)
+	g.equip_set(["armoured_hood"])
+	_check(not g.armor_for("head").is_empty(), "control: la cabeza tiene pieza")
 	var ko_hit := 0
 	while not g.is_ko() and ko_hit < 100:
 		g.take_hit(_hit(g, "head"), "head")
@@ -413,7 +419,7 @@ func _test_arena() -> void:
 	arena.tl.advance(float(tech.phases.impact_s) + 0.01)
 	_check(arena.hit_index == 1, "un impacto consume una parte de la rotacion")
 	var katana := DMG.weapon_by_id(weapons, "katana")
-	var expected := DMG.hit(katana, arena.f2.armor, "chest",
+	var expected := DMG.hit(katana, arena.f2.armor_for("chest"), "chest",
 			arena.f1.attack_skill_effective(), arena.consts)
 	_check(absf((hp_before - arena.f2.hp) - float(expected.total)) <= TOL,
 			"el impacto aplica el Damage.hit de esa parte")
