@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 15 suites headless en verde (`re game -Test`).
+  con rig articulado. 16 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -82,6 +82,12 @@ tiempos y fórmulas, y se reimplementa.
 - **Árbitro de IA**: composición por facción/rol, líder, `attack_slots` medidos
   (1 + racial; beak 3, leviathan 4) y topes 10/30 (`game/scripts/ai_director.gd`,
   `docs/m2-ia.md`, 133 checks).
+- **Economía M2**: 541 items, 159 listas de vendedor, 327 tiendas y 21 grupos de
+  loot; precio con margen medido y supuestos marcados (`game/data/economy.json`,
+  `game/scripts/economy.gd`, `docs/m2-economia.md`, 113 checks).
+- **Limb/KO**: `limb` 0..4 por técnica manda la parte golpeada (11 de 44), KO
+  por sangre 75 s y piernas/brazos deshabilitados (`game/scripts/fighter.gd`,
+  `docs/m2-combate.md`, 144 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
@@ -114,7 +120,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para
