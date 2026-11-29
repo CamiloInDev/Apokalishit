@@ -28,6 +28,7 @@ const CS := preload("res://scripts/clip_selector.gd")
 const BC := preload("res://scripts/bone_clip.gd")
 const CL := preload("res://scripts/clip_lateral.gd")
 const CD := preload("res://scripts/clip_downward.gd")
+const CF := preload("res://scripts/clip_fit.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
 const TOL := 0.002
@@ -279,26 +280,46 @@ func _test_build() -> void:
 			"duracion == playback_s medido (%.3f)" % float(lat.duration))
 	_check(absf(float((lat.anim as Animation).length) - float(lat.duration)) < TOL,
 			"length del clip == duracion del retimer")
-	_check((lat.anim as Animation).get_track_count() == 13,
-			"lateral: 13 tracks (%d)" % (lat.anim as Animation).get_track_count())
-	_check((lat.source as Animation).get_track_count() == 13,
-			"lateral: el clip de origen tambien tiene 13")
-	# Cut left termina en el impacto (playback == impact): 4 marcas
-	_check(lat.retimer.src_marks.size() == 4,
-			"Cut left termina en el impacto: 4 marcas (%d)" % lat.retimer.src_marks.size())
+	# con el volcado local `Cut left` usa el clip DENSO (20 tracks, 12-20 claves
+	# por hueso); sin el, el de 5 poses (13 tracks). Las dos cosas son validas.
+	var dense_lat := bool(lat.get("dense", false))
+	_check(dense_lat == CF.available("chop left"),
+			"Cut left: denso solo si hay volcado de `chop left` (%s)" % str(dense_lat))
+	var lat_tracks := (lat.anim as Animation).get_track_count()
+	_check(lat_tracks == (20 if dense_lat else 13),
+			"lateral: %d tracks (%d)" % [20 if dense_lat else 13, lat_tracks])
+	_check((lat.source as Animation).get_track_count() == lat_tracks,
+			"lateral: el clip de origen trae los mismos %d" % lat_tracks)
+	if dense_lat:
+		_check(lat_tracks == 20 and int(lat.keys_total) > 200,
+				"lateral denso: 20 huesos y %d claves" % int(lat.keys_total))
+		_check(_dense_keys_ok(lat.anim as Animation), "lateral denso: 12-20 claves por track")
+		_check(float(lat.duration) == float(lat_tech.playback_s)
+				or absf(float(lat.duration) - float(lat_tech.playback_s)) < TOL,
+				"lateral denso: el retimer lleva la base a playback_s")
+	else:
+		# Cut left termina en el impacto (playback == impact): 4 marcas
+		_check(lat.retimer.src_marks.size() == 4,
+				"Cut left termina en el impacto: 4 marcas (%d)"
+				% lat.retimer.src_marks.size())
 
 	var down_tech := DATA.by_id(base, "Downward cut")
 	var down := CS.build(sk, skel_path, down_tech)
 	_check(String(down.clip) == "descendente",
 			"Downward cut construye el clip descendente")
 	_check(bool(down.valid), "el retimer descendente es valido")
-	_check((down.anim as Animation).get_track_count() == 12,
-			"descendente: 12 tracks (%d)" % (down.anim as Animation).get_track_count())
-	_check((down.source as Animation).get_track_count() == 12,
-			"descendente: el clip de origen tambien tiene 12")
-	_check(down.retimer.src_marks.size() == 5,
-			"Downward cut trae 5 marcas (pico incluido): %d"
-			% down.retimer.src_marks.size())
+	var dense_down := bool(down.get("dense", false))
+	_check(dense_down == CF.available("chop down"),
+			"Downward cut: denso solo si hay volcado (%s)" % str(dense_down))
+	var down_tracks := (down.anim as Animation).get_track_count()
+	_check(down_tracks == (20 if dense_down else 12),
+			"descendente: %d tracks (%d)" % [20 if dense_down else 12, down_tracks])
+	_check((down.source as Animation).get_track_count() == down_tracks,
+			"descendente: el clip de origen trae los mismos %d" % down_tracks)
+	if not dense_down:
+		_check(down.retimer.src_marks.size() == 5,
+				"Downward cut trae 5 marcas (pico incluido): %d"
+				% down.retimer.src_marks.size())
 	_check(absf(float(down.duration) - float(down_tech.playback_s)) < TOL,
 			"descendente: duracion == playback_s medido (%.3f)" % float(down.duration))
 
@@ -314,15 +335,21 @@ func _test_build() -> void:
 		_check(String(c.clip) == String(row[1]),
 				"%s -> clip %s" % [String(row[0]), String(row[1])])
 		_check(bool(c.valid), "%s: retimer valido" % String(row[0]))
-		_check((c.anim as Animation).get_track_count() == int(row[2]),
-				"%s: %d tracks (%d)" % [String(row[0]), int(row[2]),
+		var dense_c := bool(c.get("dense", false))
+		var anim_name := String(tech.get("animation", "")).to_lower()
+		_check(dense_c == CF.available(anim_name),
+				"%s: denso == hay volcado (%s)" % [String(row[0]), str(dense_c)])
+		var want := 20 if dense_c else int(row[2])
+		_check((c.anim as Animation).get_track_count() == want,
+				"%s: %d tracks (%d)" % [String(row[0]), want,
 				(c.anim as Animation).get_track_count()])
 		_check(absf(float(c.duration) - float(tech.playback_s)) < TOL,
 				"%s: duracion == playback_s (%.3f)" % [String(row[0]),
 				float(c.duration)])
-		_check(c.retimer.src_marks.size() == int(row[3]),
-				"%s: %d marcas (%d)" % [String(row[0]), int(row[3]),
-				c.retimer.src_marks.size()])
+		if not dense_c:
+			_check(c.retimer.src_marks.size() == int(row[3]),
+					"%s: %d marcas (%d)" % [String(row[0]), int(row[3]),
+					c.retimer.src_marks.size()])
 
 	var sag_tech := DATA.by_id(base, "ma Double strike")
 	var sag := CS.build(sk, skel_path, sag_tech)
@@ -331,9 +358,10 @@ func _test_build() -> void:
 	_check(bool(sag.valid), "el retimer sagital es valido")
 	_check((sag.anim as Animation).get_track_count() == 12,
 			"sagital: 12 tracks (%d)" % (sag.anim as Animation).get_track_count())
-	# el descendente usa EL MISMO juego de tracks que el sagital
-	_check(_paths(down.source) == _paths(sag.source),
-			"descendente y sagital animan los mismos 12 huesos")
+	# sin volcado, el descendente usa EL MISMO juego de tracks que el sagital
+	if not dense_down:
+		_check(_paths(down.source) == _paths(sag.source),
+				"descendente y sagital animan los mismos 12 huesos")
 
 	# compatibilidad: las claves de BoneClip.build estan todas, mas `clip`
 	var raw := BC.build(sk, skel_path, sag_tech)
@@ -403,11 +431,13 @@ func _test_uniform() -> void:
 	var lat := CS.build(sk, skel_path, DATA.by_id(base, "Cut left"))
 	var lat_uni := CS.uniform_variant(lat)
 	_check(lat_uni is Animation, "uniform_variant devuelve una Animation")
-	_check(lat_uni.get_track_count() == 13,
-			"uniforme lateral conserva los 13 tracks (%d)" % lat_uni.get_track_count())
+	_check(lat_uni.get_track_count() == (lat.anim as Animation).get_track_count(),
+			"uniforme lateral conserva los tracks (%d)" % lat_uni.get_track_count())
 	_check(absf(lat_uni.length - float(lat.duration)) < TOL,
 			"uniforme lateral dura lo mismo (%.3f)" % lat_uni.length)
-	var n: int = lat.retimer.src_marks.size()
+	# el control uniforme tiene las MISMAS claves que la fuente: las marcas del
+	# retimer en un clip de 5 poses, las 12-20 por hueso en uno denso
+	var n: int = (lat.source as Animation).track_get_key_count(0)
 	var times := _key_times(lat_uni, 0)
 	_check(times.size() == n, "uniforme lateral: %d claves (%d)" % [n, times.size()])
 	if times.size() == n and n >= 2:
@@ -432,14 +462,14 @@ func _test_uniform() -> void:
 	var down := CS.build(sk, skel_path, DATA.by_id(base, "Downward cut"))
 	var down_uni := CS.uniform_variant(down)
 	_check(down_uni is Animation, "uniform_variant descendente devuelve una Animation")
-	_check(down_uni.get_track_count() == 12,
-			"uniforme descendente conserva los 12 tracks (%d)"
+	_check(down_uni.get_track_count() == (down.anim as Animation).get_track_count(),
+			"uniforme descendente conserva los tracks (%d)"
 			% down_uni.get_track_count())
 	_check(absf(down_uni.length - float(down.duration)) < TOL,
 			"uniforme descendente dura lo mismo (%.3f)" % down_uni.length)
 	_check(_same_poses(down.source, down_uni),
 			"uniforme descendente usa las MISMAS poses")
-	var dn: int = down.retimer.src_marks.size()
+	var dn: int = (down.source as Animation).track_get_key_count(0)
 	var dtimes := _key_times(down_uni, 0)
 	_check(dtimes.size() == dn, "uniforme descendente: %d claves (%d)"
 			% [dn, dtimes.size()])
@@ -489,9 +519,15 @@ func _same_poses(src: Animation, retimed: Animation) -> bool:
 func _test_rest() -> void:
 	print("\n-- reposo --")
 	var idle := CS.idle_animation(sk, skel_path)
-	_check(idle.get_track_count() == 13,
-			"idle de arena/A-B = superconjunto de 13 tracks (%d)" % idle.get_track_count())
+	_check(idle.get_track_count() == 20,
+			"idle de arena/A-B = superconjunto de 20 tracks (%d)" % idle.get_track_count())
 	_check(_has_path(idle, "shoulder.R"), "idle resetea la clavicula (shoulder.R)")
+	_check(_has_path(idle, "neck") and _has_path(idle, "head"),
+			"idle resetea cuello y cabeza (los clips densos los animan)")
+	_check(_has_path(idle, "hand.L") and _has_path(idle, "foot.L"),
+			"idle resetea el lado izquierdo")
+	_check(_has_rotation_track(idle, "hips"),
+			"idle trae la rotacion de cadera (los clips densos la animan)")
 	_check(_has_position_track(idle, "hips"), "idle trae el track de posicion de cadera")
 	_check(idle.length > 0.99, "idle de 1 s (%.2f)" % idle.length)
 
@@ -533,8 +569,8 @@ func _test_arena_scene() -> void:
 		_check(String(arena.clip_kind) == expected,
 				"clip_kind (%s) == regla para %s" % [arena.clip_kind, arena.tl.tech.id])
 		var installed: Animation = arena.p1.ap.get_animation_library("").get_animation("idle")
-		_check(installed != null and installed.get_track_count() == 13,
-				"la arena instala el idle de 13 tracks")
+		_check(installed != null and installed.get_track_count() == 20,
+				"la arena instala el idle de 20 tracks")
 	arena.queue_free()
 	await process_frame
 
@@ -643,9 +679,11 @@ func _test_ab_scene() -> void:
 	await process_frame
 	_check(String(ab.cur.get("clip", "")) == CS.CLIP_LATERAL,
 			"intento forzado: clip=lateral")
-	_check(ab.anim_a.get_track_count() == 13 and ab.anim_b.get_track_count() == 13,
-			"lateral medido y uniforme: 13 tracks (%d/%d)"
-			% [ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
+	var lat_tracks := 20 if CF.available("chop left") else 13
+	_check(ab.anim_a.get_track_count() == lat_tracks
+			and ab.anim_b.get_track_count() == lat_tracks,
+			"lateral medido y uniforme: %d tracks (%d/%d)"
+			% [lat_tracks, ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
 
 	# dos votos simulados (lo que hace `--auto` sin teclas): uno descendente,
 	# otro sagital y otro lateral, para que el CSV lleve los tres valores
@@ -653,9 +691,11 @@ func _test_ab_scene() -> void:
 	await process_frame
 	_check(String(ab.cur.get("clip", "")) == CS.CLIP_DESCENDENTE,
 			"intento forzado: clip=descendente")
-	_check(ab.anim_a.get_track_count() == 12 and ab.anim_b.get_track_count() == 12,
-			"descendente medido y uniforme: 12 tracks (%d/%d)"
-			% [ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
+	var down_tracks := 20 if CF.available("chop down") else 12
+	_check(ab.anim_a.get_track_count() == down_tracks
+			and ab.anim_b.get_track_count() == down_tracks,
+			"descendente medido y uniforme: %d tracks (%d/%d)"
+			% [down_tracks, ab.anim_a.get_track_count(), ab.anim_b.get_track_count()])
 	ab._record(2)
 	await process_frame
 	_check(String(ab.cur.get("clip", "")) == CS.CLIP_SAGITAL,
@@ -727,6 +767,23 @@ func _has_position_track(a: Animation, bone: String) -> bool:
 				and String(a.track_get_path(ti)).ends_with(":" + bone):
 			return true
 	return false
+
+
+func _has_rotation_track(a: Animation, bone: String) -> bool:
+	for ti in a.get_track_count():
+		if a.track_get_type(ti) == Animation.TYPE_ROTATION_3D \
+				and String(a.track_get_path(ti)).ends_with(":" + bone):
+			return true
+	return false
+
+
+## Un clip denso trae 12-20 claves por track (no una por frame ni 8 a mano).
+func _dense_keys_ok(a: Animation) -> bool:
+	for ti in a.get_track_count():
+		var n := a.track_get_key_count(ti)
+		if n < 12 or n > 20:
+			return false
+	return a.get_track_count() > 0
 
 
 func _key_times(a: Animation, track: int) -> Array:

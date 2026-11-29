@@ -72,6 +72,7 @@ const CL := preload("res://scripts/clip_lateral.gd")
 const CH := preload("res://scripts/clip_heavy.gd")
 const CB := preload("res://scripts/clip_bigchop.gd")
 const CC := preload("res://scripts/clip_combo.gd")
+const CF := preload("res://scripts/clip_fit.gd")
 
 const CLIP_SAGITAL := "sagital"
 const CLIP_DESCENDENTE := "descendente"
@@ -173,8 +174,17 @@ static func _matches(tech: Dictionary, keys: Array) -> bool:
 ## Clip retimeado a la tecnica, con la forma de `BoneClip.build` mas `clip`.
 ## El `clip` se guarda en el diccionario para que `uniform_variant()` sepa a que
 ## modulo despachar sin volver a mirar la tecnica.
+##
+## Si el volcado local de la animacion base existe (`re/kenshi/reference/`,
+## ignorado por git), se devuelve el clip DENSO de `clip_fit.gd` (12-20 claves
+## por hueso, error <= 4.5 grados en las marcas) y `dense = true`. Si no existe
+## (maquina sin la referencia, CI), cae al clip de 5-7 poses de siempre: el
+## juego nunca depende del volcado.
 static func build(sk: Skeleton3D, skeleton_path: String, tech: Dictionary) -> Dictionary:
 	var kind := kind_of(tech)
+	var dense := dense_clip(sk, skeleton_path, tech, kind)
+	if not dense.is_empty():
+		return dense
 	var clip: Dictionary
 	if kind == CLIP_LATERAL:
 		clip = CL.build(sk, skeleton_path, tech)
@@ -192,12 +202,43 @@ static func build(sk: Skeleton3D, skeleton_path: String, tech: Dictionary) -> Di
 	return clip
 
 
+## Clip denso para la animacion base de la tecnica, o `{}` si no hay volcado.
+## `kind` se recibe ya calculado para no repetir la regla.
+static func dense_clip(sk: Skeleton3D, skeleton_path: String, tech: Dictionary,
+		kind: String = "") -> Dictionary:
+	var name := String(tech.get("animation", "")).to_lower()
+	if name.is_empty() or not CF.available(name):
+		return {}
+	var fit: Dictionary = CF.fitted(sk, skeleton_path, name)
+	if not bool(fit.get("fitted", false)):
+		return {}
+	var retimer := CF.retimer_for(fit, tech)
+	var anim: Animation = retimer.retime_animation(fit["anim"] as Animation)
+	return {
+		"anim": anim,
+		"source": fit["anim"],
+		"retimer": retimer,
+		"duration": retimer.duration(),
+		"valid": retimer.is_valid(),
+		"skeleton_path": skeleton_path,
+		"clip": kind_of(tech) if kind.is_empty() else kind,
+		"dense": true,
+		"animation": name,
+		"keys_total": int(fit.get("keys_total", 0)),
+	}
+
+
 ## Control del A/B ciego: las MISMAS poses repartidas por igual. Despacha al
 ## modulo que construyo el clip (`clip`), asi cada plano se compara contra si
 ## mismo. Si el diccionario no trae `clip` (p. ej. el de `BoneClip.build` a
 ## secas) se asume sagital.
 static func uniform_variant(measured: Dictionary) -> Animation:
 	var kind := String(measured.get("clip", CLIP_SAGITAL))
+	# un clip denso no tiene modulo propio: se reparte por igual respetando el
+	# numero de claves y las poses de cada track (mismo contrato del A/B)
+	if bool(measured.get("dense", false)):
+		return uniform_times(measured["source"] as Animation,
+				float(measured.get("duration", 0.0)))
 	if kind == CLIP_LATERAL:
 		return CL.uniform_variant(measured)
 	if kind == CLIP_COMBO:
@@ -229,9 +270,60 @@ static func rest_animation(sk: Skeleton3D, skeleton_path: String,
 	return BC.rest_animation(sk, skeleton_path)
 
 
+## Control uniforme generico: las MISMAS poses y el MISMO numero de claves, con
+## los tiempos repartidos por igual hasta `duration`. Es el control que usa el
+## A/B para un clip denso (no hay modulo `uniform_variant` por base).
+static func uniform_times(src: Animation, duration: float) -> Animation:
+	var out := Animation.new()
+	out.length = duration
+	if src == null:
+		return out
+	for ti in src.get_track_count():
+		var dst := out.add_track(src.track_get_type(ti))
+		out.track_set_path(dst, src.track_get_path(ti))
+		out.track_set_interpolation_type(dst, src.track_get_interpolation_type(ti))
+		var n := src.track_get_key_count(ti)
+		for k in n:
+			var t := 0.0 if n <= 1 else duration * float(k) / float(n - 1)
+			out.track_insert_key(dst, t, src.track_get_key_value(ti, k))
+	return out
+
+
 ## Reposo SEGURO para el AnimationPlayer de la arena y del A/B: el clip lateral
 ## es un superconjunto de los otros dos (13 tracks; los 12 + la clavicula), asi
 ## que sirve de idle para los tres y no deja la clavicula pegada cuando termina
 ## un barrido (el AnimationPlayer no toca los tracks que la animacion no trae).
+## Los clips DENSOS animan 20 huesos (19 + cadera), asi que el idle se completa
+## con el resto del rig en su pose de reposo: al cambiar de un clip denso a uno
+## de 5 poses no queda ningun hueso congelado con la ultima pose.
 static func idle_animation(sk: Skeleton3D, skeleton_path: String) -> Animation:
-	return CL.rest_animation(sk, skeleton_path)
+	var anim := CL.rest_animation(sk, skeleton_path)
+	return _complete_rest(anim, sk, skeleton_path)
+
+
+## Anade al reposo los huesos del rig de `clip_fit` que falten (cuello, cabeza,
+## brazo izquierdo, muneca izquierda...). Los valores son la pose de reposo del
+## hueso (`rest * identidad`), la misma convencion que `BonePose.local_basis`.
+static func _complete_rest(anim: Animation, sk: Skeleton3D,
+		skeleton_path: String) -> Animation:
+	if sk == null:
+		return anim
+	var have := {}
+	for ti in anim.get_track_count():
+		have["%d|%s" % [anim.track_get_type(ti), String(anim.track_get_path(ti))]] = true
+	var rig: Dictionary = CF.rig_for(sk)
+	var index: Dictionary = rig["index"]
+	for bone_name in CF.MAPPING:
+		var name := String(bone_name)
+		if not index.has(name):
+			continue
+		var path := "%s:%s" % [skeleton_path, name]
+		if have.has("%d|%s" % [Animation.TYPE_ROTATION_3D, path]):
+			continue
+		var bone := int(index[name])
+		var ti := anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(ti, NodePath(path))
+		var rest := sk.get_bone_rest(bone).basis.get_rotation_quaternion()
+		anim.track_insert_key(ti, 0.0, rest)
+		anim.track_insert_key(ti, anim.length, rest)
+	return anim

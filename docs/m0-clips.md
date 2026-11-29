@@ -27,6 +27,30 @@ orden importa: `heavy downcut v2` contiene "heavy" pero su `animation` es
 `test_clip_selector.gd` contrasta las seis listas contra los dos JSON: **82 de
 82** técnicas construyen con el clip y la duración medidos.
 
+### 0.1 Modo denso (clips ajustados a la medida)
+
+`build()` intenta primero **el clip denso** de `clip_fit.gd` para la animación
+base de la técnica (`chop down`, `chop left`, `bigchopv2`, `heavy downcut`,
+`downward combo`): 12–20 claves por hueso muestreadas de la referencia, error
+**≤ 4.5° en las marcas** y cadera 0.000 m. Si el volcado local no está
+(`re/kenshi/reference/`, ignorado por git; máquina nueva o CI), cae sin avisar
+al clip de 5–7 poses. El diccionario devuelto lleva `dense = true` y
+`keys_total`; el control uniforme del A/B reparte esas mismas claves por igual
+(`uniform_times`), y el idle pasa a **20 tracks** (19 huesos + cadera) para que
+un clip denso no deje el cuello o el brazo izquierdo congelados al terminar.
+
+```text
+clip             dur  claves  fuente  marcas  p95   max   vs 5 poses
+chop down       0.967    313     780    2.98  2.24  4.61   0.64 m
+chop left       1.067    331     840    3.30  2.75  6.43   0.40 m
+bigchopv2       2.833    400    2160    4.46  8.11 17.43   1.08 m
+heavy downcut   1.633    400    1260    4.11  3.33  7.32   0.71 m
+downward combo  1.733    400    1350    3.02  4.44  8.90   0.88 m
+```
+
+`vs 5 poses` es cuánto se desviaba el clip de 5 poses anterior en la mano: la
+reconstrucción densa es la que se acerca a la medida.
+
 ```bat
 :: suite 13 (dentro de re.cmd game -Test)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^

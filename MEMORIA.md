@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 35 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 36 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -75,11 +75,12 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip de hueso real | ✅ 12 tracks (5 poses, pico al 55 % del hesitate, yaw y cadera), 78 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
 | Coreografía de la hoja | ✅ amago con la punta a y=1.55 y golpe a y=1.19, z=-1.47; barrido lateral 0.75 m | `bone_clip.gd` (`WRIST`, yaw) |
 | Clip lateral propio | ✅ `kiriharai` medido: 75 checks, arco lateral 0.75 m, 13 tracks | `game/scripts/clip_lateral.gd`, `docs/m0-clip-lateral.md` |
-| Selector de clip | ✅ **6 clips** cableados: 42 sagital / 17 descendente / 14 lateral / 2 pesado / 4 bigchop / 3 combo | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
+| Selector de clip | ✅ **6 clips** cableados: 42 sagital / 17 descendente / 14 lateral / 2 pesado / 4 bigchop / 3 combo; **modo denso** (clips de 12-20 claves, ≤4.5°) | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
 | Clip descendente propio | ✅ 90 checks; el descendente queda en 17 de 82 al entrar los clips nuevos | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
 | Clip de golpe pesado | ✅ `bigchopv2`: 6 poses, 13 tracks, punta a 2.62 m; 122 checks | `game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md` |
 | Clip `heavy downcut` | ✅ pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
 | Clip combo | ✅ 7 poses, 13 tracks, **2 picos** en los dos impactos; 130 checks | `game/scripts/clip_combo.gd`, `docs/m0-clip-combo.md` |
+| Clip denso | ✅ 5 animaciones base reconstruidas con 12-20 claves (≤4.5° en las marcas, 60-81 % menos claves que el volcado); 177 checks | `game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -300,7 +301,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 35 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto)
+re game -Test       :: 36 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -334,9 +335,10 @@ Falta, en orden:
    2/6, descendente 7/12). No hay evidencia de que el reparto temporal se
    perciba con **un solo clip genérico**. La conclusión no es “el feel no es
    Kenshi”: es que hay que cambiar las **poses**, no solo los tiempos.
-2. **Biblioteca de clips distintos**: ✅ **cableada** (6 clips; 42/17/14/2/4/3).
-   La arena y el A/B ya eligen por técnica, no por un clip único. Falta repetir
-   la votación con `--mods --rounds=3` y clips densos (carril BI).
+2. **Biblioteca de clips distintos**: ✅ **cableada** (6 clips; 42/17/14/2/4/3)
+   y ✅ **clips densos** para las 5 bases (12-20 claves, ≤4.5°). La arena y el
+   A/B ya eligen por técnica, no por un clip único. Falta repetir la votación
+   con `--mods --rounds=3`.
 3. **Segunda pasada del clip**: la hoja aún apunta abajo-adelante (el puño no
    permite más) y el paso no tiene IK; se ataca primero con datos.
 3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
@@ -450,6 +452,7 @@ el juego.
 | 2026-11-29 | **Clip combo** (carril BG): 7 poses y 2 picos que caen en `impact_s`/`impact2_s`; 130 checks |
 | 2026-11-29 | **Texto en el saludo** (carril BH): `TextPack` con hash propio y placeholders; la tecla `T` pinta la línea real; 144 checks (suite 35) |
 | 2026-11-29 | **Selector de seis clips**: pesado, bigchop y combo cableados (42/17/14/2/4/3 de 82); la suite 13 los contrasta contra los JSON |
+| 2026-11-29 | **Clips densos** (carril BI): 5 animaciones base muestreadas de la referencia con 12-20 claves y ≤4.5° en las marcas; el selector los usa y cae al clip de 5 poses si no hay volcado |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -462,7 +465,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (35 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (36 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;

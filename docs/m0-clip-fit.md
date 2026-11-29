@@ -227,8 +227,9 @@ usan estas bases.
 
 ## 8. Qué falta
 
-1. **Cablear el selector** (`clip_selector.gd` es del coordinador): elegir
-   `ClipFit` para estas 5 animaciones y `retimer_for` para las fases.
+1. ~~Cablear el selector~~ — **hecho** (`clip_selector.gd`): `build()` usa
+   `dense_clip()` si hay volcado, `uniform_times()` para el control del A/B y un
+   idle de 20 tracks. Ver `docs/m0-clips.md` §0.1.
 2. **A/B ciego con los clips densos** (`re game -Play -AB`): esto mide parecido,
    no "se siente mejor"; y el A/B anterior salió sin evidencia justo porque los
    clips eran la misma plantilla.

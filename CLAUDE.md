@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 35 suites headless en verde (`re game -Test`).
+  con rig articulado. 36 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -36,6 +36,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Selector de clip**: 6 clips por técnica — 42 sagital / 17 descendente /
   14 lateral / 2 pesado / 4 bigchop / 3 combo de 82 (`clip_selector.gd`,
   `docs/m0-clips.md`).
+- **Clips densos**: las 5 animaciones base se reconstruyen desde la referencia
+  medida con 12-20 claves por hueso (≤4.5° en las marcas, 60-81 % menos claves
+  que el volcado). El selector los usa y, sin el volcado local, cae al clip de
+  5 poses (`game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md`, 177 checks).
 - **Clip descendente**: `zangeki1` recreado (90 checks); con los seis clips el
   descendente queda en 17 de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).
@@ -193,7 +197,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para
