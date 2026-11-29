@@ -262,6 +262,54 @@ el valor (`value`, `price`) se calcula y se muestra, no se ingresa.
 
 Suite: `game/scripts/test_arena_loot.gd` (68 checks, suite 20 de `re game -Test`).
 
+### 5.2 Tratamientos: los items que curan (carril AM)
+
+La economía ya tenía los items médicos en `economy.json`, pero nadie los
+consumía. Ahora `Fighter.apply_treatment(item_id, part)` (§1.8 de
+`docs/m2-combate.md`) los usa **sin inventario y sin mutarlos**: lee `function`
+y `charges` del catálogo y devuelve lo que costaría.
+
+| item id | `function` | `charges` | `base_value` | tratamiento |
+|---|---|---|---|---|
+| `basic_first_aid_kit` | 1 | 150 | 200 | **venda** (decisión de demo, ver abajo) |
+| `standard_first_aid_kit` | 1 | 400 | 500 | botiquín |
+| `advanced_first_aid_kit` | 1 | 1.000 | 1.000 | botiquín |
+| `splint_kit` | 2 | 100 | 600 | **no modelado** (falta fractura) |
+| `advanced_splint_kit` | 2 | 100 | 1.500 | **no modelado** |
+| `medical_supplies` | 0 | 1 | 200 | material, no cura |
+
+`item function` es un enum del `ITEM` (no del FCS de economía):
+`1` botiquín, `2` entablillado, `3` comida, `8` drogas, `11` planos,
+`12` robótica, `13` documento. `medical_supplies` es un **material de
+fabricación**: no cura por sí solo.
+
+El gasto sale de dos constantes medidas de `type_27`, no del precio:
+`medkit drain 1` **20.0** y `medkit drain 99` **0.5** cargos por pase,
+interpoladas por la skill `medic` (1..99); `heal rate mult` **0.25** decide
+cuánto cura un pase (`part_max × 0.25`). `constants.json` v4 no las exporta
+todavía: `fighter.gd` las lleva con su campo de origen.
+
+**Qué falta (marcado, no inventado):**
+
+- **No existe item «venda»** en el `items.csv` base: el modelo usa el botiquín
+  básico como venda. Si se quiere una venda real hace falta un item propio (o
+  un campo de tipo de uso).
+- **`splint_kit` / `advanced_splint_kit`** existen y se venden, pero no hay
+  modelo de fractura (`collapse part` es derribo, no fractura): se rechazan con
+  error claro.
+- **Sin inventario y sin caja:** `charges` no se descuenta, no hay
+  `medical_supplies` consumidos, ni precio de compra/venta del tratamiento. El
+  resultado informa de `charges` y `charges_available`.
+- **Sin skill/tiempo:** el motor cura por tiempo (`medic speed mult` 3.0,
+  `resting heal rate mult` 2.0) y da XP (`XP rate medic 1/99`, 15/150). Aquí un
+  pase es instantáneo y la skill solo abarata cargos.
+- **Sin `vendor money`:** los botiquines se pueden comprar/vender con
+  `Economy.price` (son `trade_item`), pero la caja del tendero sigue sin
+  volcado (§8).
+
+Suite: `game/scripts/test_treatment.gd` (121 checks, suite 23 de
+`re game -Test`), que además comprueba que el catálogo **no se muta**.
+
 ## 6. Qué falta de Ghidra
 
 1. **Cómo se combinan** los multiplicadores de `type_27` (¿se multiplican entre
@@ -304,6 +352,10 @@ negativos** (id repetido, valor negativo, flag no booleana, margen fuera de
 rango, producto colgando, counts descuadrados, tienda → vendor inexistente,
 hueco entre tiers, campo desconocido, ingrediente inexistente). Si alguno pasa
 la validación, sale con 1.
+
+El consumo de los items médicos lo prueba `game/scripts/test_treatment.gd`
+(121 checks, **sí** va en `re game -Test`, suite 23): usa `charges` y
+`function` del catálogo y comprueba que no se muta (§5.2).
 
 ## 8. Límites conocidos
 

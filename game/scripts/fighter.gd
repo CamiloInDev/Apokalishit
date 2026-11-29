@@ -22,6 +22,9 @@ extends RefCounted
 ##                               sin ataque), no penaliza un porcentaje
 ##   - duracion del KO ......... 75 s = `blunt damage 99` x `damage multiplier`
 ##                               (`0x1406447D0`), no `knockout time base`
+##   - tratamientos ............ `heal rate mult` 0.25 y `medkit drain 1/99`
+##                               20/0.5 (`type_27`), `function`/`charges` del
+##                               item (`economy.json`); venda/botiquin, §1.8
 ##   - aturdimiento ............ **PROTOTIPO**: `cut into stun` + `KO mult` +
 ##                               `knockout mult` + `stumble damage max`; el
 ##                               `MedicalSystem` no acumula stun ni aplica
@@ -55,6 +58,10 @@ const ARMORS_PATH := "res://data/armors.json"
 const PRESETS_PATH := "res://data/stat_presets.json"
 const BODY_PARTS_PATH := "res://data/body_parts.json"
 const RACES_PATH := "res://data/race_stats.json"
+## Catalogo de items (`economy.json`): de ahi salen `function` y `charges` de los
+## botiquines. Se carga PEREZOSAMENTE (solo al primer tratamiento): 740 KB que
+## no hacen falta para pelear.
+const ECONOMY_PATH := "res://data/economy.json"
 
 ## Vida inicial: PROVISIONAL, ver cabecera. Con la tabla clase x material
 ## medida (`damage.gd` v3) un golpe de katana a skill 50 hace 7-17 segun la
@@ -157,6 +164,35 @@ const BLOOD_CUT_UNIT := 15.0
 ## ninguna herida abierta (asi las perdidas pequenas no matan).
 const BLOOD_RECOVERY_RATE := 0.3
 
+## --- Tratamientos: venda y botiquin (docs/m2-combate.md §1.8) --------------
+## Valores MEDIDOS de `type_27` (`GLOBAL CONSTANTS`), con su campo del FCS:
+##   `float.heal rate mult`          0.25
+##   `float.medkit drain 1`         20.0
+##   `float.medkit drain 99`         0.5
+##   `float.resting heal rate mult`  2.0   (descanso: NO se usa todavia)
+## `constants.json` v4 aun no los exporta, asi que se leen de `constants` si
+## algun dia llegan (claves `healing.*` o en la raiz) y si no se usan estos
+## literales. El ORIGEN de cada uno queda en `docs/m2-combate.md` §1.8.
+const HEAL_RATE_MULT := 0.25
+const MEDKIT_DRAIN_1 := 20.0
+const MEDKIT_DRAIN_99 := 0.5
+## `float.function` de ITEM: 1 = botiquin de primeros auxilios, 2 = entablillado.
+## (3 comida, 8 drogas, 11 planos, 12 robotica, 13 documento...).
+const ITEM_FUNCTION_MEDKIT := 1
+const ITEM_FUNCTION_SPLINT := 2
+## Tipos de tratamiento del modelo.
+const TREATMENT_VENDA := "venda"
+const TREATMENT_MEDKIT := "botiquin"
+## Reparto de los items REALES de `economy.json`. **No existe un item "venda"
+## en el FCS** (solo botiquines `function 1` y entablillados `function 2`), asi
+## que el botiquin BASICO hace de venda (solo corta el sangrado) y el estandar /
+## avanzado de botiquin (cura una parte). Es una decision de demo, marcada.
+const TREATMENT_KIND_BY_ID := {
+	"basic_first_aid_kit": TREATMENT_VENDA,
+	"standard_first_aid_kit": TREATMENT_MEDKIT,
+	"advanced_first_aid_kit": TREATMENT_MEDKIT,
+}
+
 ## Duracion del tambaleo = `knockout time base` (30 s) x este factor:
 ## PROVISIONAL. Los 30 s medidos son la duracion de un KO, no de un tambaleo.
 const PROVISIONAL_STAGGER_SCALE := 0.02
@@ -176,6 +212,8 @@ const WEAPON_SKILL := {
 }
 
 static var _data_cache := {}
+## Indice perezoso de `economy.json` (`id -> item`), solo para tratamientos.
+static var _item_cache := {}
 
 var label := "P1"
 var max_hp := PROVISIONAL_MAX_HP
@@ -329,6 +367,20 @@ static func preset_values(preset_id: String, presets: Array = []) -> Dictionary:
 			return values.duplicate(true) if values is Dictionary else {}
 	push_error("Fighter: plantilla de skills no encontrada: " + preset_id)
 	return {}
+
+
+## Item de `economy.json` por id (`{}` si no existe). Perezoso: la primera vez
+## indexa los 541 items y lo cachea por proceso. NO se muta: el tratamiento solo
+## LEE `function` y `charges` (no hay inventario, ver `apply_treatment`).
+static func item_by_id(item_id: String) -> Dictionary:
+	if _item_cache.is_empty():
+		var raw = DMG.load_json(ECONOMY_PATH)
+		if raw is Dictionary:
+			for entry in raw.get("items", []):
+				if entry is Dictionary and entry.has("id"):
+					_item_cache[String(entry["id"])] = entry
+	var item = _item_cache.get(item_id, {})
+	return item if item is Dictionary else {}
 
 
 ## Resuelve los ids contra el JSON medido. Cadena vacia = sin arma / sin armadura.
@@ -816,6 +868,182 @@ func take_hit(damage: Dictionary, part := "chest", bleed_mult := 1.0) -> Diction
 			"staggered": staggered, "severed": severed, "dead": is_dead(),
 			"blood": blood, "blood_loss": blood_loss_accum,
 			"ko_blood": ko_by_blood}
+
+
+# --- Tratamientos: venda y botiquin (docs/m2-combate.md §1.8) ----------------
+## Aplica un item de curacion a UNA parte (o a lo que toque).
+##
+##   apply_treatment("basic_first_aid_kit")            -> venda: corta el sangrado
+##   apply_treatment("standard_first_aid_kit", "chest") -> botiquin: cura el pecho
+##   apply_treatment("standard_first_aid_kit")          -> cura la parte mas danada
+##
+## QUE HACE (y que NO)
+##   - **venda** (botiquin basico): cierra TODAS las heridas abiertas
+##     (`wound_bleed_mult = 0`, `bleed_rate = 0`); la sangre se recupera con el
+##     tiempo con `blood recovery rate` (0.3/s, medido) en `tick()`.
+##   - **botiquin**: quita `part_max x heal rate mult` (0.25, medido) de
+##     `part_damage` y gasta `medkit drain` cargos (20 a medic 1 -> 0.5 a 99,
+##     interpolado; medido). Una parte destruida pero NO amputada vuelve a ser
+##     usable al bajar de su capacidad.
+##   - **NO revive**: muerto, KO por vida o KO por sangre -> error y nada cambia.
+##   - **NO muta el item**: no hay inventario; `charges` se calcula y se informa.
+##
+## PROVISIONAL (marcado, ver docs/m2-combate.md §4): que un "pase" sea
+## instantaneo y cure 25 % de la capacidad; que la venda use el mismo `medkit
+## drain`; el reparto de botiquines por id (no existe item "venda" en el FCS).
+func apply_treatment(item_id: String, part := "") -> Dictionary:
+	var item := item_by_id(item_id)
+	if item.is_empty():
+		return _treatment_fail("item desconocido: " + item_id)
+	var kind := treatment_kind(item_id, item)
+	if kind == "":
+		if int(item.get("function", -1)) == ITEM_FUNCTION_SPLINT:
+			return _treatment_fail("entablillado no modelado: " + item_id)
+		return _treatment_fail("no es un item de tratamiento: " + item_id)
+	if is_dead():
+		return _treatment_fail("muerto: el tratamiento no revive")
+	if ko_by_blood or blood <= BLOOD_KO_THRESHOLD:
+		return _treatment_fail(
+				"KO por sangre: no se revierte con tratamiento (temporizador medido)")
+	if hp <= 0.0:
+		return _treatment_fail("KO por vida: el tratamiento no revive")
+
+	var charges := medkit_drain()
+	var available := float(item.get("charges", 0.0))
+	if not is_finite(charges) or charges < 0.0:
+		return _treatment_fail("cargos invalidos para " + item_id)
+	if available <= 0.0:
+		return _treatment_fail("sin cargos: " + item_id)
+	if charges > available:
+		return _treatment_fail("sin cargos: %s necesita %.1f y tiene %.1f"
+				% [item_id, charges, available])
+
+	var out := {
+		"ok": true, "item_id": item_id, "kind": kind, "part": "",
+		"charges": charges, "charges_available": available,
+		"hp_before": hp, "hp_after": hp,
+		"blood_before": blood, "blood_after": blood,
+		"bleed_before": bleed_rate, "bleed_after": bleed_rate,
+		"healed": 0.0, "part_before": 0.0, "part_after": 0.0,
+		"usable_before": true, "usable_after": true,
+	}
+
+	if kind == TREATMENT_VENDA:
+		# La venda cierra TODAS las heridas abiertas: el modelo no lleva un
+		# vendaje por parte (Kenshi venda miembro a miembro; aqui una accion).
+		wound_bleed_mult = 0.0
+		bleed_rate = compute_bleed_rate()
+		var resumed := BLOOD_RECOVERY_RATE   # puntos/s que recuperara en `tick`
+		out["bleed_after"] = bleed_rate
+		out["blood_after"] = blood
+		out["hp_after"] = hp
+		out["recovery_rate"] = resumed
+		return out
+
+	# Botiquin: una parte (la mas danada si no se indica).
+	var p := part if part != "" else worst_damaged_part()
+	if p == "":
+		return _treatment_fail("sin partes danadas que curar")
+	if not part_max.has(p):
+		return _treatment_fail("parte desconocida: " + p)
+	if is_severed(p):
+		return _treatment_fail("parte amputada: no se cura con botiquin (%s)" % p)
+	var before := float(part_damage.get(p, 0.0))
+	if before <= 0.0:
+		return _treatment_fail("sin dano en la parte: " + p)
+	var usable_before := is_usable(p)
+	var healed := _heal_part(p, medkit_heal_points(p))
+	out["part"] = p
+	out["part_before"] = before
+	out["part_after"] = float(part_damage.get(p, 0.0))
+	out["usable_before"] = usable_before
+	out["usable_after"] = is_usable(p)
+	out["healed"] = healed
+	out["hp_after"] = hp
+	out["blood_after"] = blood
+	out["bleed_after"] = bleed_rate
+	return out
+
+
+func _treatment_fail(message: String) -> Dictionary:
+	return {"ok": false, "error": message}
+
+
+## Tipo de tratamiento del item: `venda`, `botiquin` o "" (no sirve). Los
+## botiquines de mods (`function 1`) caen a `botiquin`; los entablillados
+## (`function 2`) quedan fuera: no hay modelo de fractura todavia.
+func treatment_kind(item_id: String, item: Dictionary) -> String:
+	if TREATMENT_KIND_BY_ID.has(item_id):
+		return String(TREATMENT_KIND_BY_ID[item_id])
+	if int(item.get("function", -1)) == ITEM_FUNCTION_MEDKIT:
+		return TREATMENT_MEDKIT
+	return ""
+
+
+## Parte con mas dano que se puede tratar (no amputada); "" si no hay ninguna.
+func worst_damaged_part() -> String:
+	var best := ""
+	var best_fraction := 0.0
+	for part in PARTS:
+		if is_severed(part):
+			continue
+		var fraction := part_fraction(part)
+		if fraction > best_fraction:
+			best_fraction = fraction
+			best = part
+	return best
+
+
+## Factor 0..1 de la skill `medic` (1 -> 0, 99 -> 1), el mismo tramo que usan
+## `medkit drain 1/99` (medidos).
+func medic_factor() -> float:
+	return clampf((skill("medic") - 1.0) / 98.0, 0.0, 1.0)
+
+
+## Cargos que gasta un tratamiento: `medkit drain` interpolado por `medic`
+## (20.0 a skill 1 -> 0.5 a skill 99, medido). PROVISIONAL: que sea por "pase"
+## y que la venda use el mismo campo (no hay `bandage drain` en el FCS).
+func medkit_drain() -> float:
+	var lo := heal_const("medkit_drain_1", MEDKIT_DRAIN_1)
+	var hi := heal_const("medkit_drain_99", MEDKIT_DRAIN_99)
+	return lerpf(lo, hi, medic_factor())
+
+
+## Fraccion de la capacidad de la parte que cura UN pase de botiquin
+## (`heal rate mult` 0.25, medido). PROVISIONAL: el motor cura por tiempo (con
+## `medic speed mult`); aqui un pase es instantaneo y cura ese 25 %.
+func heal_rate_mult() -> float:
+	return maxf(0.0, heal_const("heal_rate_mult", HEAL_RATE_MULT))
+
+
+func medkit_heal_points(part: String) -> float:
+	return maxf(0.0, float(part_max.get(part, 0.0))) * heal_rate_mult()
+
+
+## Constante de curacion: primero `constants.healing.<key>`, luego la raiz de
+## `constants.json` y, si el exportador aun no la trae, el literal medido.
+func heal_const(key: String, fallback := 0.0) -> float:
+	var c: Dictionary = data().constants
+	var healing = c.get("healing", {})
+	if healing is Dictionary and (healing as Dictionary).has(key):
+		return float(healing[key])
+	if c.has(key):
+		return float(c[key])
+	return fallback
+
+
+## Quita `points` de dano de la parte y recalcula la vida total (la suma manda).
+## Devuelve los puntos curados de verdad (nunca mas que el dano que habia).
+func _heal_part(part: String, points: float) -> float:
+	if points <= 0.0 or not is_finite(points):
+		return 0.0
+	var before := float(part_damage.get(part, 0.0))
+	var after := maxf(0.0, before - points)
+	part_damage[part] = after
+	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
+	bleed_rate = compute_bleed_rate()
+	_check_blood_ko()
+	return before - after
 
 
 func _total_part_damage() -> float:

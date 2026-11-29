@@ -447,6 +447,106 @@ recoger, equipar ni vender; `vendor money` no está en el volcado
 (`docs/m2-economia.md` §8). `reset` vacía `loot_log` y avanza `loot_round`, de
 modo que la ronda siguiente no repite el botín. El botín **no toca**
 `fighter.gd`: no cambia vida, skills ni equipo.
+
+### 1.8 Tratamientos: venda y botiquín (carril AM)
+
+El sangrado es el reloj que decide la mayoría de los duelos (§1.6); sin poder
+pararlo, toda derrota es una cuenta atrás. `Fighter.apply_treatment(item_id,
+part)` aplica un **item real** de `economy.json` y devuelve lo que hizo (o
+`ok=false` con `error`). La arena lo dispara con **`H`**.
+
+| item id | `function` | `charges` | valor | uso en el modelo |
+|---|---|---|---|---|
+| `basic_first_aid_kit` | 1 (botiquín) | 150 | 200 | **venda**: corta el sangrado |
+| `standard_first_aid_kit` | 1 (botiquín) | 400 | 500 | **botiquín**: cura una parte |
+| `advanced_first_aid_kit` | 1 (botiquín) | 1.000 | 1.000 | botiquín (más cargos) |
+| `splint_kit` / `advanced_splint_kit` | 2 (entablillado) | 100 | 600 / 1.500 | **no modelado** (no hay fractura) |
+
+**No existe un item «venda» en el FCS**: solo botiquines (`item function 1`) y
+entablillados (`2`). El modelo usa el botiquín **básico** como venda y el
+estándar como botiquín; es una decisión de demo, marcada abajo.
+
+Qué hace cada uno:
+
+```
+VENDA (botiquín básico)
+  wound_bleed_mult = 0 ; bleed_rate = 0        # cierra TODAS las heridas abiertas
+  la sangre NO sube en el acto: `tick()` la recupera a
+  `blood recovery rate` (0.3/s, medido) mientras no haya herida abierta
+
+BOTIQUÍN (estándar / avanzado)
+  cura    = part_max × `heal rate mult` (0.25, medido)   # un "pase"
+  gasto   = lerp(`medkit drain 1` 20 → `medkit drain 99` 0.5, medic 1..99)
+  part_damage -= cura ; hp = max_hp − Σ part_damage       # la suma manda
+  una parte destruida NO amputada vuelve a ser usable (`is_usable`)
+```
+
+Los dos números salen de `type_27` (`GLOBAL CONSTANTS`): `float.heal rate mult`
+**0.25**, `float.medkit drain 1` **20.0**, `float.medkit drain 99` **0.5**; los
+cargos y el valor son del `ITEM` (`float.charges`, `long.value`). `constants.json`
+v4 todavía no los exporta, así que `fighter.gd` los lleva con su campo de origen
+y los lee de `constants` si algún día llegan (`healing.*`).
+
+**No hay inventario**: el `charges` del catálogo no se descuenta ni se muta; el
+resultado informa de `charges` (lo que costaría) y `charges_available` (lo que
+trae el item). Con `medic` 10 (las plantillas de la demo) un pase cuesta
+**18.2** cargos, así que un básico da ~8 vendas y un avanzado ~55 pases.
+
+Lo que **no** hace, a propósito:
+
+| estado | resultado |
+|---|---|
+| muerto (bandera `death`) | `ok=false`, «muerto: el tratamiento no revive» |
+| KO por sangre (`blood ≤ −25`) | `ok=false`; el temporizador de 75 s sigue (no se despierta) |
+| KO por vida (`hp = 0`) | `ok=false`, «KO por vida: el tratamiento no revive» |
+| item desconocido | `ok=false`, «item desconocido: …» |
+| entablillado (`function 2`) | `ok=false`, «entablillado no modelado: …» |
+| item que no cura (comida, planos…) | `ok=false`, «no es un item de tratamiento: …» |
+| parte desconocida | `ok=false`, «parte desconocida: …» |
+| parte amputada (`severance`) | `ok=false`, no se reimplanta |
+| parte sin daño | `ok=false`, «sin daño en la parte: …» |
+
+API y resultado:
+
+| campo | qué |
+|---|---|
+| `apply_treatment(id)` | si el item es botiquín, cura la **parte más dañada** (`worst_damaged_part()`) |
+| `apply_treatment(id, "chest")` | cura esa parte |
+| `kind` | `venda` o `botiquin` |
+| `healed`, `part_before/after` | puntos curados y daño de la parte antes/después |
+| `usable_before/after` | si la parte pasa de no usable a usable |
+| `bleed_before/after` | sangrado antes/después (la venda lo deja a 0) |
+| `hp_before/after`, `blood_before/after` | vida y sangre |
+| `charges`, `charges_available` | gasto calculado y cargos del item (no se descuentan) |
+
+En la arena, **`H`** elige por prioridad:
+
+```
+si P1 sangra (bleed_rate > 0)      -> venda  (basic_first_aid_kit)
+si no, parte más dañada tratable   -> botiquín (standard_first_aid_kit)
+si no hay nada                     -> "nada que tratar" (no gasta)
+P1 KO/muerto                       -> "P1 fuera de combate"
+```
+
+y el HUD lo cuenta en la línea de estado, que es la misma que usa el combate:
+
+```
+VENDA basic_first_aid_kit  -  sangrado detenido (sangre 121/150, -18 cargos)
+BOTIQUIN standard_first_aid_kit en pecho  -  +9.4 vida (P1 149/150, sangre 150/150, -18 cargos)
+BOTIQUIN … (parte usable de nuevo)          <- si la parte estaba destruida sin amputar
+nada que tratar  -  P1 sin heridas abiertas ni partes danadas
+P1 fuera de combate  -  no se puede tratar
+```
+
+`try_treatment()` **no toca `tl`**: tratar no ataca, no interrumpe la técnica en
+curso y no consume la ventana del amago.
+
+**Provisional / límites (ver §4):** que un pase sea instantáneo y cure el 25 %
+de la capacidad; que la venda use el mismo `medkit drain` (no hay campo de
+venda); el reparto básico→venda; que una venda cierre todas las heridas; y que
+no haya skill/tiempo: el motor cura por tiempo con `medic speed mult` y vende
+miembro a miembro.
+
 ## 2. Cómo se juega
 
 ```bat
@@ -458,6 +558,7 @@ re game -Play -Model
 | `ESP` | atacar (técnica de katana elegida por pesos `chance`) |
 | `C` | **amagar**: solo dentro de `[0, hesitate_s)`; fuera no aborta y el HUD lo dice |
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
+| `H` | **tratar a P1**: venda si sangra, botiquín en la parte más dañada (§1.8) |
 | `ESC` | salir |
 
 HUD (siete líneas):
@@ -489,6 +590,8 @@ ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150,
   sangre resultantes y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el
   último: `P2-2 DESANGRADO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y
   reinicio; si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
+- Esa misma línea 7 es la de los **tratamientos de `H`** (§1.8):
+  `VENDA … sangrado detenido` o `BOTIQUIN … +X vida`, con los cargos calculados.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
 medido); con `limb = 4` (33 de las 44) cae al `PART_CYCLE = [chest, head,
@@ -647,8 +750,24 @@ Botín de la arena (`test_arena_loot.gd`, 68 checks):
 | reset | avanza `loot_round`, vacía `loot_log`, deja a todos `looted = false`, cambia la semilla y vuelve a tirar sin repetir la anterior |
 | entre arenas | dos arenas con la misma ronda y el mismo miembro dan la misma semilla y el mismo botín |
 
+Tratamientos (`test_treatment.gd`, 121 checks):
+
+| Invariante | Qué comprueba |
+|---|---|
+| items medidos | los 3 botiquines existen, son `function 1`, traen `charges` y se clasifican; el splint es `function 2` |
+| constante medida | `heal rate mult` = **0.25** y el gasto va de **20** (medic 1) a **0.5** (medic 99) |
+| venda | corta el sangrado (`bleed_rate` y `wound_bleed_mult` a 0), no sube la sangre en el acto y `tick()` la recupera a `blood recovery rate` (0.3/s) |
+| botiquín | cura `part_max × 0.25` de la parte, baja `part_damage`, sube `hp` exactamente lo curado, no pasa del daño que había |
+| parte no usable | una parte destruida **no amputada** vuelve a `is_usable` y el derribo se levanta; una amputada se rechaza y no cambia |
+| cargos | `charges` y `charges_available` se informan; el item del catálogo **no se muta**; más `medic` = menos cargos por el mismo pase |
+| no revive | muerto, KO por vida y KO por sangre devuelven `ok=false` y no tocan daño, sangre ni temporizador |
+| errores | id desconocido, entablillado, comida, parte desconocida y parte sin daño dan error claro y no tocan la vida |
+| sin NaN | vida, sangre y las 7 partes siguen finitas tras tratar |
+| arena | con sangrado `H` usa la venda; sin sangrado, el botiquín en la parte más dañada; «nada que tratar» no gasta; P1 fuera de combate no se trata; el HUD contiene `VENDA`/`BOTIQUIN`, la parte y el efecto |
+| sin mutar | la arena tampoco descuenta cargos del catálogo |
+
 ```bat
-re game -Test        :: 20 suites, exit 0
+re game -Test        :: 23 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -661,6 +780,8 @@ re game -Test        :: 20 suites, exit 0
   --headless --path game -s scripts/test_squad_arena.gd :: == ESCUADRA OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_arena_loot.gd  :: == BOTIN OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_treatment.gd   :: == TRATAMIENTO OK ==
 ```
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
@@ -683,6 +804,12 @@ re game -Test        :: 20 suites, exit 0
 | **`Fighter.BLOOD_LOSS_SCALE`** | **50** | `k1·k2·bleed rate` de `0x140646140` no se pudo leer (estáticos a cero en el fichero). Calibrado para que un miembro destruido sangre ~2,4 puntos/s (150 → −25 en ~70 s) | Ghidra: los estáticos del bloque `0x142133Dxx` en caliente, o medir la tasa real con el juego en marcha |
 | sangre máxima de la raza | `max_blood` (humano 150) | el motor interpola `lerp(t, min_blood, max_blood)` con un `t` de stats que no está en el volcado; aquí se usa el extremo alto (el favorable) | el `t` real (dureza/stats) y `min_blood` |
 | re-armado del KO por sangre | despierta estabilizado a −24,5 | el motor re-arma `rand(0.25,2)·lerp(t,60,10)`; aquí el KO dura el temporizador y luego se estabiliza (provisional) | fórmula del re-arme y su `t` |
+| **pase de botiquín** | instantáneo, cura `part_max × 0.25` | `heal rate mult` 0.25 está medido, pero el motor cura **por tiempo** (`medic speed mult` 3.0, `resting heal rate mult` 2.0) y reparte entre bolsas HP/desgaste/curación; el modelo no tiene reloj de curación | Ghidra: `0x140649D50` (primeros auxilios, bolsa `+0x4C`) y el ritmo real de curación |
+| **venda = botiquín básico** | `basic_first_aid_kit` corta el sangrado | **no existe item «venda»** en el FCS (solo `function 1` botiquín y `2` entablillado); el reparto por id es de demo | exportar/decidir un item de venda, o un campo de «tipo de uso» |
+| **`medkit drain` de la venda** | mismo gasto que un pase (20 → 0.5) | no hay `bandage drain`; la venda usa el campo del botiquín | Ghidra: coste real de vender una herida |
+| **una venda cierra todo** | `wound_bleed_mult = 0` global | Kenshi venda **miembro a miembro**; aquí no hay estado de vendaje por parte | modelo de heridas por parte + tiempo de venda |
+| **sin skill ni tiempo** | `medic` solo abarata cargos | el motor usa `medic speed mult` (3.0 robots), `medic` y `resting heal rate mult`; no se modela el tiempo ni la XP (`XP rate medic 1/99` 15/150) | Ghidra: fórmula de curación por tick y reparto de XP |
+| **entablillado fuera** | `splint_kit` → error | `function 2` (entablillado) necesita un modelo de **fractura** que no existe (`collapse part` es otra cosa) | modelo de fractura/entablillado |
 | `Fighter.PROVISIONAL_STAGGER_SCALE` | 0,02 (30 s → 0,6 s) | `knockout time base` = 30 s es la duración de un **KO**, no de un tambaleo | `MedicalSystem`: duración del tambaleo |
 | `Fighter.PROVISIONAL_BLOCK_DAMAGE_MULT` | 0.25 (pasa el 25 %) | `GLOBAL CONSTANTS` no trae el factor de absorción del bloqueo | Ghidra: qué hace el motor al bloquear (¿reduce, anula, convierte en aturdimiento?) |
 | `Fighter.PROVISIONAL_SKILL` | 10 | relleno para plantillas incompletas; no es un personaje medido | usar siempre una plantilla `STATS` (la arena ya lo hace) |
@@ -731,8 +858,9 @@ Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su AP
    heridas no destruidas. Lo que falta del sangrado: los **estáticos `k1/k2`**
    (hoy un `BLOOD_LOSS_SCALE` calibrado, §4), la interpolación
    `lerp(t, min_blood, max_blood)`, los **efectos temporales** (decalcos,
-   hemorragias), el **tratamiento** (vendas/entablillado, bolsa de curación) y el
-   **re-armado** del KO. El `bleed mult` del arma ya se usa (katana 1.2, maza 0.3).
+   hemorragias), el **tratamiento** (venda/botiquín ya modelados en §1.8;
+   entablillado y curación por tiempo siguen fuera) y el **re-armado** del KO.
+   El `bleed mult` del arma ya se usa (katana 1.2, maza 0.3).
 6. **`KO mult`**: alarga la caída de una parte destruida (X §6.2), **no** es un
    umbral de KO. Nuestro uso como multiplicador de stun es del prototipo (§4).
 7. **Resolutor `limb → parte`** (virtual `+0x1F0` del golpeado): sin él, el mapa
@@ -766,17 +894,19 @@ resolutor de `limb` y la tabla de anatomía por raza.
 
 **Fuera de alcance a propósito:** IA que ataque (P2 solo defiende; los que esperan
 en la escuadra no actúan), esquivas (`is dodge`), derribos (`is prone`), heridas
-visuales/animaciones de dolor (`ref.injury anims` / `ref.pain anim` de `type_16`)
-y el tratamiento de las heridas (vendas, entablillado, primeros auxilios).
+visuales/animaciones de dolor (`ref.injury anims` / `ref.pain anim` de `type_16`),
+el **entablillado** (`function 2`: falta modelo de fractura) y la curación **por
+tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 
 ## 6. Archivos
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)` |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`) |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD) |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`) |
+| `game/project.godot` | acción **`treat_p1`** (tecla `H`); las teclas existentes no cambian |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
 | `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
@@ -788,8 +918,9 @@ y el tratamiento de las heridas (vendas, entablillado, primeros auxilios).
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
+| `game/scripts/test_treatment.gd` | **nuevo (carril AM)**: 121 checks de venda/botiquín (sangrado, curación por parte, cargos por `medic`, no revivir, errores, sin NaN, items sin mutar, `H` en la arena) |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **`-Test` incluye `test_squad_arena.gd`** (17 suites) |
+| `scripts/game.ps1` | **`-Test` incluye `test_treatment.gd`** (23 suites) |
 | `docs/m2-combate.md` | este documento |

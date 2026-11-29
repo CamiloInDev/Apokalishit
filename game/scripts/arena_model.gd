@@ -5,6 +5,7 @@ extends Node3D
 ##   re game -Play -Model        (o: godot --path game scenes/arena_model.tscn)
 ##
 ##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
+##   H : tratar a P1 (venda si sangra / botiquin en la parte mas danada)
 ##   ESC : salir
 ##
 ## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
@@ -119,6 +120,14 @@ const LOOT_FALLBACK_TIER := "low"
 const LOOT_SEED_BASE := 202
 const LOOT_SEED_STEP := 17
 const LOOT_SEED_ROUND := 101
+
+## TRATAMIENTO con `H`. No hay inventario: se usan dos items REALES de
+## `economy.json` (`function 1`) y los cargos se calculan, no se descuentan
+## (`Fighter.apply_treatment`). No existe item "venda" en el FCS: el botiquin
+## BASICO hace de venda (corta el sangrado) y el ESTANDAR de botiquin (cura una
+## parte). Decision de demo, ver `docs/m2-combate.md` §1.8.
+const TREATMENT_BANDAGE_ID := "basic_first_aid_kit"
+const TREATMENT_MEDKIT_ID := "standard_first_aid_kit"
 
 var techs: Array = []
 var selector
@@ -549,11 +558,56 @@ func _hit_notes(res: Dictionary) -> String:
 	return notes
 
 
+## Tratamiento de P1 con `H`. Prioridad: si sangra, **venda**; si no, **botiquin**
+## en la parte mas danada que se pueda tratar. Devuelve el dict de
+## `Fighter.apply_treatment` (con `ok=false` y `error` si no habia nada que
+## hacer). No toca `tl`: tratar no ataca ni interrumpe la tecnica en curso.
+func try_treatment() -> Dictionary:
+	if f1 == null:
+		return {"ok": false, "error": "sin luchador"}
+	if ko_timer > 0.0 or f1.is_ko() or f1.is_dead():
+		status = "P1 fuera de combate  -  no se puede tratar"
+		_refresh_hud()
+		return {"ok": false, "error": "P1 fuera de combate"}
+	var res: Dictionary
+	if f1.bleed_rate > 0.0:
+		res = f1.apply_treatment(TREATMENT_BANDAGE_ID)
+	else:
+		var part: String = f1.worst_damaged_part()
+		if part == "":
+			status = "nada que tratar  -  P1 sin heridas abiertas ni partes danadas"
+			_refresh_hud()
+			return {"ok": false, "error": "nada que tratar"}
+		res = f1.apply_treatment(TREATMENT_MEDKIT_ID, part)
+	status = _treatment_text(res)
+	_refresh_hud()
+	return res
+
+
+## Linea del HUD para un tratamiento: que se uso y que efecto tuvo.
+func _treatment_text(res: Dictionary) -> String:
+	if not bool(res.get("ok", false)):
+		return "tratamiento: " + String(res.get("error", "?"))
+	var charges := float(res.get("charges", 0.0))
+	if String(res.get("kind", "")) == F.TREATMENT_VENDA:
+		return "VENDA %s  -  sangrado detenido (sangre %s, -%.0f cargos)" % [
+			String(res.get("item_id", "")), f1.blood_text(), charges]
+	var part := String(res.get("part", ""))
+	var note := ""
+	if not bool(res.get("usable_before", true)) and bool(res.get("usable_after", false)):
+		note = "  (parte usable de nuevo)"
+	return "BOTIQUIN %s en %s  -  +%.1f vida (P1 %s, sangre %s, -%.0f cargos)%s" % [
+		String(res.get("item_id", "")), _part_label(part),
+		float(res.get("healed", 0.0)), f1.hp_text(), f1.blood_text(), charges, note]
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("block_p2"):
 		p2_block = not p2_block
 		status = "bloqueo forzado de P2: %s" % ("si" if p2_block else "no (tirada)")
 		_refresh_hud()
+	elif event.is_action_pressed("treat_p1"):
+		try_treatment()
 	elif event.is_action_pressed("cancel_p1"):
 		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
 		try_feint()
