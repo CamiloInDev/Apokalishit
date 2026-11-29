@@ -1,0 +1,553 @@
+{
+ "meta": {
+  "version": 1,
+  "id": "world_regions",
+  "name": "Particion de regiones del mundo colombiano",
+  "date": "2026-11-29",
+  "generated_by": "manual (carril BC) + scripts/assign_regions.py",
+  "source": "game/data/world_theme.json (6 regiones) + game/data/world_positions.json (172 pueblos medidos)",
+  "units": {
+   "unit_m": 0.1,
+   "note": "1 u = 0,1 m; la caja de +-150.000 u son 30 km de lado (900 km2)"
+  },
+  "axes": {
+   "x": "este (+)",
+   "z": "norte (+)"
+  },
+  "world": "base",
+  "worlds_note": "La particion se aplica al plano de coordenadas. Los mods (Newwworld, rebirth, Dialogue) son mapas alternativos que recolocan pueblos: cada fila de town_regions.json guarda su world y no se mezclan posiciones entre mundos.",
+  "resolution": {
+   "border_u": 1000,
+   "sample_u": 1500,
+   "note": "Bordes en multiplos de 1.000 u; la cobertura se comprueba con una rejilla de 200x200 celdas (1.500 u por celda)."
+  },
+  "bounds": {
+   "x": [
+    -150000,
+    150000
+   ],
+   "z": [
+    -150000,
+    150000
+   ]
+  },
+  "priority": [
+   "magdalena",
+   "caribe",
+   "pacifico",
+   "llanos",
+   "amazonia",
+   "andina"
+  ],
+  "rules": [
+   "Un punto pertenece a todas las regiones cuyo poligono lo contiene (borde incluido).",
+   "Si cae en varias, manda la de menor priority; el solape queda declarado en overlaps[].",
+   "distance_to_border es la distancia con signo al borde de la region asignada: positiva dentro, 0 en el borde.",
+   "Un pueblo sin posicion medida ni derivada queda 'ausente': no se le inventa region.",
+   "La caja es una decision de tema, no una medida de Kenshi: las coordenadas si son medidas."
+  ],
+  "notes": [
+   "Las seis regiones del tema cubren la caja completa; el corredor del rio se superpone a andina y caribe.",
+   "Las formas son esquematicas (cajas y una banda): no pretenden ser la geografia real de Colombia.",
+   "La rejilla zona (i,j) no es afin; las zonas se asignan por su centroide medido, no por el indice."
+  ],
+  "counts": {
+   "regions": 6,
+   "overlaps": 2,
+   "borders": 9
+  }
+ },
+ "regions": [
+  {
+   "id": "caribe",
+   "name": "Costa de la Sal",
+   "color": "#D9A441",
+   "accent": "#2A9DB5",
+   "shape": "box",
+   "vertices": [
+    [
+     -150000,
+     78000
+    ],
+    [
+     150000,
+     78000
+    ],
+    [
+     150000,
+     150000
+    ],
+    [
+     -150000,
+     150000
+    ]
+   ],
+   "priority": 2,
+   "shared_with": [
+    "magdalena"
+   ],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=caribe]",
+    "criterion": "franja norte (z >= 78.000): costa, salinas y puertos; el delta del rio entra en el noroeste.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  },
+  {
+   "id": "andina",
+   "name": "Los Altos",
+   "color": "#5C7A4A",
+   "accent": "#7D8F5A",
+   "shape": "box",
+   "vertices": [
+    [
+     -88000,
+     -82000
+    ],
+    [
+     72000,
+     -82000
+    ],
+    [
+     72000,
+     78000
+    ],
+    [
+     -88000,
+     78000
+    ]
+   ],
+   "priority": 6,
+   "shared_with": [
+    "magdalena"
+   ],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=andina]",
+    "criterion": "bloque central: cordilleras y hoyas. Cede el corredor del rio, que se superpone sin restarle cobertura.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  },
+  {
+   "id": "magdalena",
+   "name": "El Río Grande",
+   "color": "#2F6F8F",
+   "accent": "#C9B37E",
+   "shape": "polygon",
+   "vertices": [
+    [
+     -88000,
+     -82000
+    ],
+    [
+     -79000,
+     -30000
+    ],
+    [
+     -70000,
+     10000
+    ],
+    [
+     -61000,
+     45000
+    ],
+    [
+     -52000,
+     78000
+    ],
+    [
+     -49000,
+     92000
+    ],
+    [
+     -1000,
+     92000
+    ],
+    [
+     -4000,
+     78000
+    ],
+    [
+     -13000,
+     45000
+    ],
+    [
+     -22000,
+     10000
+    ],
+    [
+     -31000,
+     -30000
+    ],
+    [
+     -40000,
+     -82000
+    ]
+   ],
+   "priority": 1,
+   "shared_with": [
+    "caribe",
+    "andina"
+   ],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=magdalena]",
+    "criterion": "corredor de 48.000 u de ancho que cruza el centro de sur a norte y desemboca en el delta; se superpone a andina y caribe.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  },
+  {
+   "id": "pacifico",
+   "name": "La Marisma",
+   "color": "#3E5C63",
+   "accent": "#6E8E8A",
+   "shape": "box",
+   "vertices": [
+    [
+     -150000,
+     78000
+    ],
+    [
+     -88000,
+     78000
+    ],
+    [
+     -88000,
+     -150000
+    ],
+    [
+     -150000,
+     -150000
+    ]
+   ],
+   "priority": 3,
+   "shared_with": [],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=pacifico]",
+    "criterion": "franja oeste (x <= -88.000) de norte a sur: esteros, mangle y marea.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  },
+  {
+   "id": "llanos",
+   "name": "La Sabana",
+   "color": "#B07A3C",
+   "accent": "#8F6B43",
+   "shape": "box",
+   "vertices": [
+    [
+     72000,
+     -82000
+    ],
+    [
+     150000,
+     -82000
+    ],
+    [
+     150000,
+     78000
+    ],
+    [
+     72000,
+     78000
+    ]
+   ],
+   "priority": 4,
+   "shared_with": [],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=llanos]",
+    "criterion": "franja este (x >= 72.000) entre la costa y el monte: sabana, ganado y distancia.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  },
+  {
+   "id": "amazonia",
+   "name": "El Bajo Monte",
+   "color": "#24492F",
+   "accent": "#6B8F5E",
+   "shape": "box",
+   "vertices": [
+    [
+     -88000,
+     -150000
+    ],
+    [
+     150000,
+     -150000
+    ],
+    [
+     150000,
+     -82000
+    ],
+    [
+     -88000,
+     -82000
+    ]
+   ],
+   "priority": 5,
+   "shared_with": [],
+   "meta": {
+    "theme_ref": "world_theme.json#regions[id=amazonia]",
+    "criterion": "franja sur (z <= -82.000) al este de la costa pacifica: monte cerrado, canos y fiebre.",
+    "source": "game/data/world_theme.json + game/data/world_positions.json",
+    "world": "base",
+    "resolution": "borde en multiplos de 1.000 u"
+   }
+  }
+ ],
+ "overlaps": [
+  {
+   "id": "valle_magdalena",
+   "kind": "river_valley",
+   "regions": [
+    "andina",
+    "magdalena"
+   ],
+   "shared": true,
+   "vertices": [
+    [
+     -88000,
+     -82000
+    ],
+    [
+     -79000,
+     -30000
+    ],
+    [
+     -70000,
+     10000
+    ],
+    [
+     -61000,
+     45000
+    ],
+    [
+     -52000,
+     78000
+    ],
+    [
+     -4000,
+     78000
+    ],
+    [
+     -13000,
+     45000
+    ],
+    [
+     -22000,
+     10000
+    ],
+    [
+     -31000,
+     -30000
+    ],
+    [
+     -40000,
+     -82000
+    ]
+   ],
+   "area_u2": 7680000000,
+   "note": "Todo el tramo andino del corredor; manda magdalena (priority 1) para que la vega no se parta."
+  },
+  {
+   "id": "delta_magdalena",
+   "kind": "river_delta",
+   "regions": [
+    "caribe",
+    "magdalena"
+   ],
+   "shared": true,
+   "vertices": [
+    [
+     -52000,
+     78000
+    ],
+    [
+     -4000,
+     78000
+    ],
+    [
+     -1000,
+     92000
+    ],
+    [
+     -49000,
+     92000
+    ]
+   ],
+   "area_u2": 672000000,
+   "note": "Desembocadura en la costa: puerto compartido entre sal y rio."
+  }
+ ],
+ "borders": [
+  {
+   "id": "caribe_pacifico",
+   "regions": [
+    "caribe",
+    "pacifico"
+   ],
+   "segment": [
+    [
+     -150000,
+     78000
+    ],
+    [
+     -88000,
+     78000
+    ]
+   ],
+   "length_u": 62000
+  },
+  {
+   "id": "caribe_andina_oeste",
+   "regions": [
+    "caribe",
+    "andina"
+   ],
+   "segment": [
+    [
+     -88000,
+     78000
+    ],
+    [
+     -52000,
+     78000
+    ]
+   ],
+   "length_u": 36000
+  },
+  {
+   "id": "caribe_andina_este",
+   "regions": [
+    "caribe",
+    "andina"
+   ],
+   "segment": [
+    [
+     -4000,
+     78000
+    ],
+    [
+     72000,
+     78000
+    ]
+   ],
+   "length_u": 76000
+  },
+  {
+   "id": "caribe_llanos",
+   "regions": [
+    "caribe",
+    "llanos"
+   ],
+   "segment": [
+    [
+     72000,
+     78000
+    ],
+    [
+     150000,
+     78000
+    ]
+   ],
+   "length_u": 78000
+  },
+  {
+   "id": "pacifico_andina",
+   "regions": [
+    "pacifico",
+    "andina"
+   ],
+   "segment": [
+    [
+     -88000,
+     -82000
+    ],
+    [
+     -88000,
+     78000
+    ]
+   ],
+   "length_u": 160000
+  },
+  {
+   "id": "pacifico_amazonia",
+   "regions": [
+    "pacifico",
+    "amazonia"
+   ],
+   "segment": [
+    [
+     -88000,
+     -150000
+    ],
+    [
+     -88000,
+     -82000
+    ]
+   ],
+   "length_u": 68000
+  },
+  {
+   "id": "andina_amazonia",
+   "regions": [
+    "andina",
+    "amazonia"
+   ],
+   "segment": [
+    [
+     -88000,
+     -82000
+    ],
+    [
+     72000,
+     -82000
+    ]
+   ],
+   "length_u": 160000
+  },
+  {
+   "id": "llanos_amazonia",
+   "regions": [
+    "llanos",
+    "amazonia"
+   ],
+   "segment": [
+    [
+     72000,
+     -82000
+    ],
+    [
+     150000,
+     -82000
+    ]
+   ],
+   "length_u": 78000
+  },
+  {
+   "id": "andina_llanos",
+   "regions": [
+    "andina",
+    "llanos"
+   ],
+   "segment": [
+    [
+     72000,
+     -82000
+    ],
+    [
+     72000,
+     78000
+    ]
+   ],
+   "length_u": 160000
+  }
+ ]
+}

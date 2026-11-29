@@ -1,0 +1,8167 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/assign_regions.py",
+  "date": "2026-11-29",
+  "source": [
+   "game/data/world_positions.json",
+   "game/data/world_regions.json",
+   "game/data/world_theme.json"
+  ],
+  "units": {
+   "unit_m": 0.1,
+   "note": "1 u = 0,1 m; +-150.000 u = +-15 km por eje (30 km de lado)"
+  },
+  "worlds": [
+   "base",
+   "Newwworld",
+   "rebirth",
+   "Dialogue"
+  ],
+  "priority": [
+   "magdalena",
+   "caribe",
+   "pacifico",
+   "llanos",
+   "amazonia",
+   "andina"
+  ],
+  "assignment": "primera region que contiene el punto segun priority; el borde cuenta como dentro",
+  "absent_rule": "sin posicion medida ni derivada no se asigna region (no se inventa)",
+  "frontier_u": 5000.0,
+  "distance_to_border": "distancia con signo al borde de la region asignada, en u (1 u = 0,1 m); positiva dentro, 0 en el borde",
+  "counts": {
+   "towns": 348,
+   "measured": 172,
+   "derived": 103,
+   "absent": 73,
+   "zones": 624,
+   "shared_towns": 66,
+   "frontier_towns": 57
+  }
+ },
+ "regions": {
+  "caribe": {
+   "name": "Costa de la Sal",
+   "color": "#D9A441",
+   "towns": 51,
+   "measured": 34,
+   "derived": 17,
+   "frontier_towns": 12,
+   "zones": 102,
+   "area_u2": 21600000000,
+   "priority": 2
+  },
+  "andina": {
+   "name": "Los Altos",
+   "color": "#5C7A4A",
+   "towns": 70,
+   "measured": 44,
+   "derived": 26,
+   "frontier_towns": 10,
+   "zones": 181,
+   "area_u2": 25600000000,
+   "priority": 6
+  },
+  "magdalena": {
+   "name": "El Río Grande",
+   "color": "#2F6F8F",
+   "towns": 66,
+   "measured": 35,
+   "derived": 31,
+   "frontier_towns": 19,
+   "zones": 120,
+   "area_u2": 8352000000,
+   "priority": 1
+  },
+  "pacifico": {
+   "name": "La Marisma",
+   "color": "#3E5C63",
+   "towns": 19,
+   "measured": 16,
+   "derived": 3,
+   "frontier_towns": 6,
+   "zones": 61,
+   "area_u2": 14136000000,
+   "priority": 3
+  },
+  "llanos": {
+   "name": "La Sabana",
+   "color": "#B07A3C",
+   "towns": 28,
+   "measured": 17,
+   "derived": 11,
+   "frontier_towns": 3,
+   "zones": 78,
+   "area_u2": 12480000000,
+   "priority": 4
+  },
+  "amazonia": {
+   "name": "El Bajo Monte",
+   "color": "#24492F",
+   "towns": 41,
+   "measured": 26,
+   "derived": 15,
+   "frontier_towns": 7,
+   "zones": 82,
+   "area_u2": 16184000000,
+   "priority": 5
+  }
+ },
+ "towns": [
+  {
+   "town_id": "admag",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 1274.6,
+   "derived": false
+  },
+  {
+   "town_id": "admag_override_esata_dead",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 1274.6,
+   "derived": true
+  },
+  {
+   "town_id": "admag_override_seto",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 1274.6,
+   "derived": true
+  },
+  {
+   "town_id": "ancient_labs",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 4346.5,
+   "derived": false
+  },
+  {
+   "town_id": "archive_town",
+   "world": "Newwworld",
+   "region": "llanos",
+   "distance_to_border": 25548.6,
+   "derived": false
+  },
+  {
+   "town_id": "ark",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 30598.0,
+   "derived": false
+  },
+  {
+   "town_id": "ark_override_destroyed",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 30598.0,
+   "derived": true
+  },
+  {
+   "town_id": "ark_override_takover",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 30598.0,
+   "derived": true
+  },
+  {
+   "town_id": "armoury_ruin",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 755.5,
+   "derived": false
+  },
+  {
+   "town_id": "ashland_dome_i",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 16195.9,
+   "derived": false
+  },
+  {
+   "town_id": "ashland_dome_ii",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 29089.5,
+   "derived": false
+  },
+  {
+   "town_id": "ashland_dome_iii",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 25531.3,
+   "derived": false
+  },
+  {
+   "town_id": "ashland_dome_iv",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 35037.4,
+   "derived": false
+  },
+  {
+   "town_id": "ashland_dome_ruin",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 32335.5,
+   "derived": false
+  },
+  {
+   "town_id": "bad_teeth",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": false
+  },
+  {
+   "town_id": "bad_teeth_override_destroyed",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": true
+  },
+  {
+   "town_id": "bad_teeth_override_half_destroyed",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": true
+  },
+  {
+   "town_id": "bad_teeth_override_takeover",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": true
+  },
+  {
+   "town_id": "bad_teeth_override_takeover_2",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": true
+  },
+  {
+   "town_id": "bad_teeth_override_takeover_uc",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 4531.8,
+   "derived": true
+  },
+  {
+   "town_id": "bark",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 760.7,
+   "derived": false
+  },
+  {
+   "town_id": "bark_override_half_destroyed",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 760.7,
+   "derived": true
+  },
+  {
+   "town_id": "bark_override_malnourished",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 760.7,
+   "derived": true
+  },
+  {
+   "town_id": "bark_override_prosperous",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 760.7,
+   "derived": true
+  },
+  {
+   "town_id": "bark_override_prosperous_2",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "barren_village",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 10691.7,
+   "derived": false
+  },
+  {
+   "town_id": "barrier_tower",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 4066.1,
+   "derived": false
+  },
+  {
+   "town_id": "bast",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 5292.5,
+   "derived": false
+  },
+  {
+   "town_id": "berserker_village",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 5753.6,
+   "derived": false
+  },
+  {
+   "town_id": "black_desert_city",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 63301.9,
+   "derived": false
+  },
+  {
+   "town_id": "black_dog_hq",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 1299.4,
+   "derived": false
+  },
+  {
+   "town_id": "black_dragon_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "black_scratch",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 12780.7,
+   "derived": false
+  },
+  {
+   "town_id": "black_scratch_2",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 13123.1,
+   "derived": false
+  },
+  {
+   "town_id": "blister_hill",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 3853.5,
+   "derived": false
+  },
+  {
+   "town_id": "blister_hill_override_destroyed",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 3853.5,
+   "derived": true
+  },
+  {
+   "town_id": "blister_hill_override_prosperous",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 3853.5,
+   "derived": true
+  },
+  {
+   "town_id": "blister_hill_override_takeover",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "blister_hill_override_takeover_uc",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "blood_bandit_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "boneyard_wolf_den",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "bounty_hunter_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "brink",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 31931.0,
+   "derived": false
+  },
+  {
+   "town_id": "brink_override_destroyed",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 31931.0,
+   "derived": true
+  },
+  {
+   "town_id": "brink_override_malnourished",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 31931.0,
+   "derived": true
+  },
+  {
+   "town_id": "brink_override_takeover",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 31931.0,
+   "derived": true
+  },
+  {
+   "town_id": "burn_s_tower",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 4466.5,
+   "derived": false
+  },
+  {
+   "town_id": "cactus_den",
+   "world": "Dialogue",
+   "region": "andina",
+   "distance_to_border": 23541.3,
+   "derived": false
+  },
+  {
+   "town_id": "camp_cannibal_hunters",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "cannibal_capital",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 26003.1,
+   "derived": false
+  },
+  {
+   "town_id": "cannibal_infestation",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "cannibal_village",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 37850.7,
+   "derived": false
+  },
+  {
+   "town_id": "cannibal_village_2",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 62185.1,
+   "derived": false
+  },
+  {
+   "town_id": "cannibal_village_override",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 2584.2,
+   "derived": true
+  },
+  {
+   "town_id": "cannibals",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "capital",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 12746.8,
+   "derived": false
+  },
+  {
+   "town_id": "cat_lon_s_exile",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 24359.1,
+   "derived": false
+  },
+  {
+   "town_id": "catun",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 19416.4,
+   "derived": false
+  },
+  {
+   "town_id": "catun_override_fishman_takeover",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 19416.4,
+   "derived": true
+  },
+  {
+   "town_id": "clownsteady",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 46659.2,
+   "derived": false
+  },
+  {
+   "town_id": "clownsteady_override_malnourished_1",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 46659.2,
+   "derived": true
+  },
+  {
+   "town_id": "clownsteady_override_malnourished_2",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 46659.2,
+   "derived": true
+  },
+  {
+   "town_id": "clownsteady_override_prosperous",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 46659.2,
+   "derived": true
+  },
+  {
+   "town_id": "crab_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "crab_town",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 8606.6,
+   "derived": false
+  },
+  {
+   "town_id": "crab_town_override_gurgler_takeover",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 8606.6,
+   "derived": true
+  },
+  {
+   "town_id": "crab_village",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21651.0,
+   "derived": false
+  },
+  {
+   "town_id": "crab_village_override_destroyed",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21651.0,
+   "derived": true
+  },
+  {
+   "town_id": "crab_village_override_reaver_takeover",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21651.0,
+   "derived": true
+  },
+  {
+   "town_id": "crumbling_labs",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 12901.2,
+   "derived": false
+  },
+  {
+   "town_id": "cult_town_override_destroyed",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21028.8,
+   "derived": true
+  },
+  {
+   "town_id": "cult_village",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21028.8,
+   "derived": false
+  },
+  {
+   "town_id": "cult_village_override_slaver_takeover",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 21028.8,
+   "derived": true
+  },
+  {
+   "town_id": "dead_fishing_village",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 26132.1,
+   "derived": false
+  },
+  {
+   "town_id": "dead_workshop",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 9652.1,
+   "derived": false
+  },
+  {
+   "town_id": "deadhive_overrun",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 21188.9,
+   "derived": false
+  },
+  {
+   "town_id": "deadhive_overrun_south_override",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 12780.7,
+   "derived": true
+  },
+  {
+   "town_id": "deadhive_overrun_west_override",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 29536.5,
+   "derived": true
+  },
+  {
+   "town_id": "deadland_workshop",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 55303.4,
+   "derived": false
+  },
+  {
+   "town_id": "distant_hive_village",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 29536.5,
+   "derived": false
+  },
+  {
+   "town_id": "drifter_s_last",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 35169.8,
+   "derived": false
+  },
+  {
+   "town_id": "drifter_s_last_override_half_destroyed",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 35169.8,
+   "derived": true
+  },
+  {
+   "town_id": "drifter_s_last_override_prosperous",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 35169.8,
+   "derived": true
+  },
+  {
+   "town_id": "drin",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 16033.7,
+   "derived": false
+  },
+  {
+   "town_id": "drin_override",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 16033.7,
+   "derived": true
+  },
+  {
+   "town_id": "drin_override_destroyed",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 16033.7,
+   "derived": true
+  },
+  {
+   "town_id": "drowned_ruins",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 18556.1,
+   "derived": false
+  },
+  {
+   "town_id": "dust_bandit_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "dust_king_tower",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 11455.3,
+   "derived": false
+  },
+  {
+   "town_id": "empire_village",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "empty_lab",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 14089.7,
+   "derived": false
+  },
+  {
+   "town_id": "empty_ruins",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 434.0,
+   "derived": false
+  },
+  {
+   "town_id": "endin",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 17867.3,
+   "derived": false
+  },
+  {
+   "town_id": "exile_camp",
+   "world": "Dialogue",
+   "region": "andina",
+   "distance_to_border": 16551.9,
+   "derived": false
+  },
+  {
+   "town_id": "expedition_4",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 23910.0,
+   "derived": false
+  },
+  {
+   "town_id": "expedition_5",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 4136.6,
+   "derived": false
+  },
+  {
+   "town_id": "eyesocket",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 3043.2,
+   "derived": false
+  },
+  {
+   "town_id": "eyesocket_override_destroyed",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 27287.9,
+   "derived": true
+  },
+  {
+   "town_id": "fallen_tower",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 17291.5,
+   "derived": false
+  },
+  {
+   "town_id": "farm_ruin",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 2460.4,
+   "derived": false
+  },
+  {
+   "town_id": "farm_ruins",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 8184.9,
+   "derived": false
+  },
+  {
+   "town_id": "first_village",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 6620.7,
+   "derived": false
+  },
+  {
+   "town_id": "fish_isle",
+   "world": "Dialogue",
+   "region": "caribe",
+   "distance_to_border": 28895.6,
+   "derived": false
+  },
+  {
+   "town_id": "fishing_village",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "fishing_village_override_slaver_takeover",
+   "world": "Newwworld",
+   "region": "amazonia",
+   "distance_to_border": 21643.4,
+   "derived": true
+  },
+  {
+   "town_id": "flats_lagoon",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 30627.2,
+   "derived": false
+  },
+  {
+   "town_id": "floodland_sword_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "flotsam_safehouse",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 9252.9,
+   "derived": false
+  },
+  {
+   "town_id": "flotsam_village",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 2584.2,
+   "derived": false
+  },
+  {
+   "town_id": "fog_deathyard",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "fog_deathyard_invasion",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "fogman_nest_invasion",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "fort_mirage",
+   "world": "Dialogue",
+   "region": "amazonia",
+   "distance_to_border": 22298.3,
+   "derived": false
+  },
+  {
+   "town_id": "fort_simion",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 27287.9,
+   "derived": false
+  },
+  {
+   "town_id": "fort_simion_2",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 22000.6,
+   "derived": false
+  },
+  {
+   "town_id": "fort_simion_override_destroyed",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "fort_yabuta",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 22000.6,
+   "derived": true
+  },
+  {
+   "town_id": "free_settlement",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 15136.1,
+   "derived": false
+  },
+  {
+   "town_id": "gatherer_village",
+   "world": "Newwworld",
+   "region": "pacifico",
+   "distance_to_border": 18335.9,
+   "derived": false
+  },
+  {
+   "town_id": "ghost_village",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 23219.0,
+   "derived": false
+  },
+  {
+   "town_id": "goat_herder_s_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "gorillo_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "grayflayer_village",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 19716.5,
+   "derived": false
+  },
+  {
+   "town_id": "grayflayer_village_override",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 19716.5,
+   "derived": true
+  },
+  {
+   "town_id": "grayflayer_village_override_takeover",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 19716.5,
+   "derived": true
+  },
+  {
+   "town_id": "guard_outpost",
+   "world": "Newwworld",
+   "region": "amazonia",
+   "distance_to_border": 14471.5,
+   "derived": false
+  },
+  {
+   "town_id": "gurgler_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "heft",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 17894.8,
+   "derived": false
+  },
+  {
+   "town_id": "heft_override",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 26742.6,
+   "derived": true
+  },
+  {
+   "town_id": "heft_override_malnourished",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 26742.6,
+   "derived": true
+  },
+  {
+   "town_id": "heft_override_malnourished_2",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 26742.6,
+   "derived": true
+  },
+  {
+   "town_id": "heft_override_malnourished_3",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 26742.6,
+   "derived": true
+  },
+  {
+   "town_id": "heng_override",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "heng_override_half_destroyed",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "heng_override_half_destroyed_2",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "heng_override_malnourished",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "heng_override_prosperous",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 14634.1,
+   "derived": true
+  },
+  {
+   "town_id": "hive_village",
+   "world": "Newwworld",
+   "region": "pacifico",
+   "distance_to_border": 23540.9,
+   "derived": false
+  },
+  {
+   "town_id": "hive_village_n_override_empty",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 29536.5,
+   "derived": true
+  },
+  {
+   "town_id": "hiver_claimed_armoury",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 30475.9,
+   "derived": false
+  },
+  {
+   "town_id": "holy_farm",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 14198.0,
+   "derived": false
+  },
+  {
+   "town_id": "holy_farm_override_takeover_tg",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 14198.0,
+   "derived": true
+  },
+  {
+   "town_id": "holy_farm_override_takeover_tg_2",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 14198.0,
+   "derived": true
+  },
+  {
+   "town_id": "holy_military_base",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 16255.7,
+   "derived": false
+  },
+  {
+   "town_id": "holy_military_base_override_deadhive",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 16255.7,
+   "derived": true
+  },
+  {
+   "town_id": "holy_military_base_override_destroyed",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "holy_mine_ruin",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 65244.2,
+   "derived": false
+  },
+  {
+   "town_id": "holy_mines",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 19619.9,
+   "derived": false
+  },
+  {
+   "town_id": "holy_mines_override_destroyed",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 14198.0,
+   "derived": true
+  },
+  {
+   "town_id": "holy_mines_override_takeover",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 19619.9,
+   "derived": true
+  },
+  {
+   "town_id": "holy_mines_override_takeover_2",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "holy_mines_override_takeover_tg",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 14198.0,
+   "derived": true
+  },
+  {
+   "town_id": "horrible_ruin",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 34589.2,
+   "derived": false
+  },
+  {
+   "town_id": "housecamp_raider",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "housecamp_raider_w_poles",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "infested_lab",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 22083.1,
+   "derived": false
+  },
+  {
+   "town_id": "iron_hq",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 19275.8,
+   "derived": false
+  },
+  {
+   "town_id": "iron_hq_destroyed",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 19275.8,
+   "derived": true
+  },
+  {
+   "town_id": "iron_hq_south_hive_takeover",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 19275.8,
+   "derived": true
+  },
+  {
+   "town_id": "island_lab",
+   "world": "Dialogue",
+   "region": "caribe",
+   "distance_to_border": 19238.3,
+   "derived": false
+  },
+  {
+   "town_id": "last_stand",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 9455.0,
+   "derived": false
+  },
+  {
+   "town_id": "leaning_tower",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 4375.2,
+   "derived": false
+  },
+  {
+   "town_id": "library_ruins",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 32779.8,
+   "derived": false
+  },
+  {
+   "town_id": "looted_ruins",
+   "world": "Newwworld",
+   "region": "llanos",
+   "distance_to_border": 13178.7,
+   "derived": false
+  },
+  {
+   "town_id": "lost_armour_store",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 1294.8,
+   "derived": false
+  },
+  {
+   "town_id": "lost_armoury",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 10838.8,
+   "derived": false
+  },
+  {
+   "town_id": "lost_library",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 14012.1,
+   "derived": false
+  },
+  {
+   "town_id": "lost_library_outpost",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 5106.8,
+   "derived": false
+  },
+  {
+   "town_id": "lost_town",
+   "world": "Newwworld",
+   "region": "llanos",
+   "distance_to_border": 14972.0,
+   "derived": false
+  },
+  {
+   "town_id": "manhunter_base_override",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 3043.2,
+   "derived": true
+  },
+  {
+   "town_id": "marker_nest_cower",
+   "world": "Newwworld",
+   "region": "pacifico",
+   "distance_to_border": 679.1,
+   "derived": false
+  },
+  {
+   "town_id": "megaprison",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 16172.4,
+   "derived": false
+  },
+  {
+   "town_id": "mercenary_base",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 13652.0,
+   "derived": false
+  },
+  {
+   "town_id": "mercenary_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "military_outpost",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "mongrel",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 5441.1,
+   "derived": false
+  },
+  {
+   "town_id": "narko_s_trap",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 45338.0,
+   "derived": false
+  },
+  {
+   "town_id": "nest_armoury_ruin",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_housecamp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_housecamp_fishman",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_king_gorillo",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_lab_ruin",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_lab_ruin_gurglers",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_library_ruin",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_megaraptor",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_of_beak_things",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_shek_military_ruins",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_spiders",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_spiders_bones",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nest_trashed_house",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nestruin_holy_outpost",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "new_kralia",
+   "world": "Dialogue",
+   "region": "pacifico",
+   "distance_to_border": 8012.7,
+   "derived": false
+  },
+  {
+   "town_id": "new_kralia_override",
+   "world": "Dialogue",
+   "region": "pacifico",
+   "distance_to_border": 8012.7,
+   "derived": true
+  },
+  {
+   "town_id": "nomads",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "nowhere",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "okran_s_fist",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 4905.1,
+   "derived": false
+  },
+  {
+   "town_id": "okran_s_fist_override_cannibals",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 4905.1,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_fist_override_half_destroyed",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 4905.1,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_fist_override_half_destroyed_2",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 4905.1,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_shield",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 34609.4,
+   "derived": false
+  },
+  {
+   "town_id": "okran_s_shield_override_destroyed",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 34609.4,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_shield_override_empire",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 34609.4,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_shield_override_reavers",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 34609.4,
+   "derived": true
+  },
+  {
+   "town_id": "okran_s_shield_override_shek",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 34609.4,
+   "derived": true
+  },
+  {
+   "town_id": "old_control_tower",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 27504.0,
+   "derived": false
+  },
+  {
+   "town_id": "old_empire_supply_outpost",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 1769.6,
+   "derived": false
+  },
+  {
+   "town_id": "old_empire_watchtower",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 2700.2,
+   "derived": false
+  },
+  {
+   "town_id": "old_frontlines",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 13165.3,
+   "derived": false
+  },
+  {
+   "town_id": "old_village",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 21557.5,
+   "derived": false
+  },
+  {
+   "town_id": "old_village_2",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 3826.5,
+   "derived": false
+  },
+  {
+   "town_id": "police_barracks",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 549.7,
+   "derived": false
+  },
+  {
+   "town_id": "police_hq",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 1363.6,
+   "derived": false
+  },
+  {
+   "town_id": "port_north",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 30768.7,
+   "derived": false
+  },
+  {
+   "town_id": "port_north_override_destroyed",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 30768.7,
+   "derived": true
+  },
+  {
+   "town_id": "port_north_override_farm_town",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 30768.7,
+   "derived": true
+  },
+  {
+   "town_id": "port_south",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 7161.0,
+   "derived": false
+  },
+  {
+   "town_id": "port_south_2",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 7296.1,
+   "derived": false
+  },
+  {
+   "town_id": "port_south_override_destroyed",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 7296.1,
+   "derived": true
+  },
+  {
+   "town_id": "port_south_override_farm_town",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "post_ancient_workshop",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 25879.0,
+   "derived": false
+  },
+  {
+   "town_id": "raided_caravan",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "raider_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "raider_camp_override",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "raptor_island",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 30739.2,
+   "derived": false
+  },
+  {
+   "town_id": "ravaged_hamlet",
+   "world": "Newwworld",
+   "region": "amazonia",
+   "distance_to_border": 3024.8,
+   "derived": false
+  },
+  {
+   "town_id": "reaver_camp",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 15118.6,
+   "derived": false
+  },
+  {
+   "town_id": "reaver_camp_override_destroyed",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 15118.6,
+   "derived": true
+  },
+  {
+   "town_id": "reaver_camp_south_hive_takeover",
+   "world": "Dialogue",
+   "region": "llanos",
+   "distance_to_border": 15118.6,
+   "derived": true
+  },
+  {
+   "town_id": "rebel_base",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 21306.8,
+   "derived": false
+  },
+  {
+   "town_id": "rebirth",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 11724.9,
+   "derived": false
+  },
+  {
+   "town_id": "rebirth_override_destroyed",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "rebirth_override_takeover",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 11724.9,
+   "derived": true
+  },
+  {
+   "town_id": "red_sabre_hideout",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 14067.1,
+   "derived": false
+  },
+  {
+   "town_id": "reprogramming_workshop",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 58470.0,
+   "derived": false
+  },
+  {
+   "town_id": "river_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "rot",
+   "world": "Dialogue",
+   "region": "magdalena",
+   "distance_to_border": 23137.4,
+   "derived": false
+  },
+  {
+   "town_id": "rot_override",
+   "world": "Dialogue",
+   "region": "magdalena",
+   "distance_to_border": 23137.4,
+   "derived": true
+  },
+  {
+   "town_id": "ruin_fogman_resident",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "ruin_warehouse",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "ruined_control_tower",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 37266.5,
+   "derived": false
+  },
+  {
+   "town_id": "ruined_farm",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "ruined_holy_outpost",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 16848.7,
+   "derived": false
+  },
+  {
+   "town_id": "ruined_tower",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 9394.5,
+   "derived": false
+  },
+  {
+   "town_id": "scout_post",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 11069.9,
+   "derived": false
+  },
+  {
+   "town_id": "scraphouse",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 60809.6,
+   "derived": false
+  },
+  {
+   "town_id": "secret_drug_farm",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 33143.0,
+   "derived": false
+  },
+  {
+   "town_id": "settled_nomad_village",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 24609.6,
+   "derived": false
+  },
+  {
+   "town_id": "settled_nomads",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 56046.5,
+   "derived": false
+  },
+  {
+   "town_id": "settled_nomads_override_empty",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 56046.5,
+   "derived": true
+  },
+  {
+   "town_id": "shark",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 2367.5,
+   "derived": false
+  },
+  {
+   "town_id": "shark_2",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 12641.7,
+   "derived": false
+  },
+  {
+   "town_id": "shark_override_all_ded",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 12641.7,
+   "derived": true
+  },
+  {
+   "town_id": "shark_override_blackshifter",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 12641.7,
+   "derived": true
+  },
+  {
+   "town_id": "shark_override_grayflayer",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 12641.7,
+   "derived": true
+  },
+  {
+   "town_id": "shek_ruins",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 7757.5,
+   "derived": false
+  },
+  {
+   "town_id": "sho_battai",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": false
+  },
+  {
+   "town_id": "sho_battai_override_cannibals",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": true
+  },
+  {
+   "town_id": "sho_battai_override_half_destroyed",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": true
+  },
+  {
+   "town_id": "sho_battai_override_malnourished",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": true
+  },
+  {
+   "town_id": "sho_battai_override_malnourished_half_destroyed",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": true
+  },
+  {
+   "town_id": "sho_battai_override_malnourished_half_destroyed_2",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 12597.0,
+   "derived": true
+  },
+  {
+   "town_id": "sho_battai_override_prosperous",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "ska",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "skimmer_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "skinhouse",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 16828.1,
+   "derived": false
+  },
+  {
+   "town_id": "skinhouse_hq_override_destroyed",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 4932.8,
+   "derived": true
+  },
+  {
+   "town_id": "skinhouse_override_destroyed",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 16828.1,
+   "derived": true
+  },
+  {
+   "town_id": "skinhouse_south_hive_takeover",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 16828.1,
+   "derived": true
+  },
+  {
+   "town_id": "skinner_s_roam",
+   "world": "base",
+   "region": "caribe",
+   "distance_to_border": 26742.6,
+   "derived": false
+  },
+  {
+   "town_id": "slave_farm_override_destroyed",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 13889.1,
+   "derived": true
+  },
+  {
+   "town_id": "slave_farm_s_override_destroyed",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 31777.3,
+   "derived": true
+  },
+  {
+   "town_id": "slave_farm_s_override_farm_town",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 31777.3,
+   "derived": true
+  },
+  {
+   "town_id": "slave_farm_south",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 31777.3,
+   "derived": false
+  },
+  {
+   "town_id": "slave_market_override_destroyed",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 8035.9,
+   "derived": true
+  },
+  {
+   "town_id": "slaver_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "small_skimmer_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "smugglers_bar",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 63606.7,
+   "derived": false
+  },
+  {
+   "town_id": "sniper_tower",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 1665.8,
+   "derived": false
+  },
+  {
+   "town_id": "south_stone_camp",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 7258.5,
+   "derived": false
+  },
+  {
+   "town_id": "south_stone_camp_override_destroyed",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 7258.5,
+   "derived": true
+  },
+  {
+   "town_id": "southern_hive_village",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 17179.4,
+   "derived": false
+  },
+  {
+   "town_id": "spider_camp_marker",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 4834.8,
+   "derived": false
+  },
+  {
+   "town_id": "spider_factory",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 15448.3,
+   "derived": false
+  },
+  {
+   "town_id": "spring",
+   "world": "Newwworld",
+   "region": "andina",
+   "distance_to_border": 16200.3,
+   "derived": false
+  },
+  {
+   "town_id": "squin_override_destroyed",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 2367.5,
+   "derived": true
+  },
+  {
+   "town_id": "squin_override_new_leader",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 2367.5,
+   "derived": true
+  },
+  {
+   "town_id": "squin_override_takeover",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 2367.5,
+   "derived": true
+  },
+  {
+   "town_id": "squish",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 8035.9,
+   "derived": false
+  },
+  {
+   "town_id": "stack",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 18703.1,
+   "derived": false
+  },
+  {
+   "town_id": "stack_override_destroyed",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 18703.1,
+   "derived": true
+  },
+  {
+   "town_id": "stack_override_takeover",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 18703.1,
+   "derived": true
+  },
+  {
+   "town_id": "stack_override_takeover_2",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 18703.1,
+   "derived": true
+  },
+  {
+   "town_id": "stoat_override_half_destroyed",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 10691.7,
+   "derived": true
+  },
+  {
+   "town_id": "stoat_override_half_destroyed_2",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 10691.7,
+   "derived": true
+  },
+  {
+   "town_id": "stoat_override_malnourished",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "stoat_override_malnourished_half_destroyed",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "stoat_override_malnourished_half_destroyed_2",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "stoat_override_takeover",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "stoat_override_yabuta",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 10691.7,
+   "derived": true
+  },
+  {
+   "town_id": "stone_camp_ii",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 7566.6,
+   "derived": false
+  },
+  {
+   "town_id": "stone_camp_override_destroyed",
+   "world": "base",
+   "region": "magdalena",
+   "distance_to_border": 7566.6,
+   "derived": true
+  },
+  {
+   "town_id": "stone_rat_village",
+   "world": "Dialogue",
+   "region": "magdalena",
+   "distance_to_border": 11474.9,
+   "derived": false
+  },
+  {
+   "town_id": "stone_rat_village_override",
+   "world": "Dialogue",
+   "region": "magdalena",
+   "distance_to_border": 11474.9,
+   "derived": true
+  },
+  {
+   "town_id": "stone_rat_village_takeover",
+   "world": "Dialogue",
+   "region": "magdalena",
+   "distance_to_border": 11474.9,
+   "derived": true
+  },
+  {
+   "town_id": "strange_camp",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 299.9,
+   "derived": false
+  },
+  {
+   "town_id": "suspicious_lab",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 11238.1,
+   "derived": false
+  },
+  {
+   "town_id": "swamp_ninja_base",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 11889.8,
+   "derived": false
+  },
+  {
+   "town_id": "swamp_raptor_nest",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "swamp_village",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 5528.1,
+   "derived": false
+  },
+  {
+   "town_id": "swamped_lab",
+   "world": "rebirth",
+   "region": "magdalena",
+   "distance_to_border": 133.6,
+   "derived": false
+  },
+  {
+   "town_id": "telbooze",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 13889.1,
+   "derived": false
+  },
+  {
+   "town_id": "temple_outpost",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 10552.8,
+   "derived": false
+  },
+  {
+   "town_id": "temple_outpost_2",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 33027.1,
+   "derived": false
+  },
+  {
+   "town_id": "the_bastion",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 30421.4,
+   "derived": false
+  },
+  {
+   "town_id": "the_forgotten_throne",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "the_free_city",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 15136.1,
+   "derived": true
+  },
+  {
+   "town_id": "the_great_fortress",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 808.7,
+   "derived": false
+  },
+  {
+   "town_id": "the_hub",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 20108.7,
+   "derived": false
+  },
+  {
+   "town_id": "the_old_prison",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 8014.5,
+   "derived": false
+  },
+  {
+   "town_id": "throne_of_the_bugmaster",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 15983.9,
+   "derived": false
+  },
+  {
+   "town_id": "tiny_settlement",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 1587.9,
+   "derived": false
+  },
+  {
+   "town_id": "tower_of_abuse",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 48173.9,
+   "derived": false
+  },
+  {
+   "town_id": "tower_of_fog",
+   "world": "rebirth",
+   "region": "pacifico",
+   "distance_to_border": 19213.3,
+   "derived": false
+  },
+  {
+   "town_id": "tower_of_goats",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 14231.7,
+   "derived": false
+  },
+  {
+   "town_id": "tower_of_ninjas",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 1595.8,
+   "derived": false
+  },
+  {
+   "town_id": "tower_of_spiders",
+   "world": "rebirth",
+   "region": "llanos",
+   "distance_to_border": 29675.1,
+   "derived": false
+  },
+  {
+   "town_id": "trade_outpost",
+   "world": "Newwworld",
+   "region": "amazonia",
+   "distance_to_border": 21643.4,
+   "derived": false
+  },
+  {
+   "town_id": "trade_outpost_2",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 8963.5,
+   "derived": false
+  },
+  {
+   "town_id": "trade_outpost_copy",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 3980.2,
+   "derived": false
+  },
+  {
+   "town_id": "trader_s_edge",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": false
+  },
+  {
+   "town_id": "trader_s_edge_override",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": true
+  },
+  {
+   "town_id": "trader_s_edge_override_destroyed",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": true
+  },
+  {
+   "town_id": "trader_s_edge_override_malnourished",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": true
+  },
+  {
+   "town_id": "trader_s_edge_override_malnourished_1",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": true
+  },
+  {
+   "town_id": "trader_s_edge_override_prosperous",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 22437.0,
+   "derived": true
+  },
+  {
+   "town_id": "traders_edge",
+   "world": "base",
+   "region": "andina",
+   "distance_to_border": 14634.1,
+   "derived": false
+  },
+  {
+   "town_id": "uc_military_outpost",
+   "world": "rebirth",
+   "region": "caribe",
+   "distance_to_border": 4932.8,
+   "derived": false
+  },
+  {
+   "town_id": "vagrant_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "watchtower",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 2600.8,
+   "derived": false
+  },
+  {
+   "town_id": "waystation",
+   "world": "Newwworld",
+   "region": "magdalena",
+   "distance_to_border": 9669.6,
+   "derived": false
+  },
+  {
+   "town_id": "waystation_four",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "waystation_ruins",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 47116.3,
+   "derived": false
+  },
+  {
+   "town_id": "western_hive",
+   "world": "Dialogue",
+   "region": "pacifico",
+   "distance_to_border": 17980.0,
+   "derived": false
+  },
+  {
+   "town_id": "white_eyebrow_camp",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "wolf_den",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  },
+  {
+   "town_id": "workshop_complex",
+   "world": "rebirth",
+   "region": "andina",
+   "distance_to_border": 7640.9,
+   "derived": false
+  },
+  {
+   "town_id": "world_s_end",
+   "world": "rebirth",
+   "region": "amazonia",
+   "distance_to_border": 4186.2,
+   "derived": false
+  },
+  {
+   "town_id": "your_outpost",
+   "world": null,
+   "region": "ausente",
+   "distance_to_border": null,
+   "derived": false
+  }
+ ],
+ "zones": [
+  {
+   "world": "base",
+   "index": [
+    12,
+    21
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19452.3
+  },
+  {
+   "world": "base",
+   "index": [
+    13,
+    17
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2796.7
+  },
+  {
+   "world": "base",
+   "index": [
+    13,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8103.8
+  },
+  {
+   "world": "base",
+   "index": [
+    13,
+    22
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13581.8
+  },
+  {
+   "world": "base",
+   "index": [
+    13,
+    27
+   ],
+   "region": "caribe",
+   "distance_to_border": 27204.7
+  },
+  {
+   "world": "base",
+   "index": [
+    14,
+    24
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8788.7
+  },
+  {
+   "world": "base",
+   "index": [
+    14,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 7356.2
+  },
+  {
+   "world": "base",
+   "index": [
+    15,
+    20
+   ],
+   "region": "andina",
+   "distance_to_border": 32418.9
+  },
+  {
+   "world": "base",
+   "index": [
+    15,
+    21
+   ],
+   "region": "andina",
+   "distance_to_border": 31602.5
+  },
+  {
+   "world": "base",
+   "index": [
+    15,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 14381.4
+  },
+  {
+   "world": "base",
+   "index": [
+    17,
+    19
+   ],
+   "region": "andina",
+   "distance_to_border": 46505.5
+  },
+  {
+   "world": "base",
+   "index": [
+    17,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 14066.5
+  },
+  {
+   "world": "base",
+   "index": [
+    17,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 13137.0
+  },
+  {
+   "world": "base",
+   "index": [
+    17,
+    24
+   ],
+   "region": "caribe",
+   "distance_to_border": 3436.5
+  },
+  {
+   "world": "base",
+   "index": [
+    17,
+    27
+   ],
+   "region": "caribe",
+   "distance_to_border": 26619.5
+  },
+  {
+   "world": "base",
+   "index": [
+    18,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 10365.9
+  },
+  {
+   "world": "base",
+   "index": [
+    18,
+    26
+   ],
+   "region": "caribe",
+   "distance_to_border": 16088.3
+  },
+  {
+   "world": "base",
+   "index": [
+    19,
+    27
+   ],
+   "region": "caribe",
+   "distance_to_border": 26955.7
+  },
+  {
+   "world": "base",
+   "index": [
+    20,
+    24
+   ],
+   "region": "caribe",
+   "distance_to_border": 1600.0
+  },
+  {
+   "world": "base",
+   "index": [
+    20,
+    25
+   ],
+   "region": "caribe",
+   "distance_to_border": 12674.9
+  },
+  {
+   "world": "base",
+   "index": [
+    22,
+    26
+   ],
+   "region": "caribe",
+   "distance_to_border": 18671.3
+  },
+  {
+   "world": "base",
+   "index": [
+    23,
+    24
+   ],
+   "region": "caribe",
+   "distance_to_border": 540.7
+  },
+  {
+   "world": "base",
+   "index": [
+    23,
+    26
+   ],
+   "region": "caribe",
+   "distance_to_border": 18087.1
+  },
+  {
+   "world": "base",
+   "index": [
+    31,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 14387.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    5,
+    44
+   ],
+   "region": "pacifico",
+   "distance_to_border": 22340.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    6,
+    23
+   ],
+   "region": "pacifico",
+   "distance_to_border": 27467.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    6,
+    45
+   ],
+   "region": "pacifico",
+   "distance_to_border": 16240.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    21
+   ],
+   "region": "pacifico",
+   "distance_to_border": 24528.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    23
+   ],
+   "region": "pacifico",
+   "distance_to_border": 27075.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    26
+   ],
+   "region": "pacifico",
+   "distance_to_border": 24267.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    27
+   ],
+   "region": "pacifico",
+   "distance_to_border": 25055.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    28
+   ],
+   "region": "pacifico",
+   "distance_to_border": 25882.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    30
+   ],
+   "region": "pacifico",
+   "distance_to_border": 23555.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    31
+   ],
+   "region": "pacifico",
+   "distance_to_border": 22691.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    43
+   ],
+   "region": "pacifico",
+   "distance_to_border": 23010.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    44
+   ],
+   "region": "pacifico",
+   "distance_to_border": 22691.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    7,
+    45
+   ],
+   "region": "pacifico",
+   "distance_to_border": 16940.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    22
+   ],
+   "region": "pacifico",
+   "distance_to_border": 18234.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    23
+   ],
+   "region": "pacifico",
+   "distance_to_border": 18258.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    26
+   ],
+   "region": "pacifico",
+   "distance_to_border": 20770.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    27
+   ],
+   "region": "pacifico",
+   "distance_to_border": 19564.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    31
+   ],
+   "region": "pacifico",
+   "distance_to_border": 22127.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    34
+   ],
+   "region": "pacifico",
+   "distance_to_border": 21316.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 12868.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    8,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 18442.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    9,
+    25
+   ],
+   "region": "pacifico",
+   "distance_to_border": 13770.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    9,
+    26
+   ],
+   "region": "pacifico",
+   "distance_to_border": 15331.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    9,
+    27
+   ],
+   "region": "pacifico",
+   "distance_to_border": 15780.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    9,
+    45
+   ],
+   "region": "pacifico",
+   "distance_to_border": 13582.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    9,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 21504.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    25
+   ],
+   "region": "pacifico",
+   "distance_to_border": 10836.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    26
+   ],
+   "region": "pacifico",
+   "distance_to_border": 10361.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    30
+   ],
+   "region": "pacifico",
+   "distance_to_border": 9728.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    31
+   ],
+   "region": "pacifico",
+   "distance_to_border": 9531.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    42
+   ],
+   "region": "pacifico",
+   "distance_to_border": 9536.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    45
+   ],
+   "region": "pacifico",
+   "distance_to_border": 12807.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 16099.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    10,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 23296.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    11,
+    31
+   ],
+   "region": "pacifico",
+   "distance_to_border": 8633.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    11,
+    41
+   ],
+   "region": "pacifico",
+   "distance_to_border": 4583.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    11,
+    42
+   ],
+   "region": "pacifico",
+   "distance_to_border": 7078.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    11,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25433.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    12,
+    2
+   ],
+   "region": "pacifico",
+   "distance_to_border": 3865.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    12,
+    5
+   ],
+   "region": "pacifico",
+   "distance_to_border": 2515.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    12,
+    34
+   ],
+   "region": "andina",
+   "distance_to_border": 239.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    12,
+    35
+   ],
+   "region": "pacifico",
+   "distance_to_border": 1291.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    13,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 4340.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    13,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 5009.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    13,
+    33
+   ],
+   "region": "andina",
+   "distance_to_border": 1640.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    13,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 452.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 7635.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 5726.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 5718.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    30
+   ],
+   "region": "andina",
+   "distance_to_border": 8285.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    31
+   ],
+   "region": "andina",
+   "distance_to_border": 7959.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 7630.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 3145.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 8772.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 35283.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    14,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 34682.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    16,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 16061.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    16,
+    37
+   ],
+   "region": "andina",
+   "distance_to_border": 16541.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    17,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 17350.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    17,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 7087.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    17,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 6976.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    17,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 23081.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    17,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 23536.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 26190.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 26357.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 21646.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    21
+   ],
+   "region": "magdalena",
+   "distance_to_border": 21370.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    23
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19588.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 16233.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8066.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    35
+   ],
+   "region": "magdalena",
+   "distance_to_border": 6807.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    39
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1868.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 13540.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    18,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 14430.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    19,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 22512.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    19,
+    28
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19032.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    19,
+    29
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18768.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    19,
+    41
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5167.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 11294.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 15117.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    23
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19555.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19663.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    28
+   ],
+   "region": "magdalena",
+   "distance_to_border": 20021.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    29
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19911.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19629.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18725.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5620.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    20,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 31688.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 23004.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    18
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9335.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12123.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11858.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18527.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 21380.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 20420.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    42
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12247.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    21,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12038.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 17533.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9404.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 10243.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12218.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    26
+   ],
+   "region": "magdalena",
+   "distance_to_border": 14186.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    27
+   ],
+   "region": "magdalena",
+   "distance_to_border": 14118.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18542.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 21990.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    38
+   ],
+   "region": "magdalena",
+   "distance_to_border": 22487.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    40
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18169.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    42
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13488.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    45
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11256.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    22,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 22246.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    18
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1417.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1231.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    21
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3806.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    22
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4102.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    27
+   ],
+   "region": "magdalena",
+   "distance_to_border": 10846.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    29
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13099.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13768.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 16532.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    38
+   ],
+   "region": "magdalena",
+   "distance_to_border": 23209.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    23,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 22324.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    18
+   ],
+   "region": "andina",
+   "distance_to_border": 19050.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    22
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2931.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4879.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    27
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4352.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    28
+   ],
+   "region": "magdalena",
+   "distance_to_border": 7333.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11383.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    24,
+    40
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19624.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    25,
+    19
+   ],
+   "region": "andina",
+   "distance_to_border": 22623.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    25,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 37311.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    25,
+    27
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3011.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    25,
+    34
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9702.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    25,
+    50
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8148.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 24084.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 22707.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 5606.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3816.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 11947.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 37995.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 47780.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 62200.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    30
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1506.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    26,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1667.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    27,
+    19
+   ],
+   "region": "andina",
+   "distance_to_border": 23406.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    27,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 38300.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    27,
+    31
+   ],
+   "region": "andina",
+   "distance_to_border": 68351.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    27,
+    40
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4741.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    27,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9320.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    28,
+    19
+   ],
+   "region": "andina",
+   "distance_to_border": 23800.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    28,
+    25
+   ],
+   "region": "andina",
+   "distance_to_border": 52897.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    28,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 64972.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    28,
+    36
+   ],
+   "region": "andina",
+   "distance_to_border": 55855.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    28,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3912.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    0
+   ],
+   "region": "amazonia",
+   "distance_to_border": 6783.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    4
+   ],
+   "region": "amazonia",
+   "distance_to_border": 22243.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 8289.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    15
+   ],
+   "region": "andina",
+   "distance_to_border": 4868.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 65365.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 33170.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    29,
+    59
+   ],
+   "region": "caribe",
+   "distance_to_border": 25261.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    0
+   ],
+   "region": "amazonia",
+   "distance_to_border": 6811.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    6
+   ],
+   "region": "amazonia",
+   "distance_to_border": 33067.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    14
+   ],
+   "region": "andina",
+   "distance_to_border": 3565.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    15
+   ],
+   "region": "andina",
+   "distance_to_border": 4849.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    21
+   ],
+   "region": "andina",
+   "distance_to_border": 34411.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 29926.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    49
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3707.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    30,
+    59
+   ],
+   "region": "caribe",
+   "distance_to_border": 21751.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    31,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 9540.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    31,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 36067.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    31,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 506.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    31,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 6423.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    31,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 31791.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 28042.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 16882.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 14414.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 6924.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 5433.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 67358.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 70842.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 10900.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    32,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 32986.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 17050.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 13614.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3021.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 64057.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 63897.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 2713.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    33,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 10675.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 8561.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 4485.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 61693.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 62245.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    30
+   ],
+   "region": "andina",
+   "distance_to_border": 62364.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    43
+   ],
+   "region": "andina",
+   "distance_to_border": 22827.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 13577.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 12765.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    34,
+    47
+   ],
+   "region": "andina",
+   "distance_to_border": 6170.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 18679.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 12073.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    39
+   ],
+   "region": "andina",
+   "distance_to_border": 42151.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 40643.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 33428.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 29755.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 12486.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    35,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 894.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 7326.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    39
+   ],
+   "region": "andina",
+   "distance_to_border": 43476.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 40633.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 34556.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 29776.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    36,
+    43
+   ],
+   "region": "andina",
+   "distance_to_border": 24583.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    37,
+    10
+   ],
+   "region": "amazonia",
+   "distance_to_border": 15957.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    37,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 39611.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    37,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 28681.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    37,
+    43
+   ],
+   "region": "andina",
+   "distance_to_border": 25383.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    37,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 17123.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    38,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 42533.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    38,
+    36
+   ],
+   "region": "andina",
+   "distance_to_border": 43121.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    38,
+    43
+   ],
+   "region": "andina",
+   "distance_to_border": 26925.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    39,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 10308.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    39,
+    43
+   ],
+   "region": "andina",
+   "distance_to_border": 25543.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    39,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 1216.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    39,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25476.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    41,
+    36
+   ],
+   "region": "andina",
+   "distance_to_border": 29089.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    41,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 18748.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    42,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3527.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    42,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 24084.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    42,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 23858.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    42,
+    36
+   ],
+   "region": "andina",
+   "distance_to_border": 23510.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    42,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 23165.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    43,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 12841.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    43,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 20559.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    43,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 18576.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    43,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 16743.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    43,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 4753.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    44,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 29512.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    44,
+    6
+   ],
+   "region": "amazonia",
+   "distance_to_border": 31064.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    44,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 14566.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    44,
+    47
+   ],
+   "region": "andina",
+   "distance_to_border": 4281.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    20
+   ],
+   "region": "andina",
+   "distance_to_border": 7830.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    21
+   ],
+   "region": "andina",
+   "distance_to_border": 8002.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 9864.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    25
+   ],
+   "region": "andina",
+   "distance_to_border": 10389.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    33
+   ],
+   "region": "andina",
+   "distance_to_border": 10148.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 7492.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 11995.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    45,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 9948.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 4108.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    20
+   ],
+   "region": "andina",
+   "distance_to_border": 7111.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    21
+   ],
+   "region": "andina",
+   "distance_to_border": 6794.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    37
+   ],
+   "region": "andina",
+   "distance_to_border": 6821.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 6950.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 7103.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    46,
+    44
+   ],
+   "region": "andina",
+   "distance_to_border": 2889.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    47,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 2034.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    47,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 2649.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    47,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 825.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    48,
+    30
+   ],
+   "region": "llanos",
+   "distance_to_border": 5722.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    48,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 2632.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    48,
+    45
+   ],
+   "region": "llanos",
+   "distance_to_border": 1835.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    49,
+    30
+   ],
+   "region": "llanos",
+   "distance_to_border": 6505.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    49,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 8768.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 28968.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 27593.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 7531.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    21
+   ],
+   "region": "llanos",
+   "distance_to_border": 13426.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    24
+   ],
+   "region": "llanos",
+   "distance_to_border": 14424.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    32
+   ],
+   "region": "llanos",
+   "distance_to_border": 12787.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    33
+   ],
+   "region": "llanos",
+   "distance_to_border": 13191.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 12957.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    50,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 866.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 28867.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 27064.1
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 7604.3
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    24
+   ],
+   "region": "llanos",
+   "distance_to_border": 15881.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    35
+   ],
+   "region": "llanos",
+   "distance_to_border": 20025.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    40
+   ],
+   "region": "llanos",
+   "distance_to_border": 17208.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 1600.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    51,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 617.6
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    52,
+    26
+   ],
+   "region": "llanos",
+   "distance_to_border": 24403.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    52,
+    34
+   ],
+   "region": "llanos",
+   "distance_to_border": 22074.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    52,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 22008.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    52,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 28483.9
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    52,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 32035.0
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    53,
+    26
+   ],
+   "region": "llanos",
+   "distance_to_border": 25455.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    53,
+    33
+   ],
+   "region": "llanos",
+   "distance_to_border": 27961.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    53,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 26242.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    54,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 30538.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    54,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 32472.4
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    54,
+    40
+   ],
+   "region": "llanos",
+   "distance_to_border": 30462.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    54,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 2245.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    54,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 32490.8
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    55,
+    31
+   ],
+   "region": "llanos",
+   "distance_to_border": 36923.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    56,
+    35
+   ],
+   "region": "llanos",
+   "distance_to_border": 36221.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    56,
+    38
+   ],
+   "region": "llanos",
+   "distance_to_border": 35636.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    56,
+    40
+   ],
+   "region": "llanos",
+   "distance_to_border": 37046.5
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    57,
+    34
+   ],
+   "region": "llanos",
+   "distance_to_border": 33740.7
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    57,
+    36
+   ],
+   "region": "llanos",
+   "distance_to_border": 31532.2
+  },
+  {
+   "world": "Newwworld",
+   "index": [
+    57,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 29330.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    2,
+    46
+   ],
+   "region": "pacifico",
+   "distance_to_border": 9366.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    3,
+    33
+   ],
+   "region": "pacifico",
+   "distance_to_border": 19111.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    3,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 10825.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    4,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 5623.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    4,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 21055.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    5,
+    29
+   ],
+   "region": "pacifico",
+   "distance_to_border": 25930.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    6,
+    6
+   ],
+   "region": "pacifico",
+   "distance_to_border": 28752.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    6,
+    18
+   ],
+   "region": "pacifico",
+   "distance_to_border": 30002.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    6,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 17468.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    6,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 32998.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    7,
+    21
+   ],
+   "region": "pacifico",
+   "distance_to_border": 24528.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    7,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 768.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    8,
+    22
+   ],
+   "region": "pacifico",
+   "distance_to_border": 18427.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    8,
+    31
+   ],
+   "region": "pacifico",
+   "distance_to_border": 22173.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    8,
+    37
+   ],
+   "region": "pacifico",
+   "distance_to_border": 21277.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    8,
+    48
+   ],
+   "region": "pacifico",
+   "distance_to_border": 333.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    25
+   ],
+   "region": "pacifico",
+   "distance_to_border": 16952.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    26
+   ],
+   "region": "pacifico",
+   "distance_to_border": 16661.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    45
+   ],
+   "region": "pacifico",
+   "distance_to_border": 13607.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 14132.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 32348.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 33365.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    61
+   ],
+   "region": "caribe",
+   "distance_to_border": 11942.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    9,
+    62
+   ],
+   "region": "caribe",
+   "distance_to_border": 10592.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    10,
+    20
+   ],
+   "region": "pacifico",
+   "distance_to_border": 8976.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    10,
+    34
+   ],
+   "region": "pacifico",
+   "distance_to_border": 11651.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    10,
+    41
+   ],
+   "region": "pacifico",
+   "distance_to_border": 10734.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    10,
+    42
+   ],
+   "region": "pacifico",
+   "distance_to_border": 9324.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    11,
+    20
+   ],
+   "region": "pacifico",
+   "distance_to_border": 7949.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    11,
+    41
+   ],
+   "region": "pacifico",
+   "distance_to_border": 8296.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    11,
+    42
+   ],
+   "region": "pacifico",
+   "distance_to_border": 8422.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    11,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25613.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    11,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 27679.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    12,
+    35
+   ],
+   "region": "pacifico",
+   "distance_to_border": 1318.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    12,
+    37
+   ],
+   "region": "pacifico",
+   "distance_to_border": 123.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    12,
+    41
+   ],
+   "region": "pacifico",
+   "distance_to_border": 65.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    13,
+    12
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3167.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    13,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 4292.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    13,
+    37
+   ],
+   "region": "andina",
+   "distance_to_border": 1018.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    13,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 12612.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    2
+   ],
+   "region": "amazonia",
+   "distance_to_border": 8128.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 5533.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 7634.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 5865.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    47
+   ],
+   "region": "andina",
+   "distance_to_border": 6535.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 993.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 13269.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    14,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 35646.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    15,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5970.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    15,
+    47
+   ],
+   "region": "andina",
+   "distance_to_border": 6572.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    16,
+    3
+   ],
+   "region": "amazonia",
+   "distance_to_border": 17185.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    16,
+    37
+   ],
+   "region": "andina",
+   "distance_to_border": 16541.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    17,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 7087.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    17,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 23081.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    17,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 23536.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    4
+   ],
+   "region": "amazonia",
+   "distance_to_border": 23685.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 26116.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 26477.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 21551.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    14
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2691.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    15
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5324.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    23
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19466.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8124.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    35
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5537.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    39
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2055.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 16086.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    51
+   ],
+   "region": "caribe",
+   "distance_to_border": 13586.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    18,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 14430.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    2
+   ],
+   "region": "amazonia",
+   "distance_to_border": 13463.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 4363.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    14
+   ],
+   "region": "amazonia",
+   "distance_to_border": 460.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    16
+   ],
+   "region": "magdalena",
+   "distance_to_border": 10943.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    28
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19032.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    29
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18768.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    41
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4960.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    44
+   ],
+   "region": "magdalena",
+   "distance_to_border": 570.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    19,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 15289.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 27274.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 11294.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 15117.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    28
+   ],
+   "region": "magdalena",
+   "distance_to_border": 20021.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    29
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19911.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19629.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18725.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    41
+   ],
+   "region": "magdalena",
+   "distance_to_border": 5765.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 6034.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 3903.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    20,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 31322.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    18
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9335.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12107.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11826.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 21380.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 20420.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    42
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11925.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12189.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    21,
+    47
+   ],
+   "region": "magdalena",
+   "distance_to_border": 7149.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 10832.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9404.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    20
+   ],
+   "region": "magdalena",
+   "distance_to_border": 10243.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    26
+   ],
+   "region": "magdalena",
+   "distance_to_border": 14113.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    32
+   ],
+   "region": "magdalena",
+   "distance_to_border": 18542.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    33
+   ],
+   "region": "magdalena",
+   "distance_to_border": 22104.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    22,
+    42
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13460.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 2773.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    18
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1417.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    19
+   ],
+   "region": "magdalena",
+   "distance_to_border": 1231.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    22
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4102.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 13768.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    47
+   ],
+   "region": "magdalena",
+   "distance_to_border": 12016.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    23,
+    53
+   ],
+   "region": "caribe",
+   "distance_to_border": 22342.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 23110.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    18
+   ],
+   "region": "andina",
+   "distance_to_border": 19050.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    22
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2931.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    25
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4879.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    27
+   ],
+   "region": "magdalena",
+   "distance_to_border": 4533.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    31
+   ],
+   "region": "magdalena",
+   "distance_to_border": 11365.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    40
+   ],
+   "region": "magdalena",
+   "distance_to_border": 19730.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    24,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 22041.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    25,
+    34
+   ],
+   "region": "magdalena",
+   "distance_to_border": 9702.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    25,
+    50
+   ],
+   "region": "magdalena",
+   "distance_to_border": 8548.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    26,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 24152.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    26,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 21871.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    26,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3699.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    26,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 37995.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    27,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 38300.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    28,
+    41
+   ],
+   "region": "magdalena",
+   "distance_to_border": 2429.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    28,
+    43
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3912.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    0
+   ],
+   "region": "amazonia",
+   "distance_to_border": 6780.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    4
+   ],
+   "region": "amazonia",
+   "distance_to_border": 22255.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    15
+   ],
+   "region": "andina",
+   "distance_to_border": 4868.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 44711.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 45510.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    29,
+    60
+   ],
+   "region": "caribe",
+   "distance_to_border": 18523.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    3
+   ],
+   "region": "amazonia",
+   "distance_to_border": 17313.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    14
+   ],
+   "region": "andina",
+   "distance_to_border": 3565.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    15
+   ],
+   "region": "andina",
+   "distance_to_border": 4849.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    21
+   ],
+   "region": "andina",
+   "distance_to_border": 34408.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 14071.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    30,
+    49
+   ],
+   "region": "magdalena",
+   "distance_to_border": 3727.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    31,
+    14
+   ],
+   "region": "andina",
+   "distance_to_border": 2359.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    31,
+    26
+   ],
+   "region": "andina",
+   "distance_to_border": 55048.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 28127.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 14414.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    24
+   ],
+   "region": "andina",
+   "distance_to_border": 47369.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 70671.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    31
+   ],
+   "region": "andina",
+   "distance_to_border": 70857.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    32,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 63700.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    33,
+    26
+   ],
+   "region": "andina",
+   "distance_to_border": 57605.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    33,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 64057.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    33,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 63897.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    33,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 8430.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 30511.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    27
+   ],
+   "region": "andina",
+   "distance_to_border": 58507.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    28
+   ],
+   "region": "andina",
+   "distance_to_border": 61693.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 62245.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    30
+   ],
+   "region": "andina",
+   "distance_to_border": 62394.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    34,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 8256.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    2
+   ],
+   "region": "amazonia",
+   "distance_to_border": 14196.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 30505.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    27
+   ],
+   "region": "andina",
+   "distance_to_border": 57583.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    30
+   ],
+   "region": "andina",
+   "distance_to_border": 57004.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    39
+   ],
+   "region": "andina",
+   "distance_to_border": 42149.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 40487.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    35,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 29692.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    36,
+    39
+   ],
+   "region": "andina",
+   "distance_to_border": 43232.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    36,
+    40
+   ],
+   "region": "andina",
+   "distance_to_border": 40633.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    36,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 29777.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    3
+   ],
+   "region": "amazonia",
+   "distance_to_border": 20974.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    4
+   ],
+   "region": "amazonia",
+   "distance_to_border": 21867.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 39543.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    34
+   ],
+   "region": "andina",
+   "distance_to_border": 47364.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 48286.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 17022.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    37,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 25935.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    38,
+    1
+   ],
+   "region": "amazonia",
+   "distance_to_border": 9680.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    38,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 39868.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    38,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 42425.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    38,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 26409.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    38,
+    59
+   ],
+   "region": "caribe",
+   "distance_to_border": 25527.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 29700.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 10307.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 37768.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 12138.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25274.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    39,
+    61
+   ],
+   "region": "caribe",
+   "distance_to_border": 13641.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    40,
+    41
+   ],
+   "region": "andina",
+   "distance_to_border": 33101.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    40,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 8404.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    41,
+    35
+   ],
+   "region": "andina",
+   "distance_to_border": 27366.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    41,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 3564.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    42,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3475.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    42,
+    22
+   ],
+   "region": "andina",
+   "distance_to_border": 22292.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    42,
+    23
+   ],
+   "region": "andina",
+   "distance_to_border": 23824.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    42,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 21449.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    42,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 30498.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 12855.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    29
+   ],
+   "region": "andina",
+   "distance_to_border": 20784.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 18576.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 16743.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 15836.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    43,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 4251.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    5
+   ],
+   "region": "amazonia",
+   "distance_to_border": 29512.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    6
+   ],
+   "region": "amazonia",
+   "distance_to_border": 31133.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 14566.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    39
+   ],
+   "region": "andina",
+   "distance_to_border": 15407.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    42
+   ],
+   "region": "andina",
+   "distance_to_border": 13066.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 17217.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 35040.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    44,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 34482.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    45,
+    25
+   ],
+   "region": "andina",
+   "distance_to_border": 10032.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    45,
+    32
+   ],
+   "region": "andina",
+   "distance_to_border": 9972.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    45,
+    33
+   ],
+   "region": "andina",
+   "distance_to_border": 10077.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    45,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 11995.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    46,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 4096.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    46,
+    44
+   ],
+   "region": "andina",
+   "distance_to_border": 2889.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    46,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 584.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    16
+   ],
+   "region": "andina",
+   "distance_to_border": 2290.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    27
+   ],
+   "region": "andina",
+   "distance_to_border": 322.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 582.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    44
+   ],
+   "region": "andina",
+   "distance_to_border": 2718.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 825.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 3778.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    47,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 16899.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    48,
+    13
+   ],
+   "region": "amazonia",
+   "distance_to_border": 3991.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    48,
+    30
+   ],
+   "region": "llanos",
+   "distance_to_border": 6116.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    48,
+    45
+   ],
+   "region": "llanos",
+   "distance_to_border": 3895.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    49,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 10101.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    49,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 3919.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    49,
+    50
+   ],
+   "region": "caribe",
+   "distance_to_border": 5493.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    7
+   ],
+   "region": "amazonia",
+   "distance_to_border": 28955.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 27590.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    21
+   ],
+   "region": "llanos",
+   "distance_to_border": 13974.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    24
+   ],
+   "region": "llanos",
+   "distance_to_border": 14424.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    32
+   ],
+   "region": "llanos",
+   "distance_to_border": 12787.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    33
+   ],
+   "region": "llanos",
+   "distance_to_border": 13161.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 14744.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 866.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    50,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 3430.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    8
+   ],
+   "region": "amazonia",
+   "distance_to_border": 26365.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    24
+   ],
+   "region": "llanos",
+   "distance_to_border": 15881.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 19773.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    43
+   ],
+   "region": "llanos",
+   "distance_to_border": 19258.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    45
+   ],
+   "region": "llanos",
+   "distance_to_border": 14921.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    51,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 1600.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    52,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 20239.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    52,
+    41
+   ],
+   "region": "llanos",
+   "distance_to_border": 24116.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    52,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 23349.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    52,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 16387.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    52,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 29138.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    53,
+    45
+   ],
+   "region": "llanos",
+   "distance_to_border": 14248.3
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    37
+   ],
+   "region": "llanos",
+   "distance_to_border": 30538.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 32472.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    40
+   ],
+   "region": "llanos",
+   "distance_to_border": 30462.2
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    44
+   ],
+   "region": "llanos",
+   "distance_to_border": 21353.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    45
+   ],
+   "region": "llanos",
+   "distance_to_border": 14439.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    48
+   ],
+   "region": "llanos",
+   "distance_to_border": 2245.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    57
+   ],
+   "region": "caribe",
+   "distance_to_border": 32490.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 26454.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    54,
+    59
+   ],
+   "region": "caribe",
+   "distance_to_border": 24607.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    31
+   ],
+   "region": "llanos",
+   "distance_to_border": 37010.6
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 29352.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    49
+   ],
+   "region": "caribe",
+   "distance_to_border": 1990.7
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25270.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 34837.0
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 25947.9
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    55,
+    59
+   ],
+   "region": "caribe",
+   "distance_to_border": 24603.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    56,
+    40
+   ],
+   "region": "llanos",
+   "distance_to_border": 37046.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    57,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 29342.8
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    58,
+    46
+   ],
+   "region": "llanos",
+   "distance_to_border": 9316.5
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    59,
+    43
+   ],
+   "region": "llanos",
+   "distance_to_border": 23129.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    60,
+    28
+   ],
+   "region": "llanos",
+   "distance_to_border": 16636.1
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    61,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 12612.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    62,
+    25
+   ],
+   "region": "llanos",
+   "distance_to_border": 9687.4
+  },
+  {
+   "world": "rebirth",
+   "index": [
+    62,
+    43
+   ],
+   "region": "llanos",
+   "distance_to_border": 8647.0
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    3,
+    27
+   ],
+   "region": "pacifico",
+   "distance_to_border": 17791.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    7,
+    30
+   ],
+   "region": "pacifico",
+   "distance_to_border": 23536.6
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    11,
+    38
+   ],
+   "region": "pacifico",
+   "distance_to_border": 8179.6
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    16,
+    38
+   ],
+   "region": "andina",
+   "distance_to_border": 16596.0
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    28,
+    60
+   ],
+   "region": "caribe",
+   "distance_to_border": 18736.4
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    30,
+    58
+   ],
+   "region": "caribe",
+   "distance_to_border": 28875.3
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    34,
+    45
+   ],
+   "region": "andina",
+   "distance_to_border": 13577.0
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    34,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 12746.6
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    35,
+    19
+   ],
+   "region": "andina",
+   "distance_to_border": 23563.1
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    35,
+    46
+   ],
+   "region": "andina",
+   "distance_to_border": 12483.9
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    37,
+    52
+   ],
+   "region": "caribe",
+   "distance_to_border": 17678.9
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    39,
+    54
+   ],
+   "region": "caribe",
+   "distance_to_border": 25332.5
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    41,
+    48
+   ],
+   "region": "andina",
+   "distance_to_border": 3552.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    43,
+    11
+   ],
+   "region": "amazonia",
+   "distance_to_border": 11604.3
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    45,
+    9
+   ],
+   "region": "amazonia",
+   "distance_to_border": 22000.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    47,
+    32
+   ],
+   "region": "llanos",
+   "distance_to_border": 1291.0
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    48,
+    32
+   ],
+   "region": "llanos",
+   "distance_to_border": 1891.4
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    49,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 10108.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    49,
+    55
+   ],
+   "region": "caribe",
+   "distance_to_border": 32368.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    49,
+    56
+   ],
+   "region": "caribe",
+   "distance_to_border": 32669.8
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    50,
+    39
+   ],
+   "region": "llanos",
+   "distance_to_border": 14690.0
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    51,
+    43
+   ],
+   "region": "llanos",
+   "distance_to_border": 18741.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    52,
+    30
+   ],
+   "region": "llanos",
+   "distance_to_border": 21068.8
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    52,
+    31
+   ],
+   "region": "llanos",
+   "distance_to_border": 21137.7
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    55,
+    34
+   ],
+   "region": "llanos",
+   "distance_to_border": 36460.4
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    57,
+    41
+   ],
+   "region": "llanos",
+   "distance_to_border": 32037.3
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    57,
+    42
+   ],
+   "region": "llanos",
+   "distance_to_border": 31587.2
+  },
+  {
+   "world": "Dialogue",
+   "index": [
+    59,
+    36
+   ],
+   "region": "llanos",
+   "distance_to_border": 21593.0
+  }
+ ]
+}
