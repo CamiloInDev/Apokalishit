@@ -95,6 +95,13 @@ Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
   --headless --path game scenes/ab_test.tscn -- --auto --trials=3
 ```
 
+Para leer los votos (excluye los pares idénticos y hace test binomial exacto):
+
+```bat
+python scripts\ab_summary.py            :: resumen y p-valor
+python scripts\ab_summary.py --strict   :: exit 1 si measured no gana (CI)
+```
+
 Para el equipo y el daño M1 (no necesita Godot):
 
 ```bat
