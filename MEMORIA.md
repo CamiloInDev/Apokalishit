@@ -47,7 +47,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Mapa M3 | ✅ 403 colocaciones, 172 pueblos medidos, 624 zonas y 15.580 edificios | `game/data/world_positions.json`, `docs/m3-mapa.md` |
 | Guardado | ✅ v2 con equipo, inventario, mundo y estado de combate (vida por parte, sangre, stun, KO); 351 checks | `game/scripts/game_state.gd`, `docs/m2-guardado.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
-| Comparación de clips | ✅ 78 checks; descendente 4.04 marcas / 3.79 curva; 13 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
+| Comparación de clips | ✅ 78 checks; sagital 1.39 marcas / 4.53 curva; 6 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Equipo instanciado | ✅ arma `katana@ancient/refitted_blade` y armadura a calidad 70; 124 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Inventario | ✅ recogida del botín, equipar desde inventario, serializar; 155 checks | `game/scripts/fighter.gd`, `docs/m2-economia.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
@@ -419,6 +419,7 @@ el juego.
 | 2026-11-29 | **Clip descendente calibrado** (carril AP): guardia simétrica y codo plegado; marcas 6.39→4.04, curva 5.91→3.79, duros 5→3 |
 | 2026-11-29 | **Guardado/carga** (carril AR): v1 versionado con equipo, inventario y mundo; 168 checks |
 | 2026-11-29 | **Guardado v2** (carril AR+): condición de combate (vida por parte, sangre, stun, KO), migración v1→v2; 351 checks |
+| 2026-11-29 | **Clip sagital calibrado** (carril AU): 3.33→1.39 marcas, 6.07→4.53 curva; 1 delta duro (6 en total, antes 15) |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

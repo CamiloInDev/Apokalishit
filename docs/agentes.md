@@ -119,6 +119,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 21:00 | AP | **integrado** en `main` (`5f32c50`): clip descendente calibrado (4.04/3.79). |
 | 2026-11-29 21:15 | AR | **integrado** en `main` (`695ae37`): guardado/carga (168 checks), suite 26. |
 | 2026-11-29 21:30 | AR+ | **integrado** en `main` (`32f6eca`): guardado v2 con condición de combate; 351 checks. |
+| 2026-11-29 21:45 | AT | **integrado** en `main` (`b618a54`): clip lateral calibrado (4.29/4.78). |
+| 2026-11-29 22:00 | AU | **integrado** en `main` (`1780429`): clip sagital calibrado (1.39/4.53). |
 
 ## Datos de trabajo en `lane-b`
 
