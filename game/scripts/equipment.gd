@@ -1,7 +1,8 @@
 class_name Equipment
 extends RefCounted
 ## Instancias de arma M1: tipo (`weapons.json`) x fabricante x modelo
-## (`weapon_grades.json`). Carril Q.
+## (`weapon_grades.json`) y calidad por instancia de armadura (`armors.json` +
+## `armor_grades.json`). Carril Q + carril AJ.
 ##
 ## QUE HACE
 ## --------
@@ -40,9 +41,22 @@ extends RefCounted
 ## se devuelve `{}` con error (docs/m1-grades.md §6.1). Que el fabricante no
 ## fabrique ese TIPO de arma no invalida la instancia (el catalogo de tipos y
 ## el de fabricantes no se solapan del todo); se marca en `grade.compatible`.
+##
+## ARMADURA (carril AJ, `docs/m1-armor-grades.md`)
+## ---------------------------------------------
+## La armadura no tiene "fabricante x modelo": tiene una **calidad por
+## instancia** de 0 a 100 que el juego genera al fabricar. `armor_instance(id,
+## nivel)` copia el registro de `armors.json` y le pone:
+##   - `quality` = nivel / 100 (0..1), que es lo que lee `Damage.quality_t`;
+##   - `level` = el nivel entero;
+##   - `level_bonus` intacto (es de la plantilla, no de la instancia).
+## Asi `Damage.quality_t(instancia, consts)` da `clamp(0.01*level_bonus +
+## nivel/100, 0, 1)`, exactamente la formula medida. No se toca el original.
 
 const WEAPONS_PATH := "res://data/weapons.json"
 const GRADES_PATH := "res://data/weapon_grades.json"
+const ARMORS_PATH := "res://data/armors.json"
+const ARMOR_GRADES_PATH := "res://data/armor_grades.json"
 
 ## Misma regla que `damage.gd` (`docs/m1-equipo.md` §7): 2 x kg.
 const STRENGTH_PER_KG := 2.0
@@ -74,20 +88,32 @@ static func load_grades(path: String = GRADES_PATH) -> Dictionary:
 	return data if data is Dictionary else {}
 
 
+static func load_armor_grades(path: String = ARMOR_GRADES_PATH) -> Dictionary:
+	return load_grades(path)
+
+
 # --- Indices (una vez por proceso) ----------------------------------------
 
-## Todo indexado por id: armas, fabricantes y modelos. Se construye una vez.
-## Los `path` solo cuentan en la primera llamada del proceso (o tras
-## `reload()`); luego se usa la cache.
-static func data(weapons_path := WEAPONS_PATH, grades_path := GRADES_PATH) -> Dictionary:
+## Todo indexado por id: armas, fabricantes y modelos (y armaduras + sus
+## gradas). Se construye una vez. Los `path` solo cuentan en la primera llamada
+## del proceso (o tras `reload()`); luego se usa la cache.
+static func data(weapons_path := WEAPONS_PATH, grades_path := GRADES_PATH,
+		armors_path := ARMORS_PATH, armor_grades_path := ARMOR_GRADES_PATH) -> Dictionary:
 	if _cache.is_empty():
 		var grades := load_grades(grades_path)
+		var armor_grade_doc := load_armor_grades(armor_grades_path)
 		var raw_weapons = load_json(weapons_path)
+		var raw_armors = load_json(armors_path)
 		var weapon_list: Array = []
 		if raw_weapons is Dictionary:
 			var list = raw_weapons.get("weapons", [])
 			if list is Array:
 				weapon_list = list
+		var armor_list: Array = []
+		if raw_armors is Dictionary:
+			var list = raw_armors.get("armors", [])
+			if list is Array:
+				armor_list = list
 		var makers := {}
 		for m in grades.get("manufacturers", []):
 			if m is Dictionary and String(m.get("id", "")) != "":
@@ -100,14 +126,24 @@ static func data(weapons_path := WEAPONS_PATH, grades_path := GRADES_PATH) -> Di
 		for w in weapon_list:
 			if w is Dictionary and String(w.get("id", "")) != "":
 				weapons[String(w["id"])] = w
+		var armors := {}
+		for a in armor_list:
+			if a is Dictionary and String(a.get("id", "")) != "":
+				armors[String(a["id"])] = a
 		_cache = {
 			"grades": grades,
 			"weapons": weapons,
 			"manufacturers": makers,
 			"models": models,
+			"armor_grades": armor_grade_doc,
+			"armors": armors,
 		}
 		if weapons.is_empty() or makers.is_empty() or models.is_empty():
 			push_error("Equipment: faltan armas, fabricantes o modelos")
+		if armors.is_empty():
+			push_error("Equipment: falta armors.json")
+		if armor_grade_doc.is_empty():
+			push_error("Equipment: falta armor_grades.json")
 	return _cache
 
 
@@ -337,4 +373,97 @@ static func display_name(weapon: Dictionary) -> String:
 		String(grade.get("manufacturer_name", "")),
 		String(grade.get("model_name", "")),
 		int(grade.get("level", 0)),
+	]
+
+
+# --- Armadura: calidad por instancia (carril AJ) --------------------------
+
+## Registro de armadura del catalogo (sin calidad). No se muta: para una pieza
+## con calidad se usa `armor_instance()`.
+static func armor_by_id(armor_id: String) -> Dictionary:
+	var armors: Dictionary = data()["armors"]
+	if not armors.has(armor_id):
+		push_error("Equipment: armadura desconocida: " + armor_id)
+		return {}
+	return armors[armor_id]
+
+
+## El JSON de gradas de armadura entero (`{meta, quality_ladder, materials,
+## classes, level_bonus, clothing_specs}`).
+static func armor_grades() -> Dictionary:
+	return data()["armor_grades"]
+
+
+## Las 4 specs de material de armadura (cloth/leather/chain/plate), copiadas.
+static func armor_materials() -> Array:
+	var materials = armor_grades().get("materials", [])
+	return (materials as Array).duplicate(true) if materials is Array else []
+
+
+## Pieza de armadura con calidad: `nivel` 0..100 (acepta float; se recorta).
+##
+## Devuelve el registro de `armors.json` **copiado en profundidad** con:
+##   - `quality` = nivel / 100 (0..1): lo que lee `Damage.quality_t`;
+##   - `level` = nivel entero (0..100);
+##   - `level_bonus` intacto (viene de la plantilla, no de la instancia);
+##   - `instance_id` = "id@nivel" para guardar/HUD;
+##   - `applied` y `quality_source` para auditar.
+##
+## `Damage.quality_t(instancia, consts)` = `clamp(0.01*level_bonus + nivel/100,
+## 0, 1)` (`docs/m1-formula-ghidra-2.md` §2.5). El setter real de
+## `Armour+0x220` no esta localizado: `quality_verified` viaja en false.
+static func armor_instance(armor_id: String, quality := 100.0) -> Dictionary:
+	var armors: Dictionary = data()["armors"]
+	if not armors.has(armor_id):
+		push_error("Equipment: armadura desconocida: " + armor_id)
+		return {}
+	var raw := float(quality)
+	if not is_finite(raw):
+		push_error("Equipment: calidad no finita para la armadura " + armor_id)
+		return {}
+	var level := clampf(raw, 0.0, 100.0)
+	var base: Dictionary = armors[armor_id]
+	var bonus := int(base.get("level_bonus", 0))
+	# Copia profunda: el catalogo (y sus dicts anidados) no se toca nunca.
+	var out: Dictionary = base.duplicate(true)
+	out["quality"] = snappedf(level / 100.0, 1e-6)
+	out["level"] = int(round(level))
+	out["level_bonus"] = bonus
+	out["instance_id"] = "%s@%d" % [armor_id, int(round(level))]
+	out["quality_verified"] = false
+	out["quality_source"] = (
+		"nivel 0-100 -> quality 0..1 (Armour+0x220, setter no localizado); "
+		+ "Damage.quality_t aplica 0.01*level_bonus (docs/m1-armor-grades.md)")
+	out["applied"] = {
+		"level": out["level"],
+		"quality": out["quality"],
+		"level_bonus": bonus,
+	}
+	return out
+
+
+## Reconstruye una pieza desde el id guardado ("armoured_rags@50").
+static func armor_instance_from_id(instance_id: String) -> Dictionary:
+	var at := instance_id.rfind("@")
+	if at <= 0 or at >= instance_id.length() - 1:
+		push_error("Equipment: id de armadura mal formado: " + instance_id)
+		return {}
+	var level_text := instance_id.substr(at + 1)
+	if not level_text.is_valid_float():
+		push_error("Equipment: nivel no numerico en " + instance_id)
+		return {}
+	return armor_instance(instance_id.substr(0, at), float(level_text))
+
+
+## Resumen para el HUD: "Armoured Rags (nivel 50, plate, medium)".
+static func armor_display_name(armor: Dictionary) -> String:
+	if armor.is_empty():
+		return ""
+	var level := int(armor.get("level",
+			round(float(armor.get("quality", 1.0)) * 100.0)))
+	return "%s (nivel %d, %s, %s)" % [
+		String(armor.get("name", "")),
+		level,
+		String(armor.get("material_type", "")),
+		String(armor.get("armour_class", "")),
 	]

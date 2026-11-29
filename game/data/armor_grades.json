@@ -1,0 +1,2366 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/export_armor_grades.py",
+  "source": "re/kenshi/dumps/type_47.csv (typecode 47, MATERIAL_SPECS_CLOTHING) + mods; game/data/armors.json (ARMOUR fusionado, carril B) y game/data/constants.json (tablas medidas en Ghidra)",
+  "merge": {
+   "order": [
+    "base",
+    "rebirth",
+    "Newwworld",
+    "Dialogue"
+   ],
+   "rule": "por strid, campo a campo; un campo vacio no sobrescribe",
+   "files": {
+    "clothing_specs": [
+     "re/kenshi/dumps/type_47.csv",
+     "re/kenshi/dumps/mods/rebirth/type_47.csv",
+     "re/kenshi/dumps/mods/Newwworld/type_47.csv",
+     "re/kenshi/dumps/mods/Dialogue/type_47.csv"
+    ]
+   },
+   "rows": {
+    "clothing_specs": {
+     "base": 100,
+     "rebirth": 43,
+     "Newwworld": 26,
+     "Dialogue": 1
+    }
+   },
+   "clothing_specs": {
+    "patched_by_mods": 16,
+    "patched_by_source": {
+     "base": 0,
+     "rebirth": 13,
+     "Newwworld": 4,
+     "Dialogue": 0
+    },
+    "skipped": {
+     "no_strid": 0,
+     "no_name": 0
+    }
+   }
+  },
+  "counts": {
+   "clothing_specs": 151,
+   "clothing_specs_active": 150,
+   "clothing_specs_removed": 1,
+   "armor_materials": 4,
+   "armor_classes": 4,
+   "quality_levels": 101,
+   "quality_anchors": 11,
+   "level_bonus_values": 6,
+   "armors_with_level_bonus": 17,
+   "armors": 144,
+   "armor_by_material": {
+    "cloth": 51,
+    "leather": 36,
+    "chain": 17,
+    "plate": 40
+   },
+   "armor_by_class": {
+    "cloth": 43,
+    "light": 45,
+    "medium": 34,
+    "heavy": 22
+   },
+   "clothing_by_shader": {
+    "0": 146,
+    "1": 3,
+    "2": 2
+   },
+   "by_source": {
+    "base": 100,
+    "rebirth": 29,
+    "Newwworld": 21,
+    "Dialogue": 1
+   }
+  },
+  "fields": {
+   "quality_ladder.min/max/step": "grado de armadura: entero 0..100 (Armour+0x224; el tooltip del juego imprime \"{n} Grade\")",
+   "quality_ladder.quality_scale": "armour.quality_scale de constants.json (0.01): puntos de level bonus -> t",
+   "quality_ladder.default_quality": "armour.default_quality de constants.json (1.0 = extremo grado 100)",
+   "materials.*.cut/blunt/pierce": "extremos [grado 0, grado 100] de MATERIAL del binario; el perforante va en % (0..90)",
+   "materials.*.density": "multiplicador de peso por cobertura (material +0x14)",
+   "materials.*.stealth": "extremos [A, B] del eje de sigilo del material (+0x1C)",
+   "materials.*.price": "extremos [A, B] del factor de precio del material (+0x04)",
+   "classes.*.cut_factor/blunt_factor": "factor de clase para corte y contundente (el perforante no tiene factor de clase)",
+   "classes.*.price": "extremos [A, B] del factor de precio de la clase (+0x04)",
+   "classes.*.athletics/combat_speed/stealth": "extremos [A, B] de los mapas de clase (+0x10, +0x14, +0x18)",
+   "level_bonus.observed": "histograma de long.level bonus en las 144 armaduras",
+   "clothing_specs.*.shader_type": "long.material type de MATERIAL_SPECS_CLOTHING = enum de SHADER de item, NO el material de juego (cloth/leather/chain/plate)",
+   "clothing_specs.*.paint_factor_1/2": "como la mascara de color afecta al diffuse (1.0 reemplaza, 0.0 multiplica)",
+   "clothing_specs.*.specular_mult": "brillo global del material de ropa (0 lo apaga)",
+   "clothing_specs.*.removed": "bool.REMOVED del mod (1 = el registro base se retira); se conserva la fila y se cuenta, como en towns.json"
+  },
+  "derived_fields": {
+   "id": "slug de name; si dos registros chocan, el primero por strid conserva el id y el siguiente recibe _2, _3",
+   "materials[].armors": "cuantas armaduras de armors.json usan ese material_type",
+   "classes[].armors": "cuantas armaduras de armors.json usan esa armour_class",
+   "quality_ladder.anchors": "11 anclas cada 10 niveles; la escala real es entera 0..100 y se interpola con quality = level / 100",
+   "level_bonus.armors": "las 17 armaduras con level bonus distinto de 0",
+   "counts": "todo se recalcula del JSON; el validador lo comprueba"
+  },
+  "missing_fields": {
+   "armors_json": [
+    "quality (Armour+0x220): se genera al fabricar y no esta en el volcado",
+    "grade (Armour+0x224): entero 0..100; no se exporta en armors.json"
+   ],
+   "armor_grade_names": [
+    "Kenshi no tiene nombres de grada para armadura: el tooltip imprime \"{n} Grade\". Rusted Junk..Edgewalkers son modelos de ARMA (type_50/51)"
+   ],
+   "type_47": [
+    "no trae material de juego, nivel ni resistencias: solo texturas, paint factors, specular y el shader"
+   ],
+   "not_in_any_source": [
+    "level bonus por INSTANCIA: el FCS solo trae el bonus fijo de la plantilla"
+   ]
+  },
+  "excluded_fields": [
+   "filename.color map / normal map / texture map: rutas a assets de Kenshi",
+   "string.description: texto del juego",
+   "type_50/type_51: son gradas de ARMA y ya viven en weapon_grades.json"
+  ],
+  "cross_check": {
+   "constants": "material_base, class_factors, material_order, class_order, quality_scale y default_quality se copian de game/data/constants.json; scripts/validate_armor_grades.py falla si divergen",
+   "armors": "counts.armor_by_material/class, armors y level_bonus se recalculan de game/data/armors.json; el validador falla si no cuadran"
+  },
+  "notes": [
+   "la escalera de armadura es NUMERICA (0..100, \"{n} Grade\"); no se inventan nombres",
+   "quality por instancia: level 0..100 -> quality = level/100; Damage.quality_t aplica 0.01*level_bonus",
+   "level_bonus es de la PLANTILLA de armadura (-10..+10), no de la instancia; se conserva al instanciar",
+   "el perforante de los materiales va en porcentaje (0..90) como en constants.json; Damage lo normaliza",
+   "el peso se recalcula con la densidad del material y la cobertura (docs/m1-formula-ghidra-2.md §2.6); el JSON solo expone la densidad",
+   "solo se exportan numeros, strid y nombres: ni descripciones ni rutas de textura",
+   "1 spec de ropa viene retirada por rebirth (bool.REMOVED = 1): se cuenta aparte y no se borra"
+  ]
+ },
+ "quality_ladder": {
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "anchor_step": 10,
+  "unit": "nivel",
+  "label_format": "{n} Grade",
+  "named_tiers": false,
+  "quality_scale": 0.01,
+  "default_quality": 1.0,
+  "formula": "quality = level / 100; t = clamp(0.01 * level_bonus + quality, 0, 1)",
+  "source": "Armour+0x220 (float 0..1) y Armour+0x224 (entero 0..100; el tooltip imprime \"{1} Grade\"); docs/m1-formula-ghidra-2.md §2.5",
+  "anchors": [
+   {
+    "level": 0,
+    "quality": 0.0,
+    "label": "0 Grade"
+   },
+   {
+    "level": 10,
+    "quality": 0.1,
+    "label": "10 Grade"
+   },
+   {
+    "level": 20,
+    "quality": 0.2,
+    "label": "20 Grade"
+   },
+   {
+    "level": 30,
+    "quality": 0.3,
+    "label": "30 Grade"
+   },
+   {
+    "level": 40,
+    "quality": 0.4,
+    "label": "40 Grade"
+   },
+   {
+    "level": 50,
+    "quality": 0.5,
+    "label": "50 Grade"
+   },
+   {
+    "level": 60,
+    "quality": 0.6,
+    "label": "60 Grade"
+   },
+   {
+    "level": 70,
+    "quality": 0.7,
+    "label": "70 Grade"
+   },
+   {
+    "level": 80,
+    "quality": 0.8,
+    "label": "80 Grade"
+   },
+   {
+    "level": 90,
+    "quality": 0.9,
+    "label": "90 Grade"
+   },
+   {
+    "level": 100,
+    "quality": 1.0,
+    "label": "100 Grade"
+   }
+  ]
+ },
+ "materials": [
+  {
+   "id": "cloth",
+   "raw": 0,
+   "cut": [
+    0.0,
+    0.1
+   ],
+   "blunt": [
+    0.0,
+    0.3
+   ],
+   "pierce": [
+    0.0,
+    0.0
+   ],
+   "density": 0.1,
+   "stealth": [
+    1.0,
+    1.0
+   ],
+   "price": [
+    0.2,
+    0.8
+   ],
+   "armors": 51,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.material_base)"
+  },
+  {
+   "id": "leather",
+   "raw": 1,
+   "cut": [
+    0.0,
+    0.55
+   ],
+   "blunt": [
+    0.0,
+    0.4
+   ],
+   "pierce": [
+    0.0,
+    35.0
+   ],
+   "density": 0.25,
+   "stealth": [
+    1.0,
+    1.0
+   ],
+   "price": [
+    0.5,
+    1.0
+   ],
+   "armors": 36,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.material_base)"
+  },
+  {
+   "id": "chain",
+   "raw": 2,
+   "cut": [
+    0.05,
+    0.65
+   ],
+   "blunt": [
+    0.0,
+    0.3
+   ],
+   "pierce": [
+    0.0,
+    60.0
+   ],
+   "density": 0.9,
+   "stealth": [
+    0.3,
+    0.7
+   ],
+   "price": [
+    1.0,
+    1.5
+   ],
+   "armors": 17,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.material_base)"
+  },
+  {
+   "id": "plate",
+   "raw": 3,
+   "cut": [
+    0.1,
+    0.85
+   ],
+   "blunt": [
+    0.0,
+    0.6
+   ],
+   "pierce": [
+    0.0,
+    90.0
+   ],
+   "density": 1.0,
+   "stealth": [
+    0.1,
+    0.8
+   ],
+   "price": [
+    1.5,
+    1.5
+   ],
+   "armors": 40,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.material_base)"
+  }
+ ],
+ "classes": [
+  {
+   "id": "cloth",
+   "raw": 0,
+   "cut_factor": 0.4,
+   "blunt_factor": 0.1,
+   "price": [
+    100,
+    5000
+   ],
+   "athletics": [
+    1.0,
+    1.0
+   ],
+   "combat_speed": [
+    1.0,
+    1.0
+   ],
+   "stealth": [
+    1.0,
+    1.0
+   ],
+   "armors": 43,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.class_factors)"
+  },
+  {
+   "id": "light",
+   "raw": 1,
+   "cut_factor": 0.8,
+   "blunt_factor": 0.7,
+   "price": [
+    400,
+    30000
+   ],
+   "athletics": [
+    1.0,
+    1.0
+   ],
+   "combat_speed": [
+    1.0,
+    1.0
+   ],
+   "stealth": [
+    1.0,
+    1.0
+   ],
+   "armors": 45,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.class_factors)"
+  },
+  {
+   "id": "medium",
+   "raw": 2,
+   "cut_factor": 0.9,
+   "blunt_factor": 0.9,
+   "price": [
+    800,
+    35000
+   ],
+   "athletics": [
+    0.85,
+    1.0
+   ],
+   "combat_speed": [
+    1.0,
+    1.0
+   ],
+   "stealth": [
+    0.9,
+    0.9
+   ],
+   "armors": 34,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.class_factors)"
+  },
+  {
+   "id": "heavy",
+   "raw": 3,
+   "cut_factor": 1.0,
+   "blunt_factor": 1.0,
+   "price": [
+    400,
+    40000
+   ],
+   "athletics": [
+    0.8,
+    0.95
+   ],
+   "combat_speed": [
+    0.9,
+    1.0
+   ],
+   "stealth": [
+    0.0,
+    0.4
+   ],
+   "armors": 22,
+   "source": "docs/m1-formula-ghidra-2.md §2.6 y constants.json (armour.class_factors)"
+  }
+ ],
+ "level_bonus": {
+  "field": "long.level bonus de ARMOUR (type_3), ya fusionado en armors.json",
+  "unit": "puntos de nivel (1 punto = 0.01 de t)",
+  "min": -10,
+  "max": 10,
+  "median": 0,
+  "observed": {
+   "-10": 5,
+   "-5": 1,
+   "0": 127,
+   "5": 7,
+   "7": 1,
+   "10": 3
+  },
+  "nonzero": 17,
+  "armors": [
+   {
+    "id": "armoured_rag_skirt",
+    "name": "Armoured Rag Skirt",
+    "level_bonus": 5
+   },
+   {
+    "id": "armoured_rag_skirt_colored",
+    "name": "Armoured Rag Skirt (colored)",
+    "level_bonus": 5
+   },
+   {
+    "id": "blackened_chainmail",
+    "name": "Blackened Chainmail",
+    "level_bonus": 10
+   },
+   {
+    "id": "blackened_chainmail_tagelmust",
+    "name": "Blackened Chainmail Tagelmust",
+    "level_bonus": 10
+   },
+   {
+    "id": "conscript_leather_armour",
+    "name": "Conscript Leather Armour",
+    "level_bonus": -5
+   },
+   {
+    "id": "dark_leather_shirt",
+    "name": "Dark Leather Shirt",
+    "level_bonus": 7
+   },
+   {
+    "id": "drifter_s_leather_jacket",
+    "name": "Drifter's Leather Jacket",
+    "level_bonus": 5
+   },
+   {
+    "id": "dustcoat",
+    "name": "Dustcoat",
+    "level_bonus": 5
+   },
+   {
+    "id": "mercenary_plate",
+    "name": "Mercenary Plate",
+    "level_bonus": -10
+   },
+   {
+    "id": "padded_leather_jacket",
+    "name": "Padded Leather Jacket",
+    "level_bonus": 5
+   },
+   {
+    "id": "plated_longboots",
+    "name": "Plated Longboots",
+    "level_bonus": -10
+   },
+   {
+    "id": "rusted_hive_shirt",
+    "name": "Rusted Hive Shirt",
+    "level_bonus": -10
+   },
+   {
+    "id": "rusty_chain_shirt",
+    "name": "Rusty Chain Shirt",
+    "level_bonus": -10
+   },
+   {
+    "id": "rusty_chainmail",
+    "name": "Rusty Chainmail",
+    "level_bonus": -10
+   },
+   {
+    "id": "samurai_helmet",
+    "name": "Samurai Helmet",
+    "level_bonus": 10
+   },
+   {
+    "id": "sleeveless_dustcoat",
+    "name": "Sleeveless Dustcoat",
+    "level_bonus": 5
+   },
+   {
+    "id": "tin_can",
+    "name": "Tin Can",
+    "level_bonus": 5
+   }
+  ]
+ },
+ "clothing_specs": [
+  {
+   "id": "tradegoodsatlas",
+   "name": "tradegoodsAtlas",
+   "strid": "1014-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d7_blue",
+   "name": "medplate d7-blue",
+   "strid": "1138-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "ninja_vest",
+   "name": "ninja vest",
+   "strid": "1139-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "trousers_blue",
+   "name": "trousers blue",
+   "strid": "1140-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.5,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d6_whiteish",
+   "name": "medplate d6-whiteish",
+   "strid": "1141-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "tricorn",
+   "name": "tricorn",
+   "strid": "1142-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d2_rusty",
+   "name": "medplate d2-rusty",
+   "strid": "1145-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d",
+   "name": "medplate d",
+   "strid": "1149-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d3_dark",
+   "name": "medplate d3 dark",
+   "strid": "1150-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d5_yellow",
+   "name": "medplate d5 -yellow",
+   "strid": "1151-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d5_red",
+   "name": "medplate d5 -red",
+   "strid": "1152-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d5_blue",
+   "name": "medplate d5 -blue",
+   "strid": "1153-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "boots02_dark",
+   "name": "boots02-dark",
+   "strid": "1154-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_human",
+   "name": "Severed Limb Human",
+   "strid": "120-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "captain_coat_lizard",
+   "name": "captain coat lizard",
+   "strid": "1251-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.05,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d4_grey",
+   "name": "medplate d4-grey",
+   "strid": "1261-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d_color",
+   "name": "medplate d-[color]",
+   "strid": "1262-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "blackhat_color",
+   "name": "blackhat- [color]",
+   "strid": "1263-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "backpack_color",
+   "name": "backpack- [color]",
+   "strid": "1264-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medic_coat",
+   "name": "medic coat",
+   "strid": "1265-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "captain_coat_black_darker",
+   "name": "captain coat black-darker",
+   "strid": "1281-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.05,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "captain_coat_orange",
+   "name": "captain coat orange",
+   "strid": "1284-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.04,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_test",
+   "name": "medplate test",
+   "strid": "1319-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_test_copy",
+   "name": "medplate test-copy",
+   "strid": "1321-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_green_copper",
+   "name": "Plate - Green copper",
+   "strid": "1322-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_venomous",
+   "name": "Plate - Venomous",
+   "strid": "1323-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_hammered_copper",
+   "name": "Plate - Hammered copper",
+   "strid": "1324-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_copper",
+   "name": "Plate - Copper",
+   "strid": "1325-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_orange",
+   "name": "Plate - Orange",
+   "strid": "1326-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_tech_i",
+   "name": "Plate - Tech I",
+   "strid": "1327-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_plated_steel",
+   "name": "Plate - Plated steel",
+   "strid": "1328-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_corroded",
+   "name": "Plate - Corroded",
+   "strid": "1329-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_recycled",
+   "name": "Plate - Recycled",
+   "strid": "1330-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_reinforced_rubber",
+   "name": "Plate - Reinforced rubber",
+   "strid": "1331-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_pirate_armour",
+   "name": "Plate - Pirate armour",
+   "strid": "1332-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_rubberised_steel",
+   "name": "Plate - Rubberised steel",
+   "strid": "1334-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_medic_viii",
+   "name": "Plate - Medic vIII",
+   "strid": "1335-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_hybrid_steel",
+   "name": "Plate - Hybrid steel",
+   "strid": "1336-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "bandanas",
+   "name": "bandanas",
+   "strid": "1337-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.4,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_old_steel_variant",
+   "name": "Plate - Old steel variant",
+   "strid": "1338-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "plate_corroded_pirate_edition",
+   "name": "Plate - Corroded (pirate edition)",
+   "strid": "1340-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "color_samurai_armour",
+   "name": "color samurai armour",
+   "strid": "14519-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "drifter2_armoured_pants",
+   "name": "drifter2 armoured pants",
+   "strid": "1532814-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 4.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "chainmail_tagelmust",
+   "name": "Chainmail Tagelmust",
+   "strid": "1532829-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "color_samurai_armour_rusted",
+   "name": "color samurai armour RUSTED",
+   "strid": "1533512-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "chainmail_tagelmust_black",
+   "name": "Chainmail Tagelmust black",
+   "strid": "1533853-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "samurai06_dark",
+   "name": "samurai06 dark",
+   "strid": "1533854-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "chain_vest_extrabits_hive",
+   "name": "Chain Vest ExtraBits_ HIVE",
+   "strid": "1534054-Newwworld Plus.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "umbrella_hat",
+   "name": "Umbrella Hat",
+   "strid": "1534056-Newwworld Plus.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "padded_leather_jacket",
+   "name": "Padded Leather Jacket",
+   "strid": "1534059-Newwworld Plus.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "leather_vest_hive",
+   "name": "Leather Vest Hive",
+   "strid": "1534060-Newwworld Plus.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "carpet_economy_rug",
+   "name": "Carpet Economy Rug",
+   "strid": "1534064-Newwworld.mod",
+   "shader_type": 1,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "mask1",
+   "name": "mask1",
+   "strid": "18030-small_changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "mask2",
+   "name": "mask2",
+   "strid": "18031-small_changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "mask3",
+   "name": "mask3",
+   "strid": "18032-small_changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "atlas_tall03_bravo",
+   "name": "ATLAS tall03 bravo",
+   "strid": "1867-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "samurai06_no_paint",
+   "name": "samurai06 NO PAINT",
+   "strid": "18885-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "samurai06_cloth",
+   "name": "samurai06 cloth",
+   "strid": "18910-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "sacks_barrels",
+   "name": "sacks barrels",
+   "strid": "1954-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "rumjug",
+   "name": "rumjug",
+   "strid": "1955-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "trade_potatosack",
+   "name": "trade_potatosack",
+   "strid": "1956-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "trade_medkit05",
+   "name": "trade_medkit05",
+   "strid": "1957-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.4,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "bread",
+   "name": "bread",
+   "strid": "1958-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "strawbale",
+   "name": "strawbale",
+   "strid": "1959-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "potatoes",
+   "name": "potatoes",
+   "strid": "1961-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "strawbale_hemp",
+   "name": "strawbale-hemp",
+   "strid": "2023-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "samurai_armour",
+   "name": "samurai armour",
+   "strid": "2146-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "barbarian_heavy",
+   "name": "barbarian heavy",
+   "strid": "2147-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "assassin1",
+   "name": "assassin1",
+   "strid": "2152-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.5,
+   "paint_factor_2": 0.5,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "assassin2",
+   "name": "assassin2",
+   "strid": "2153-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "drifter",
+   "name": "drifter",
+   "strid": "2155-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "drifter3",
+   "name": "drifter3",
+   "strid": "2162-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "long_coat",
+   "name": "long coat",
+   "strid": "2170-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "samurai06",
+   "name": "samurai06",
+   "strid": "2171-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "police",
+   "name": "police",
+   "strid": "2181-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "platestraw",
+   "name": "platestraw",
+   "strid": "2183-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "strawhat_segs",
+   "name": "strawhat segs",
+   "strid": "2186-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "monk",
+   "name": "Monk",
+   "strid": "2187-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "gi",
+   "name": "Gi",
+   "strid": "2190-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "monk_black",
+   "name": "Monk black",
+   "strid": "2191-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "helmets",
+   "name": "Helmets",
+   "strid": "2199-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "hat_rattan_wicker",
+   "name": "hat rattan wicker",
+   "strid": "2207-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "barbarian_leather",
+   "name": "barbarian leather",
+   "strid": "2284-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 1.0,
+   "paint_factor_2": 1.0,
+   "specular_mult": 0.5,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "material_specs_clothing2285",
+   "name": "MATERIAL_SPECS_CLOTHING2285",
+   "strid": "2285-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "drifter2",
+   "name": "drifter2",
+   "strid": "2310-clothes_v1.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "rag_armoured",
+   "name": "rag armoured",
+   "strid": "2311-clothes_v1.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.2,
+   "paint_factor_2": 0.2,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "slave",
+   "name": "slave",
+   "strid": "2312-clothes_v1.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth",
+    "Newwworld"
+   ]
+  },
+  {
+   "id": "haircut_attachments",
+   "name": "Haircut_Attachments",
+   "strid": "2714-D-clothes_v2.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "long_coat_black",
+   "name": "long coat-black",
+   "strid": "3060-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "atlas_regular",
+   "name": "atlas regular",
+   "strid": "3392-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": true,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "gar_backpack",
+   "name": "gar backpack",
+   "strid": "4003-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "old_animal_refuse",
+   "name": "OLD animal refuse",
+   "strid": "4028-gamedata.baseold",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "item_farm_crops",
+   "name": "Item_Farm_Crops",
+   "strid": "42305-changes_otto.mod",
+   "shader_type": 2,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "item_refuse",
+   "name": "Item_Refuse",
+   "strid": "42312-changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "item_general",
+   "name": "Item_General",
+   "strid": "42327-changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "material_specs_clothing",
+   "name": "MATERIAL_SPECS_CLOTHING",
+   "strid": "44909-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "item_map",
+   "name": "Item_Map",
+   "strid": "45548-changes_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "foodstuffs",
+   "name": "Foodstuffs",
+   "strid": "46042-foodstuff.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "book01",
+   "name": "book01",
+   "strid": "49929-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "book02",
+   "name": "book02",
+   "strid": "49930-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "book03",
+   "name": "book03",
+   "strid": "49931-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "fish",
+   "name": "Fish",
+   "strid": "50516-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "color_samurai_armour_nopaint",
+   "name": "color samurai armour nopaint",
+   "strid": "51319-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "fancy_jack_jacket",
+   "name": "FANCY JACK Jacket",
+   "strid": "51661-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.3,
+   "paint_factor_2": 0.3,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "fancy_jack_pants",
+   "name": "FANCY JACK Pants",
+   "strid": "51666-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.3,
+   "paint_factor_2": 0.3,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": [
+    "Newwworld"
+   ]
+  },
+  {
+   "id": "item_atlas_ottos",
+   "name": "Item_Atlas_ottos",
+   "strid": "5263-lanterns_otto.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "carpet_fancy_rug",
+   "name": "Carpet_Fancy Rug",
+   "strid": "54032-Newwworld.mod",
+   "shader_type": 1,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "coin",
+   "name": "COIN",
+   "strid": "54545-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "ashland_hat",
+   "name": "ashland hat",
+   "strid": "55394-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "robot_mask",
+   "name": "Robot Mask",
+   "strid": "62796-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "human_skin_suit",
+   "name": "Human_Skin_Suit",
+   "strid": "63236-Newwworld.mod",
+   "shader_type": 2,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "human_skin",
+   "name": "Human_Skin",
+   "strid": "63745-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "iron_clad_suit",
+   "name": "Iron Clad Suit",
+   "strid": "64889-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": [
+    "Newwworld"
+   ]
+  },
+  {
+   "id": "hack_stopper_suit",
+   "name": "Hack Stopper Suit",
+   "strid": "64908-Newwworld.mod",
+   "shader_type": 1,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "backpack",
+   "name": "backpack",
+   "strid": "686-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "blackhat",
+   "name": "blackhat",
+   "strid": "687-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "strawhat",
+   "name": "strawhat",
+   "strid": "688-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "captain_coat_black",
+   "name": "captain coat black",
+   "strid": "689-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.05,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "hobo_coat",
+   "name": "hobo coat",
+   "strid": "690-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "traderjacket",
+   "name": "traderjacket",
+   "strid": "691-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "boots",
+   "name": "boots",
+   "strid": "692-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "boots02_rusty",
+   "name": "boots02-rusty",
+   "strid": "693-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "sandal",
+   "name": "sandal",
+   "strid": "694-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "cargos",
+   "name": "cargos",
+   "strid": "695-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": [
+    "Newwworld"
+   ]
+  },
+  {
+   "id": "medicsack",
+   "name": "medicsack",
+   "strid": "696-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "pants_d",
+   "name": "pants_d",
+   "strid": "697-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_d4_color",
+   "name": "medplate d4-[color]",
+   "strid": "698-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 0.1,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "sword1",
+   "name": "sword1",
+   "strid": "699-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "swordbig1",
+   "name": "swordbig1",
+   "strid": "700-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "backpack_trader",
+   "name": "backpack-trader",
+   "strid": "911-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "robot_limbs",
+   "name": "ROBOT-LIMBS",
+   "strid": "95580-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "spring_bat_bolt_pack",
+   "name": "Spring-Bat Bolt Pack",
+   "strid": "95998-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "eagles_cross_bolt_pack",
+   "name": "Eagles Cross Bolt Pack",
+   "strid": "95999-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "toothpick_bolt_pack",
+   "name": "Toothpick Bolt PACK",
+   "strid": "96002-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "ranger_bolt_pack",
+   "name": "Ranger Bolt PACK",
+   "strid": "96003-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_shek",
+   "name": "Severed Limb Shek",
+   "strid": "96007-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_cannibal",
+   "name": "Severed Limb Cannibal",
+   "strid": "96009-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_cannibal_skav",
+   "name": "Severed Limb Cannibal Skav",
+   "strid": "96010-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "toothpick_bolt_pack_2",
+   "name": "toothpick Bolt Pack",
+   "strid": "96015-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "spring_bat_bolt_pack_copy",
+   "name": "Spring-Bat Bolt Pack copy",
+   "strid": "96016-rebirth.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "robotic_athletic_legs",
+   "name": "ROBOTIC-ATHLETIC Legs",
+   "strid": "96019-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "robotic_strong_arms",
+   "name": "ROBOTIC STRONG ARMS",
+   "strid": "96023-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "robot_economy_limbs",
+   "name": "Robot Economy Limbs",
+   "strid": "96138-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "material_specs_clothing_2",
+   "name": "MATERIAL_SPECS_CLOTHING",
+   "strid": "96172-Dialogue.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Dialogue",
+   "patched_by": []
+  },
+  {
+   "id": "replacement_tough_limbs",
+   "name": "Replacement Tough Limbs",
+   "strid": "96190-Newwworld.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_black",
+   "name": "medplate-black",
+   "strid": "966-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "trousers_blackened",
+   "name": "Trousers [blackened]",
+   "strid": "967-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "medplate_red",
+   "name": "medplate-red",
+   "strid": "968-gamedata.base",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_hive",
+   "name": "Severed Limb Hive",
+   "strid": "96905-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_deadhive",
+   "name": "Severed Limb DeadHive",
+   "strid": "96910-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "severed_limb_southhive",
+   "name": "Severed Limb SouthHive",
+   "strid": "96915-limbs.mod",
+   "shader_type": 0,
+   "paint_factor_1": 0.0,
+   "paint_factor_2": 0.0,
+   "specular_mult": 1.0,
+   "removed": false,
+   "source": "rebirth",
+   "patched_by": []
+  }
+ ]
+}
