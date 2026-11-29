@@ -42,7 +42,8 @@ tiempos y fórmulas, y se reimplementa.
   (`game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md`, 529 checks).
 - **Pruebas de aceptación**: 3 suites con presupuesto que **fallan** si baja la
   calidad: fidelidad (≤5° en marcas, p95 ≤12°), soak de 90 s sin NaN y 82
-  builds ≤40 ms en caliente (`docs/testing-aceptacion.md`).
+  builds en **224 ms frío / 21,6 ms caliente** (topes 315/40)
+  (`docs/testing-aceptacion.md`).
 - **Clip descendente**: `zangeki1` recreado (90 checks); con los seis clips el
   descendente queda en 17 de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).
