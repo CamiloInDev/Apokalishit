@@ -88,6 +88,9 @@ WEAPON_FLAGS = (
 # arma que se asume cuando el mod no marca ninguna (M0 empuna katana).
 FALLBACK_WEAPON = "katanas"
 
+# `limb` de la variante: 0..3 = parte, 4 = sin parte concreta (default del loader).
+NO_LIMB = 4
+
 ROUND = 3
 TOL_DURATION = 0.01
 
@@ -109,6 +112,15 @@ def inum(value, default: int = 0) -> int:
 
 def flag(value) -> bool:
     return str(value).strip() in ("1", "True", "true")
+
+
+def limb(value):
+    """`long.limb N` acotado a 0..4; ausente o invalido = 4 (sin parte)."""
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError):
+        return NO_LIMB
+    return number if 0 <= number <= NO_LIMB else NO_LIMB
 
 
 def fraction(frame_value: float, num_frames: float) -> float:
@@ -218,6 +230,11 @@ def build_tech(row: dict, mod_id: str, tag: str, durations: dict[str, float]) ->
             "el % de ref.events se aplica a playback_s como en la base; "
             "la base del porcentaje no esta verificada para el mod"
         )
+    if "long.limb 1" not in row:
+        derived["limbs"] = (
+            "el volcado no trae 'long.limb N': se aplica el default 4 del loader "
+            "(sin parte concreta); regenerar con el volcado del mod"
+        )
 
     return {
         "id": tech_id,
@@ -232,6 +249,7 @@ def build_tech(row: dict, mod_id: str, tag: str, durations: dict[str, float]) ->
         "power": [inum(row.get("long.power 1"), 100), inum(row.get("long.power 2"), 100)],
         "directions": [str(inum(row.get("long.attack direction 1"))),
                        str(inum(row.get("long.attack direction 2")))],
+        "limbs": [limb(row.get("long.limb 1")), limb(row.get("long.limb 2"))],
         "distance": round(fnum(row.get("float.attack distance")), ROUND),
         "distance_static": round(fnum(row.get("float.attack distance min vs static")), ROUND),
         "chance": round(fnum(row.get("float.chance")), ROUND),

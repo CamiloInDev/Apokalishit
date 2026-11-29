@@ -29,6 +29,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -44,7 +48,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -77,6 +82,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": -999.0,
   "distance_static": 99.0,
   "chance": 1.0,
@@ -92,7 +101,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -125,6 +135,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 1.0,
@@ -140,7 +154,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -173,6 +188,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": -999.0,
   "distance_static": 999.0,
   "chance": 1.0,
@@ -188,7 +207,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -226,6 +246,10 @@
    "3",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 10.0,
   "distance_static": 10.0,
   "chance": 0.8,
@@ -241,7 +265,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -274,6 +299,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 0.8,
@@ -289,7 +318,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -322,6 +352,10 @@
    "2",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -337,7 +371,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -375,6 +410,10 @@
    "2",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -390,7 +429,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -423,6 +463,10 @@
    "3",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 35.0,
   "distance_static": 28.0,
   "chance": 3.0,
@@ -438,7 +482,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -471,6 +516,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -486,7 +535,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -519,6 +569,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -534,7 +588,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -572,6 +627,10 @@
    "1",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -587,7 +646,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -620,6 +680,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -635,7 +699,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -668,6 +733,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -683,7 +752,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -716,6 +786,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -731,7 +805,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -764,6 +839,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -779,7 +858,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -812,6 +892,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -827,7 +911,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -860,6 +945,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -875,7 +964,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -908,6 +998,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -923,7 +1017,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -956,6 +1051,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 1.0,
@@ -971,7 +1070,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1004,6 +1104,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -1019,7 +1123,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1052,6 +1157,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -1067,7 +1176,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1100,6 +1210,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 1.0,
@@ -1115,7 +1229,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1148,6 +1263,10 @@
    "3",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -1163,7 +1282,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1196,6 +1316,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -1211,7 +1335,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1249,6 +1374,10 @@
    "2",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 10.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -1264,7 +1393,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1302,6 +1432,10 @@
    "2",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -1317,7 +1451,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1350,6 +1485,10 @@
    "2",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 0.8,
@@ -1365,7 +1504,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1398,6 +1538,10 @@
    "3",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -1413,7 +1557,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1446,6 +1591,10 @@
    "3",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -1461,7 +1610,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1494,6 +1644,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 25.0,
   "distance_static": 20.0,
   "chance": 1.0,
@@ -1509,7 +1663,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1547,6 +1702,10 @@
    "1",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 10.0,
   "distance_static": 10.0,
   "chance": 0.8,
@@ -1562,7 +1721,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1600,6 +1760,10 @@
    "2",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 10.0,
   "distance_static": -10.0,
   "chance": 0.8,
@@ -1615,7 +1779,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1648,6 +1813,10 @@
    "2",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 28.0,
   "distance_static": 22.0,
   "chance": 4.0,
@@ -1663,7 +1832,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1701,6 +1871,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 15.0,
   "distance_static": 10.0,
   "chance": 1.0,
@@ -1716,7 +1890,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1749,6 +1924,10 @@
    "1",
    "2"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 28.0,
   "distance_static": 20.0,
   "chance": 1.0,
@@ -1764,7 +1943,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1797,6 +1977,10 @@
    "2",
    "3"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 25.0,
   "distance_static": 15.0,
   "chance": 0.8,
@@ -1812,7 +1996,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  },
  {
@@ -1845,6 +2030,10 @@
    "2",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 35.0,
   "distance_static": 25.0,
   "chance": 0.8,
@@ -1860,7 +2049,8 @@
   },
   "derived": {
    "weapons": "asumido katanas: el mod no marca categoria de arma (todos los bool.* a 0) y M0 empuna katana",
-   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod"
+   "events": "el % de ref.events se aplica a playback_s como en la base; la base del porcentaje no esta verificada para el mod",
+   "limbs": "el volcado no trae 'long.limb N': se aplica el default 4 del loader (sin parte concreta); regenerar con el volcado del mod"
   }
  }
 ]

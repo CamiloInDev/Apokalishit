@@ -2,17 +2,19 @@
 
 > Estado: **conectado y testeado, con varios números provisionales**. El golpe ya
 > hace algo: aplica `Damage.hit()` (modelo de Ghidra, `docs/m1-dano.md`) a **una
-> parte del cuerpo**, con **la pieza de armadura de esa parte** (set por slots:
-> head/body/legs/feet/shirt), la vida por zona baja, el bloqueo es una **tirada**
-> de `Damage.block_chance` con las skills medidas, y a 0 de vida (o con una parte
-> mortal destruida) hay KO con reinicio. El **amago** existe: `C` dentro de la
-> ventana medida `[0, hesitate_s)` abandona la técnica sin golpe (estado `FEINT`),
-> y fuera de ella no aborta nada. Y hay **aturdimiento**: `cut into stun` de la
-> pieza que cubre la zona acumula stun, al pasar el umbral el rival queda `STUN`
-> (no puede bloquear) y al segundo umbral cae KO.
+> parte del cuerpo**, que elige el **`limb` de la técnica** (0..3; 4 = sin parte y
+> cae a una rotación determinista), con **la pieza de armadura de esa parte** (set
+> por slots: head/body/legs/feet/shirt), la vida por zona baja, el bloqueo es una
+> **tirada** de `Damage.block_chance` con las skills medidas, y a 0 de vida (o con
+> una parte mortal destruida) hay KO con reinicio. El **amago** existe: `C` dentro
+> de la ventana medida `[0, hesitate_s)` abandona la técnica sin golpe (estado
+> `FEINT`), y fuera de ella no aborta nada. Y hay **aturdimiento** (prototipo, el
+> sistema médico real no acumula): `cut into stun` de la pieza que cubre la zona
+> acumula stun, al pasar el umbral el rival queda `STUN` (no puede bloquear) y al
+> segundo umbral cae KO. El KO medido son **75 s**.
 > Lo que **no** está medido —la vida, el reparto por parte, cuánto absorbe un
-> bloqueo, la escala del tambaleo, el set por defecto y el apilado de capas— va
-> marcado como provisional en el código y aquí (ver §4).
+> bloqueo, la escala del tambaleo, el set por defecto, el apilado de capas y el
+> mapeo `limb`→parte— va marcado como provisional en el código y aquí (ver §4).
 
 ## 1. Qué se conectó
 
@@ -21,6 +23,7 @@
 | Luchador (vida, skills, equipo) | `game/scripts/fighter.gd` | `weapons.json`, `armors.json`, `stat_presets.json`, `constants.json` |
 | **Armadura por piezas** | `fighter.armor_by_slot` / `equip_set()` / `armor_for(part)` | `armors.json` (`slot`, `coverage_groups`, clase × material) |
 | **Vida por zona** | `fighter.part_max` / `part_damage` / `take_hit(dmg, part)` | `body_parts.json` (`type_16`) |
+| **Parte del golpe** | `arena_model._hit_part()` + `CombatData.limb_for_hit()` | `limb 1/2` de la técnica (`combat.json`), 4 = sin parte |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
 | **Aturdimiento** | `fighter.take_hit → stun_for()`, `tick()`, `is_staggered()` | `cut into stun`, `KO mult`, `knockout mult`, `stumble damage max`, `stun recovery rate` |
 | **Tambaleo (interrupción)** | `AttackTimeline.interrupt()` → estado `STAGGER` | `knockout time base` (escalado) |
@@ -117,8 +120,8 @@ provisional** (no existe en el FCS).
 | `stomach` | 0,18 | 27 | 1,0 | 0,0 | **0,30** | sí | sí |
 | `left_arm` | 0,10 | 15 | 0,5 | 0,25 | 0,0 | no | sí |
 | `right_arm` | 0,10 | 15 | 0,5 | **1,00** | 0,0 | no | sí |
-| `left_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
-| `right_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (+0,5 prov.) | no | sí |
+| `left_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (se deshabilita) | no | sí |
+| `right_leg` | 0,125 | 18,75 | 0,5 | 0,0 | 0,0 (se deshabilita) | no | sí |
 
 Todo lo de `KO mult`, `affects_*` y las banderas sale **tal cual** de
 `re/kenshi/dumps/type_16.csv` (exportado por `scripts/export_body_parts.py` a
@@ -148,16 +151,17 @@ vida de una parte no se pierde: la parte queda a 0 (efecto recortado) y el total
 baja lo que tocaba. El brazo que empuña es `right_arm` (la katana va en `hand.R`
 del modelo), de ahí que la skill de ataque dependa del brazo derecho.
 
-**Aturdimiento** (constantes de `type_27`, en el mismo JSON):
+**Aturdimiento — PROTOTIPO, no medido** (el carril X encontró que el
+`MedicalSystem` **no** tiene acumulador de stun ni usa `cut into stun`; ver §4):
 
-| Constante | Valor medido | Uso |
+| Constante | Valor medido | Uso (prototipo) |
 |---|---|---|
 | `cut into stun` (armadura) | 0,0–1,0 (p. ej. 0,1 en `armoured_rags`) | fracción del corte que pasa a stun |
 | `ko mult` (parte) | 0,5 / 1,0 / 2,0 | escala el stun de esa zona |
 | `knockout mult 1 / 99` | 4,0 / 1,0 | escala por `toughness2` (lerp) |
 | `stumble damage max` | 40 ( × 0,75 al cargar = **30** ) | umbral de tambaleo |
 | `stun recovery rate` | 1,0 | puntos de stun recuperados por segundo |
-| `knockout time base` | 30 s | duración del KO; el tambaleo usa 30 × 0,02 = **0,6 s** (provisional) |
+| `knockout time base` | 30 s | **sin lector confirmado**: no se usa para el KO |
 
 ```
 stun_golpe = cut_final × cut_into_stun(PIEZA de esa parte) × ko_mult(parte)
@@ -172,7 +176,16 @@ ko_buildup >= 90  → KO por aturdimiento (la vida que le queda NO se toca)
 
 El `cut_into_stun` es el de **la pieza que cubre esa parte** (§1.3): una zona sin
 armadura no convierte corte en stun, así que un luchador sin piezas no acumula
-aturdimiento (es la vía medida, no un descuido).
+aturdimiento.
+
+> **Aviso del carril X (`docs/m1-formula-ghidra-3.md` §5):** el sistema médico
+> **no** acumula stun, **no** aplica `cut into stun` (solo lo leen el loader de
+> armadura y el tooltip) y `KO mult` **no** es un umbral de KO: alarga la caída
+> de una parte destruida. Lo único medido es un `lerp` instantáneo y acotado por
+> `stumble damage max` que resta de un campo (`+0x118`) cuya semántica no está
+> cerrada. Por eso el bloque de arriba se queda **como interrupción de
+> prototipo**: da ritmo a la arena, no pretende ser el motor. El KO medido de
+> verdad es el de sangre (§1.4).
 
 Ejemplo con el set por defecto (`retired_soldier`, toughness 25 →
 `knockout_mult = 3,27`, katana a skill 50):
@@ -184,8 +197,55 @@ Ejemplo con el set por defecto (`retired_soldier`, toughness 25 →
 | pierna | `drifter_s_leather_pants` | 16,8 | 0,50 | **27,4** (al 2.º) |
 | brazo | `armoured_rags` | 7,0 | 0,10 | **2,3** |
 
-El contundente **no** entra todavía en el stun: su vía va por `MedicalSystem` y no
-hay fórmula (`docs/m1-formula-ghidra.md` §8).
+### 1.4 Hit location: `limb` de la técnica (y el KO de 75 s)
+
+**No hay tirada de parte.** El carril X lo cerró: `MedicalSystem` recibe la parte
+como argumento, no usa `rand()` y `LOCATIONAL_DAMAGE` no tiene pesos
+(`docs/m1-formula-ghidra-3.md` §3). Lo que sí trae el dato es la **variante** de
+la técnica: `limb 1` / `limb 2` (`COMBAT_TECHNIQUE`, registro de 20 bytes por
+variante, +0x10), con **4 = sin parte concreta** como default del loader.
+
+Exportado a `combat.json` y `combat_mods.json` como `limbs: [l1, l2]`:
+
+| valor | parte | evidencia (nombres de las técnicas medidas) |
+|---|---|---|
+| 0 | `left_arm` | `ma shotei L` = 0, `ground attack L` = 0, puñetazos dobles 0 → |
+| 1 | `right_arm` | `ground attack R` = 1, `ma Double punch/double strike` = 0 → 1 |
+| 2 | `left_leg` | `ma kicklow` = 2, `ma jumpkick` = 2, `ma mega kick` = 2 → 3 |
+| 3 | `right_leg` | `ma mega kick` = 2 → 3, `ma jump knee` = 3 → 1 |
+| 4 | — (sin parte) | 33 de las 44 técnicas; default del loader |
+
+**El mapeo es DERIVADO, no medido**: el resolutor `limb → HealthPartStatus` (la
+virtual `+0x1F0` del golpeado) no se localizó. La lectura alternativa
+(`0..3` = `body part type`: 0 torso, 1 pierna, 2 brazo, 3 cabeza) se descarta
+porque mandaría **las patadas a los brazos** y `ma shotei L` (que dice L) al
+torso. Está en `CombatData.LIMB_PARTS` con esa nota.
+
+Uso en la arena:
+
+```
+parte = CombatData.part_for_limb(limb de la variante del golpe)   # 0..3
+si es 4 o no hay dato → PART_CYCLE (rotación determinista, ya documentada)
+```
+
+El HUD dice de dónde salió: `IMPACTO brI [armoured_rags]  (limb 0)  -7.1` o
+`IMPACTO pecho [chain_shirt]  (ciclo)  -16.0`. La rotación avanza siempre, así
+que el fallback sigue siendo el mismo de antes.
+
+**KO: 75 s.** El único tiempo de caída medido es el del **KO por sangre**
+(`0x1406447D0`): arranca en **75 s** = `blunt damage 99` (100) × `damage
+multiplier` (0,75) y se alarga con las heridas; `knockout time base` (30 s) no
+tiene lector en `.text`. `Fighter.ko_duration()` devuelve 75 desde
+`constants.json` (el tope ya viene escalado) y la arena lo muestra en la línea
+de KO (`P2 KO  -  reinicio en 2 s (KO real 75 s)`); el reinicio de 2 s es de la
+demo. El sangrado en sí (bolsa `blood`, umbral **−25**) **no** está modelado
+todavía: ver §5.
+
+**Miembros deshabilitados, no penalizados.** Una parte con `HP < 0` (aquí, daño
+acumulado ≥ capacidad) **no es usable** (`is_usable`): si es una pierna, el
+luchador queda **derribado** (`is_collapsed()`, velocidad 0 por el bitmask
+`collapse part` 0x10/0x20) y si es el brazo que empuña, su skill de ataque es 0.
+Se retiró el 0,5 provisional de pierna: no era un multiplicador.
 
 ### 1.3 Armadura por piezas (slots)
 
@@ -247,7 +307,8 @@ HUD (cuatro líneas):
 P1 150/150     P2 134/150  STUN 0.6s
 P2: cab 18 · pecho 38 · est 38 · brI 18 · brD 18 · piI 19 · piD 19
 P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
-Cut left | IMPACTO cab [armoured_hood]  -7.0  (P2 134/150)  t=0.688s
+Cut left | IMPACTO cab [armoured_hood]  (ciclo)  -7.0  (P2 134/150)  t=0.688s
+ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150)  t=0.762s
 ```
 
 - Línea 1: vida total de los dos y, si toca, `STUN 0.6s` (aturdido) o
@@ -255,15 +316,17 @@ Cut left | IMPACTO cab [armoured_hood]  -7.0  (P2 134/150)  t=0.688s
 - Línea 2: vida por zona de P2 (`·sev` marca una parte amputada).
 - Línea 3: el **set de armadura** de P2 (una pieza por slot).
 - Línea 4: técnica, fase (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`),
-  **parte golpeada** y **pieza que la cubre** (`[armoured_hood]`), daño aplicado,
-  vida resultante y la tirada de bloqueo (`bloqueo rival 33%`). Al KO:
-  `P2 KO  -  reinicio en 2 s`; si una parte mortal se destruyó:
-  `P2 MUERTO  -  reinicio en 2 s`.
+  **parte golpeada**, **pieza que la cubre** (`[armoured_hood]`) y **de dónde
+  sale la parte** (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback),
+  daño aplicado, vida resultante y la tirada de bloqueo (`bloqueo rival 33%`).
+  Al KO: `P2 KO  -  reinicio en 2 s (KO real 75 s)`; si una parte mortal se
+  destruyó: `P2 MUERTO  -  reinicio en 2 s (KO real 75 s)`.
 
-**Qué parte se golpea**: `PART_CYCLE = [chest, head, right_arm, stomach,
-left_leg, left_arm, right_leg]`, rotando un paso por golpe cobrado. Es
-determinista **a propósito**: el FCS no trae pesos de probabilidad de impacto
-(`docs/m1-formula-ghidra.md` §8) y no se inventan. Así se ven todas las zonas.
+**Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
+medido); con `limb = 4` (33 de las 44) cae al `PART_CYCLE = [chest, head,
+right_arm, stomach, left_leg, left_arm, right_leg]`, rotando un paso por golpe
+cobrado. El ciclo es determinista **a propósito**: el motor tampoco tira dados y
+el resolutor real no está localizado. Así se ven todas las zonas.
 
 Amago en el HUD:
 
@@ -295,7 +358,8 @@ cabeza 13,7 (al 3.º) y la pierna 27,4 (al 2.º).
 
 `game/scripts/test_fighter.gd` (daño, bloqueo, vida, KO),
 `game/scripts/test_feint.gd` (amago) y `game/scripts/test_body_parts.gd` (zonas
-y stun), dentro de `re game -Test` (suites 7ª, 8ª y 9ª):
+y stun), dentro de `re game -Test` (suites 7ª, 8ª y 9ª; la de zonas creció con
+el `limb` y el KO de 75 s):
 
 | Invariante | Qué comprueba |
 |---|---|
@@ -335,8 +399,9 @@ Zonas y aturdimiento (`test_body_parts.gd`, 112 checks):
 | vida por parte | el golpe baja **esa** parte y no las demás; `hp` sigue siendo la suma |
 | exceso | una parte puede pasarse del máximo (queda a 0 y la fracción se recorta a 1) pero la vida total baja el total exacto |
 | vida nunca negativa | un golpe de 500 deja `hp = 0` y `applied` no supera lo que había |
-| brazo | el brazo que empuña destruido deja la skill de ataque a 0 (×1,0 medido); el izquierdo, factor 0,75 y **no** toca el ataque |
-| velocidad | estómago 0,7 (medido), pierna 0,5 (provisional), las dos piernas se multiplican (0,25) |
+| brazo | el brazo que empuña destruido deja la skill de ataque a 0 y **no es usable** (deshabilitado, no un multiplicador); el izquierdo, factor 0,75 y **no** toca el ataque |
+| velocidad | estómago 0,7 (medido); una pierna destruida **derriba** (`is_collapsed`) y deja la velocidad a **0** (no hay 0,5) |
+| KO | `ko_duration()` = **75 s** (`blunt damage 99` × 0,75), no `knockout time base` |
 | KO mult | la cabeza acumula el doble de stun que el pecho con el mismo golpe |
 | toughness | `knockout mult` 1,0 a toughness 99 y 4,0 a toughness 1 (medido) |
 | banderas | cabeza destruida → `severance` + `death` + fuera de combate; pierna/brazo → solo `severance`; pecho → `death` sin `severance` |
@@ -346,7 +411,10 @@ Zonas y aturdimiento (`test_body_parts.gd`, 112 checks):
 | KO por stun | con vida de sobra, el segundo umbral deja `ko_by_stun` y `is_ko()`, **sin** vaciar la vida |
 | reset | limpia daño por parte, banderas, stun, acumulado, tambaleo y KO |
 | `STAGGER` | `interrupt()` corta la técnica en swing, no emite impacto, no se repite y cierra amago/cancelación |
-| arena | rotación determinista de partes, `Damage.hit` de esa parte aplicado, HUD con parte y zonas, aturdido no bloquea ni con `B`, y el atacante aturdido ve su técnica interrumpida |
+| **`limb`** | las 44 técnicas traen `limbs [1,2]` en 0..4; **11** restringen parte; el mapa derivado 0..3 y el 4 = sin parte |
+| **evidencia del mapa** | `ma shotei L`→brazo izquierdo, `ground attack R`→brazo derecho, `ma kicklow`→pierna izquierda |
+| **variantes** | `ma Double punch high` = 0 → 1 (brazo izq. → der.); un índice fuera de rango se recorta |
+| **arena** | rotación determinista como fallback, `Damage.hit` de esa parte aplicado, HUD con parte y zonas, aturdido no bloquea ni con `B`, el atacante aturdido ve su técnica interrumpida, **`limb` manda** (`(limb 0)` → brazo izquierdo) y `limb 4` cae al **ciclo** (`(ciclo)` → pecho) |
 
 Armadura por piezas (`test_armor_slots.gd`, 94 checks):
 
@@ -364,7 +432,7 @@ Armadura por piezas (`test_armor_slots.gd`, 94 checks):
 | arena | P1/P2 llevan el set, el HUD lista el set y el status nombra la pieza del pecho; el daño del pecho coincide con `Damage.hit` de **esa** pieza |
 
 ```bat
-re game -Test        :: 12 suites en game.ps1 (exit 0); + test_armor_slots.gd
+re game -Test        :: 15 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -388,15 +456,17 @@ re game -Test        :: 12 suites en game.ps1 (exit 0); + test_armor_slots.gd
 | Provisional | Valor | Por qué no está medido | Qué lo cierra |
 |---|---|---|---|
 | `Fighter.PROVISIONAL_MAX_HP` | 150 | no hay HP global ni por parte en ningún CSV: Kenshi acumula daño por **parte** (`LOCATIONAL_DAMAGE`) y sangre. 150 se recalibró al aterrizar la tabla clase × material (un golpe de katana pasó de 45 a 7–17) para que un combate dure ~12 golpes | Ghidra/`MedicalSystem`: cómo se acumula el daño por parte y cuándo se cae |
-| `Fighter.PART_HP_FRACTION` | cabeza 0,12 · pecho 0,25 · estómago 0,18 · brazos 0,10 · piernas 0,125 | reparto entre partes: el FCS no lo trae (solo `bodypart degeneration rate`) | Ghidra: capacidad de daño por parte |
-| `Fighter.PROVISIONAL_LEG_MOVE` | 0,5 | `type_16` da `affects move speed` = 0,0 en las piernas; el cojeo va por el estado del miembro / `collapse` | `MedicalSystem`: efecto real de una pierna herida en la velocidad |
-| `Fighter.PROVISIONAL_KO_STUN_FACTOR` | 3 × (umbral 90) | no hay segunda constante de umbral en `type_27`; solo `stumble damage max` (40 × 0,75 = 30) | Ghidra: umbral real de KO por aturdimiento |
+| `Fighter.PART_HP_FRACTION` | cabeza 0,12 · pecho 0,25 · estómago 0,18 · brazos 0,10 · piernas 0,125 | reparto entre partes: el motor usa **capacidad 100 × factor de `RACE.combat anatomy`** (no exportada), así que el reparto relativo no está medido | Ghidra/dumps: `RACE.combat anatomy` (factor por parte y raza) |
+| `Fighter.PROVISIONAL_LEG_MOVE` | 0 | **obsoleto**: el carril X cerró que la pierna se **deshabilita** por `collapse part`, no penaliza un porcentaje (`move_speed_factor()` = 0 si hay derribo) | cerrado por X; la constante queda a 0 por compatibilidad |
+| `Fighter.PROVISIONAL_KO_STUN_FACTOR` | 3 × (umbral 90) | no hay segunda constante de umbral; el stun acumulado es **prototipo** (X: no existe acumulador) | Ghidra: semántica de `+0x118` y del `lerp` de `0x140644250` |
 | `Fighter.PROVISIONAL_STAGGER_SCALE` | 0,02 (30 s → 0,6 s) | `knockout time base` = 30 s es la duración de un **KO**, no de un tambaleo | `MedicalSystem`: duración del tambaleo |
 | `Fighter.PROVISIONAL_BLOCK_DAMAGE_MULT` | 0.25 (pasa el 25 %) | `GLOBAL CONSTANTS` no trae el factor de absorción del bloqueo | Ghidra: qué hace el motor al bloquear (¿reduce, anula, convierte en aturdimiento?) |
 | `Fighter.PROVISIONAL_SKILL` | 10 | relleno para plantillas incompletas; no es un personaje medido | usar siempre una plantilla `STATS` (la arena ya lo hace) |
 | luchadores de la demo | `ninja_40` vs `retired_soldier` | las skills son medidas; **elegir esos dos** es decisión de demo | tablas de personajes por facción (`CHARACTER` + `STATS`) |
-| rotación de partes | `PART_CYCLE` de 7 zonas | no hay pesos de probabilidad de impacto en el FCS **ni** se localizó la elección de parte en el binario | Ghidra: `hit location` (formula-ghidra §8, top-10 #5) |
-| stun del contundente | no entra (solo corte × `cut into stun`) | su vía parece ir por `knockout mult` pero no hay fórmula | `MedicalSystem`: `applyDamage` / `updateDamageState` |
+| rotación de partes | `PART_CYCLE` de 7 zonas | el motor **tampoco** tira dados (X): la parte la pide el `limb` de la técnica o la resuelve una virtual no localizada | Ghidra: resolutor `limb → HealthPartStatus` (`+0x1F0`) |
+| **mapeo `limb` → parte** | 0 brazo izq. · 1 brazo der. · 2 pierna izq. · 3 pierna der. | **derivado, no medido**: sale de los nombres (`ma shotei L`=0, `ground attack L/R`, patadas 2/3); el resolutor no está localizado | Ghidra: la virtual `+0x1F0` del golpeado |
+| **stun (todo el bloque)** | `cut into stun × KO mult × knockout mult`, umbrales 30/90 | X: el `MedicalSystem` **no** acumula stun, **no** aplica `cut into stun` y `KO mult` alarga el KO, no lo provoca; es una **interrupción de prototipo** | Ghidra: semántica de `+0x118`; o quitar el bloque y dejar solo el KO por sangre |
+| stun del contundente | no entra (solo corte × `cut into stun`) | tras X se sabe que `cut into stun` no lo aplica el sistema médico: menos motivo aún para inventar la vía del contundente | igual que la fila anterior |
 | hit-stop | 100 ms | constante de diseño del M0 | nada: Kenshi no lo expone |
 | `arena_model.FEINT_RECOVERY` | 0.25 s | Kenshi no expone cuánto cuesta amagar; 0.25 s es más corto que cualquier técnica de katana (0,69 s de `Cut left`) | Ghidra: si el amago consume la ventana de `hesitate`/`acceptable end time` o penaliza la siguiente técnica |
 | pose del amago | vuelve a `idle` en el acto | no hay clip de amago: `bone_clip.gd` solo genera windup→impacto y las 44 técnicas son ataques/bloqueos/esquivas | un clip propio de amago (carril A / Blender), retimeado a la ventana |
@@ -410,32 +480,41 @@ Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su AP
 
 ## 5. Qué falta
 
-**De Ghidra (carril F):**
+**De Ghidra (carril F/X):**
 1. Orden de operaciones del daño y la tabla clase × material × calidad: **ya
    implementado** en `damage.gd` v3 (topes 15/75, corte por skill, contundente por
    fuerza, armadura 0..0.9 / 0..0.8, perforante multiplica, slot 8, reach). Este
    carril lo hereda sin cambios porque solo llama a `Damage.hit()`; lo que falta
    es la **calidad por instancia** y el **apilado de capas** (ver §4).
 2. Qué hace exactamente un bloqueo: si resta daño, lo anula o lo convierte en
-   `cut into stun` (el `cut into stun` **ya se usa** para el aturdimiento; falta
-   saber si el bloqueo también lo toca).
-3. Vida/partes: cómo se acumula el daño por parte, cuánta aguanta cada una y
-   cuándo se cae. `LOCATIONAL_DAMAGE` (9 partes exportadas: KO mult, muerte,
-   amputación, afecta skills/movimiento) ya se consume, pero **la capacidad de
-   daño por parte no está en el FCS**.
-4. `stagger_ko`: el stun ya se acumula con `cut into stun` + `knockout mult` +
-   `stumble damage max` + `stun recovery rate`, pero faltan **el umbral de KO por
-   aturdimiento** y **la duración del tambaleo** (hoy escalados a mano, §4), y el
-   stun del contundente.
-5. `hit location`: qué parte se elige y con qué peso (no encontrado; hoy rota
-   determinista).
-6. `attack_slots` (`max num attack slots`, `extra attack slots`) para el 1 vs N.
+   aturdimiento (el `cut into stun` **no lo aplica el sistema médico**: X lo
+   descartó como vía; solo lo leen el loader de armadura y el tooltip).
+3. **Capacidad por parte**: el motor **no** reparte una barra: cada parte tiene
+   `capacidad = 100 × factor(RACE.combat anatomy, parte) × virtual(personaje)`
+   (X §4.1). Falta `RACE.combat anatomy` en los volcados y el `virtual` del
+   personaje; hoy usamos fracciones provisionales sobre 150 de vida total.
+4. **Las tres bolsas** (`HP` +0x40, desgaste +0x44, curación +0x4C) y el `k` que
+   reparte el daño entre HP y desgaste: X cerró la aritmética pero el estático
+   está a cero en el fichero. Hoy solo hay una bolsa.
+5. **KO por sangre** (el medido de verdad): `sangre ≤ −25` dispara un KO de
+   **75 s + Σ heridas**, con la tasa de sangrado
+   `(Σ peso_parte + efectos) · raza.bleed_rate · arma.bleed_mult · 1.2` y peso
+   solo de partes destruidas (`0.002·|HP + daño|`). Falta el recurso `blood`, el
+   `bleed_rate` y `weapons.json.bleed_mult` (que ya está medido: katana 1.1,
+   mazas 0.3). Es el KO que sustituiría al del prototipo de stun.
+6. **`KO mult`**: alarga la caída de una parte destruida (X §6.2), **no** es un
+   umbral de KO. Nuestro uso como multiplicador de stun es del prototipo (§4).
+7. **Resolutor `limb → parte`** (virtual `+0x1F0` del golpeado): sin él, el mapa
+   0..3 → brazos/piernas es derivado (§1.4).
+8. `low strike` (0 en las 16 filas base) como sesgo hacia piernas cuando se
+   exporten las técnicas de los mods.
+9. `attack_slots` (`max num attack slots`, `extra attack slots`) para el 1 vs N.
 
-**De `MedicalSystem` (bloque `0x140643xxx`–`0x140646xxx` en Ghidra):** es donde
-están `applyDamage`, `updateDamageState` y `applyWearDamage`. De ahí tienen que
-salir: la capacidad de daño por parte, el umbral y la duración del aturdimiento,
-la elección de parte y la vía del contundente hacia el stun. Es el siguiente
-paso exacto de `docs/m1-formula-ghidra.md` §10.4.
+**De `MedicalSystem` (bloque `0x140643xxx`–`0x140652xxx`, carril X):** ya está
+mapeado (`applyDamage` `0x140644A70`, `updateDamageState` `0x140649320`,
+`updateBlood` `0x140646140`, “stun” `0x140644250`). De ahí falta cerrar: la
+semántica de `+0x118` (el “stun” real), el `k` del reparto HP/desgaste, el
+resolutor de `limb` y la tabla de anatomía por raza.
 
 **De otros carriles:**
 - Carril A: clip de amago (hoy la pose cae a `idle` en el acto) y, en la arena
@@ -463,15 +542,21 @@ paso exacto de `docs/m1-formula-ghidra.md` §10.4.
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento, `tick()`, **armadura por slots** (`armor_by_slot`, `equip_set`, `armor_for`), `take_hit(dmg, part)` |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento (prototipo), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed` + KO de 75 s**, `take_hit(dmg, part)` |
+| `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | partes en impacto/clash, **pieza de la parte** en el HUD, set por defecto, rotación determinista, HUD de zonas y STUN, corte del atacante aturdido |
+| `game/scripts/arena_model.gd` | partes por **`limb` de la técnica** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, set por defecto, HUD de zonas y STUN, KO real de 75 s |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
+| `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
+| `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
+| `scripts/export_combat_json.py` | exporta `limbs` + `--dumps` |
+| `scripts/export_combat_mods.py` | exporta `limbs` (default 4 + `derived` si el volcado no trae la columna) |
+| `scripts/validate_combat_mods.py` | valida `limbs`: lista de 2 enteros en 0..4 |
 | `scripts/export_body_parts.py` | exportador reproducible (`--dumps` para worktrees sin volcado) |
-| `game/scripts/test_body_parts.gd` | 112 checks de zonas, efectos y stun (ajustado a piezas por parte) |
-| `game/scripts/test_armor_slots.gd` | **nuevo**: 94 checks de set, resolución por parte, slot 8 y stun por pieza |
+| `game/scripts/test_body_parts.gd` | 144 checks de zonas, efectos, stun, **KO 75 s, piernas/brazos deshabilitados y `limb`** |
+| `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **sin tocar**: tiene 12 suites; `test_armor_slots.gd` lo engancha el coordinador |
+| `scripts/game.ps1` | **sin tocar** (15 suites en esta rama) |
 | `docs/m2-combate.md` | este documento |

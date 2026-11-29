@@ -17,23 +17,28 @@ extends RefCounted
 ##   - partes del cuerpo ....... `data/body_parts.json` (`type_16`): afecta a
 ##                               skills, a velocidad y `KO mult` por parte,
 ##                               banderas `death`/`severance`, `collapse`
-##   - aturdimiento ............ `knockout mult 1/99`, `knockout time base`,
-##                               `stun recovery rate`, `stumble damage max` y
-##                               `cut into stun` de la armadura (`type_27`)
+##   - piernas y brazos ........ `collapse part` (bitmask) del carril X: una
+##                               parte destruida DESHABILITA el miembro (prono /
+##                               sin ataque), no penaliza un porcentaje
+##   - duracion del KO ......... 75 s = `blunt damage 99` x `damage multiplier`
+##                               (`0x1406447D0`), no `knockout time base`
+##   - aturdimiento ............ **PROTOTIPO**: `cut into stun` + `KO mult` +
+##                               `knockout mult` + `stumble damage max`; el
+##                               `MedicalSystem` no acumula stun ni aplica
+##                               `cut into stun` (carril X §5)
 ##
 ## PROVISIONAL (no hay dato en el volcado; ver docs/m2-combate.md):
 ##   - `PROVISIONAL_MAX_HP`: Kenshi no tiene una barra de vida global en ningun
 ##     CSV; lleva el dano por PARTE del cuerpo (`LOCATIONAL_DAMAGE`, type_16) y
-##     sangre. Aqui, una barra unica de 100 repartida entre 7 partes.
-##   - `PART_HP_FRACTION`: cuanto de esa vida lleva cada parte (suman 1.0).
+##     sangre. Aqui, una barra unica repartida entre 7 partes.
+##   - `PART_HP_FRACTION`: cuanto de esa vida lleva cada parte (suman 1.0). El
+##     motor usa capacidad 100 x factor de anatomia de la raza (no exportada).
 ##   - `PROVISIONAL_BLOCK_DAMAGE_MULT`: cuanto dano ATRAVIESA un bloqueo. El
 ##     `GLOBAL CONSTANTS` no trae el factor; 0.25 deja pasar el 25 % y es una
 ##     suposicion hasta que Ghidra la confirme.
-##   - `PROVISIONAL_LEG_MOVE`: `type_16` da `affects move speed` = 0.0 en las
-##     piernas; el cojeo real va por el estado del miembro, que no se exporta.
 ##   - `PROVISIONAL_KO_STUN_FACTOR` y `PROVISIONAL_STAGGER_SCALE`: el segundo
-##     umbral de KO y la duracion del tambaleo salen de escalar constantes
-##     medidas; no hay formula hasta que se mire `MedicalSystem`.
+##     umbral de KO y la duracion del tambaleo son diseño (el stun no tiene
+##     respaldo medido); `PROVISIONAL_LEG_MOVE` quedo a 0 por el carril X.
 ##   - `PROVISIONAL_SKILL`: skill de relleno (10) cuando no se pasa plantilla.
 ##
 ## Cuando Ghidra confirme la formula, se cambian `damage.gd` y estas constantes;
@@ -96,10 +101,11 @@ const DEFAULT_ARMOR_SET := [
 	"chain_shirt",              # shirt (medium chain, chest 100 / stomach 100 / arms 25)
 ]
 
-## Coeficiente PROVISIONAL de pierna en la velocidad. `type_16` trae
-## `affects move speed` = 0.0 en las piernas (solo Stomach 0.3): en Kenshi el
-## cojeo viene del estado del miembro / `collapse`, que el volcado no expone.
-const PROVISIONAL_LEG_MOVE := 0.5
+## OBSOLETO desde el carril X: la pierna no penaliza velocidad, se
+## **deshabilita** por el bitmask `collapse part` (0x10/0x20) y el personaje queda
+## prono. Hoy `move_speed_factor()` devuelve 0 si alguna pierna no es usable. Se
+## deja la constante a 0 por compatibilidad de datos.
+const PROVISIONAL_LEG_MOVE := 0.0
 
 ## Umbral de KO por aturdimiento = 3 x el umbral de tambaleo: PROVISIONAL (no hay
 ## segunda constante de umbral en `type_27`).
@@ -399,26 +405,41 @@ func is_severed(part: String) -> bool:
 	return bool(part_severed.get(part, false))
 
 
+## Parte destruida = HP < 0 en el motor (`formula-ghidra-3` §4.3); aqui, daño
+## acumulado >= capacidad. Una parte no usable no sirve para atacar ni andar.
+func is_usable(part: String) -> bool:
+	return part_fraction(part) < 1.0
+
+
+## Derribo/prono: alguna pierna no usable (`collapse part` bits 0x10/0x20).
+func is_collapsed() -> bool:
+	return not is_usable("left_leg") or not is_usable("right_leg")
+
+
 ## Factor 0..1 de la skill de un brazo (medido: right_arm 1.0, left_arm 0.25).
 func arm_skill_factor(part: String) -> float:
 	return clampf(1.0 - part_coef(part, "affects_skills") * part_fraction(part),
 			0.0, 1.0)
 
 
-## Skill de ataque ya penalizada por el brazo que empuna (`WEAPON_HAND`).
+## Skill de ataque ya penalizada por el brazo que empuna (`WEAPON_HAND`). Un brazo
+## destruido **deshabilita** el ataque (no es un multiplicador: es el bitmask
+## `collapse part`, carril X §4.4).
 func attack_skill_effective() -> float:
+	if not is_usable(WEAPON_HAND):
+		return 0.0
 	return attack_skill() * arm_skill_factor(WEAPON_HAND)
 
 
-## Factor de velocidad 0..1. `type_16` medido (Stomach 0.3) + piernas
-## PROVISIONAL (el volcado trae 0.0 en las piernas; el cojeo de Kenshi va por el
-## estado del miembro, que el FCS no exporta).
+## Factor de velocidad 0..1. Con una pierna no usable el personaje esta **prono**
+## (velocidad 0, medido por `collapse part`); si esta entero, solo el estomago
+## aporta su coeficiente medido de `type_16` (0.3).
 func move_speed_factor() -> float:
+	if is_collapsed():
+		return 0.0
 	var factor := 1.0
 	for part in PARTS:
 		var coef := part_coef(part, "affects_move_speed")
-		if part == "left_leg" or part == "right_leg":
-			coef += PROVISIONAL_LEG_MOVE
 		factor *= 1.0 - clampf(coef, 0.0, 1.0) * part_fraction(part)
 	return clampf(factor, 0.0, 1.0)
 
@@ -452,21 +473,33 @@ func stagger_duration() -> float:
 	return stun_const("knockout_time_base", 30.0) * PROVISIONAL_STAGGER_SCALE
 
 
-## Duracion de un KO medida (`knockout time base`, 30 s).
+## Duracion de un KO: **75 s** que fija `0x1406447D0` cuando la sangre cruza
+## −25 (`blunt damage 99` 100 x `damage multiplier` 0.75, medido por el carril X)
+## y que se alarga con las heridas. `knockout time base` (30 s) no tiene lector
+## confirmado en `.text`, asi que NO se usa. Las heridas que alargan el KO
+## todavia no se modelan (docs/m1-formula-ghidra-3.md §6.2).
 func ko_duration() -> float:
-	return stun_const("knockout_time_base", 30.0)
+	var d: Dictionary = data().constants.get("damage", {})
+	# `constants.json` v3 ya trae el tope escalado (`blunt_damage_99` = 75); en el
+	# esquema viejo habia que aplicar el 0.75 a mano.
+	var effective := float(d.get("blunt_damage_99", 0.0))
+	if effective > 0.0:
+		return effective
+	return float(d.get("blunt_damage_99_fcs", 100.0)) \
+			* float(d.get("damage_multiplier", 0.75))
 
 
 func is_staggered() -> bool:
 	return stagger_timer > 0.0
 
 
-## Stun de un golpe. Via confirmada: `cut into stun` de la PIEZA que cubre esa
-## parte (0..1) por el `KO mult` de la parte (medido) por `knockout mult` segun
-## toughness. `Damage.hit()` ya devuelve ese `stun` calculado con la pieza de la
-## parte; una parte sin cobertura no acumula stun (no hay `cut into stun`).
-## El contundente todavia no entra: su via va por `MedicalSystem` y no hay
-## formula (docs/m1-formula-ghidra.md §8).
+## Stun de un golpe. **PROTOTIPO, no medido**: el carril X no encontró acumulador
+## de stun en `MedicalSystem` (no hay campo que suba con los golpes y baje con el
+## tiempo) y `cut into stun` **no lo aplica el sistema médico**: solo lo leen el
+## loader de armadura y el tooltip (`docs/m1-formula-ghidra-3.md` §5). Se mantiene
+## como aproximación del prototipo con la forma
+## `cut_into_stun(pieza) x KO mult(parte) x knockout_mult(toughness)` para que la
+## arena tenga una interrupción; los umbrales 30/90 son diseño, no dato.
 func stun_for(damage: Dictionary, part: String) -> float:
 	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
 	var piece := armor_for(part)

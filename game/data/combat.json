@@ -27,6 +27,10 @@
    "2",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": -10.0,
   "chance": 1.0,
@@ -70,6 +74,10 @@
   "directions": [
    "2",
    "1"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": -999.0,
   "distance_static": 99.0,
@@ -118,6 +126,10 @@
    "2",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 10.0,
   "distance_static": 10.0,
   "chance": 1.0,
@@ -160,6 +172,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 5.0,
   "distance_static": 4.0,
   "chance": 1.0,
@@ -201,6 +217,10 @@
   "directions": [
    "0",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": -999.0,
   "distance_static": 999.0,
@@ -246,6 +266,10 @@
    "2",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -285,6 +309,10 @@
   "directions": [
    "2",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 22.0,
   "distance_static": 24.0,
@@ -326,6 +354,10 @@
    "2",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -365,6 +397,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 20.0,
   "distance_static": 0.0,
@@ -406,6 +442,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 15.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -445,6 +485,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 5.0,
   "distance_static": 0.0,
@@ -486,6 +530,10 @@
    "4",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 30.0,
   "distance_static": 24.0,
   "chance": 1.0,
@@ -525,6 +573,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 20.0,
@@ -566,6 +618,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -605,6 +661,10 @@
   "directions": [
    "2",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 20.0,
@@ -646,6 +706,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 20.0,
   "chance": 1.0,
@@ -686,6 +750,10 @@
    "2",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 20.0,
   "chance": 1.0,
@@ -725,6 +793,10 @@
   "directions": [
    "4",
    "1"
+  ],
+  "limbs": [
+   0,
+   4
   ],
   "distance": 10.0,
   "distance_static": 0.0,
@@ -774,6 +846,10 @@
    "4",
    "1"
   ],
+  "limbs": [
+   1,
+   4
+  ],
   "distance": 10.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -822,6 +898,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 15.0,
   "distance_static": 8.0,
   "chance": 1.0,
@@ -861,6 +941,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 25.0,
   "distance_static": 20.0,
@@ -909,6 +993,10 @@
    "3",
    "1"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 99.0,
   "chance": 1.0,
@@ -954,6 +1042,10 @@
    "2",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 3.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -998,6 +1090,10 @@
   "directions": [
    "4",
    "4"
+  ],
+  "limbs": [
+   0,
+   1
   ],
   "distance": 3.0,
   "distance_static": 0.0,
@@ -1046,6 +1142,10 @@
    "4",
    "4"
   ],
+  "limbs": [
+   0,
+   1
+  ],
   "distance": 3.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1093,6 +1193,10 @@
    "4",
    "4"
   ],
+  "limbs": [
+   0,
+   1
+  ],
   "distance": 3.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1135,6 +1239,10 @@
    "4",
    "3"
   ],
+  "limbs": [
+   0,
+   4
+  ],
   "distance": -4.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1176,6 +1284,10 @@
   "directions": [
    "4",
    "2"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 4.0,
   "distance_static": 0.0,
@@ -1224,6 +1336,10 @@
    "1",
    "1"
   ],
+  "limbs": [
+   3,
+   1
+  ],
   "distance": 13.0,
   "distance_static": 10.0,
   "chance": 0.15000000596046448,
@@ -1265,6 +1381,10 @@
   "directions": [
    "4",
    "2"
+  ],
+  "limbs": [
+   2,
+   4
   ],
   "distance": 9.0,
   "distance_static": 10.0,
@@ -1308,6 +1428,10 @@
    "4",
    "2"
   ],
+  "limbs": [
+   2,
+   4
+  ],
   "distance": 2.0,
   "distance_static": 0.0,
   "chance": 0.5,
@@ -1349,6 +1473,10 @@
   "directions": [
    "3",
    "2"
+  ],
+  "limbs": [
+   2,
+   3
   ],
   "distance": 7.0,
   "distance_static": 5.0,
@@ -1392,6 +1520,10 @@
    "4",
    "2"
   ],
+  "limbs": [
+   0,
+   4
+  ],
   "distance": 7.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1434,6 +1566,10 @@
    "4",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 20.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1467,6 +1603,10 @@
   "directions": [
    "2",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 0.0,
@@ -1509,6 +1649,10 @@
    "3",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1549,6 +1693,10 @@
   "directions": [
    "9",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 0.0,
@@ -1591,6 +1739,10 @@
    "4",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1631,6 +1783,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 0.0,
@@ -1673,6 +1829,10 @@
    "7",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1713,6 +1873,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 0.0,
@@ -1756,6 +1920,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 1.0,
@@ -1798,6 +1966,10 @@
    "1",
    "0"
   ],
+  "limbs": [
+   4,
+   4
+  ],
   "distance": 0.0,
   "distance_static": 0.0,
   "chance": 0.4000000059604645,
@@ -1839,6 +2011,10 @@
   "directions": [
    "1",
    "0"
+  ],
+  "limbs": [
+   4,
+   4
   ],
   "distance": 0.0,
   "distance_static": 0.0,

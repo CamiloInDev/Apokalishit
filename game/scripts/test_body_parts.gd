@@ -59,6 +59,7 @@ func _initialize() -> void:
 	_test_stun()
 	_test_reset()
 	_test_timeline_stagger()
+	_test_limb()
 	await _test_arena()
 	if failures == 0:
 		print("\n== ZONAS OK ==")
@@ -200,8 +201,10 @@ func _test_effects() -> void:
 	arm_dmg["total"] = float(f.part_max["right_arm"])
 	f.take_hit(arm_dmg, "right_arm")
 	_check(absf(f.part_fraction("right_arm") - 1.0) <= TOL, "brazo derecho destruido")
+	_check(not f.is_usable("right_arm"), "brazo que empuna: no usable (HP < 0)")
 	_check(absf(f.attack_skill_effective()) <= TOL,
-			"brazo que empuna destruido: skill de ataque 0 (x1.0 medido)")
+			"brazo que empuna deshabilitado: skill de ataque 0 (no ataca)")
+	_check(not f.is_collapsed(), "un brazo no derriba (solo las piernas)")
 	_check(absf(f.arm_skill_factor("left_arm") - 1.0) <= TOL,
 			"el otro brazo no penaliza al que empuna")
 
@@ -215,8 +218,10 @@ func _test_effects() -> void:
 	_check(absf(g.attack_skill_effective() - g.attack_skill()) <= TOL,
 			"el brazo izquierdo no cambia la skill del ataque (empuna el derecho)")
 
-	# velocidad: estomago medido, pierna provisional, se multiplican
+	# velocidad: estomago medido; la pierna no penaliza, se DESHABILITA (prono)
 	var h = _fighter()
+	_check(h.is_usable("left_leg") and not h.is_collapsed(),
+			"sano: las piernas son usables y no hay derribo")
 	var stomach := _hit(h, "stomach")
 	stomach["total"] = float(h.part_max["stomach"])
 	h.take_hit(stomach, "stomach")
@@ -227,13 +232,17 @@ func _test_effects() -> void:
 	var leg := _hit(i, "left_leg")
 	leg["total"] = float(i.part_max["left_leg"])
 	i.take_hit(leg, "left_leg")
-	_check(absf(i.move_speed_factor() - 0.5) <= TOL,
-			"pierna destruida: velocidad 0.5 (coef PROVISIONAL 0.5)")
+	_check(not i.is_usable("left_leg"), "pierna destruida: no usable (HP < 0)")
+	_check(i.is_collapsed(), "una pierna destruida derriba (collapse part)")
+	_check(absf(i.move_speed_factor()) <= TOL,
+			"derribado: velocidad 0.0 (no es un 0.5: el miembro se deshabilita)")
 	var leg2 := _hit(i, "right_leg")
 	leg2["total"] = float(i.part_max["right_leg"])
 	i.take_hit(leg2, "right_leg")
-	_check(absf(i.move_speed_factor() - 0.25) <= TOL,
-			"las dos piernas se multiplican (0.5 x 0.5)")
+	_check(absf(i.move_speed_factor()) <= TOL, "las dos piernas: sigue a 0")
+	var arm_ok = _fighter()
+	_check(absf(arm_ok.move_speed_factor() - 1.0) <= TOL,
+			"control: sin heridas la velocidad es 1.0")
 
 	# KO mult: la cabeza acumula el doble de aturdimiento que el pecho.
 	# Las dos partes con la MISMA pieza (`armour_shek` cubre cabeza y pecho con
@@ -348,7 +357,9 @@ func _test_stun() -> void:
 	_check(g.hp > 0.0, "el KO por aturdimiento NO vacia la vida (queda cuerpo)")
 	_check(g.ko_buildup >= g.ko_stun_threshold() - TOL, "el acumulado paso el umbral de KO")
 	_check(g.ko_duration() > g.stagger_duration(),
-			"el KO dura mas que un tambaleo (knockout time base medido)")
+			"el KO dura mas que un tambaleo")
+	_check(absf(g.ko_duration() - 75.0) <= TOL,
+			"el KO mide 75 s (blunt damage 99 x 0.75), no knockout time base")
 
 
 func _test_reset() -> void:
@@ -393,6 +404,53 @@ func _test_timeline_stagger() -> void:
 	_check(not tl.interrupt(), "interrumpir dos veces devuelve false")
 	_check(not tl.feint(), "interrumpido: tampoco se puede amagar")
 	_check(not tl.cancel(), "interrumpido: tampoco se puede cancelar")
+
+
+func _test_limb() -> void:
+	print("\n-- limb de la tecnica (dato del carril X, mapeo derivado) --")
+	var bad := []
+	var not4 := []
+	for t in techs:
+		var limbs = t.get("limbs", null)
+		if not (limbs is Array) or (limbs as Array).size() != 2:
+			bad.append(String(t.get("id", "?")))
+			continue
+		for v in limbs:
+			if not (v is int or v is float) or int(v) < 0 or int(v) > DATA.NO_LIMB:
+				bad.append(String(t.get("id", "?")))
+		if DATA.limb_for_hit(t, 1) != DATA.NO_LIMB \
+				or DATA.limb_for_hit(t, 2) != DATA.NO_LIMB:
+			not4.append(String(t.get("id", "")))
+	_check(bad.is_empty(), "las %d tecnicas traen limbs [1,2] en 0..4: %s" % [
+			techs.size(), "todas" if bad.is_empty() else ", ".join(bad)])
+	_check(not4.size() == 11,
+			"11 tecnicas restringen parte (limb != 4): %d" % not4.size())
+	_check(DATA.LIMB_PARTS.size() == 4, "el mapa derivado limb->parte tiene 4 entradas")
+	_check(DATA.part_for_limb(0) == "left_arm", "limb 0 -> brazo izquierdo")
+	_check(DATA.part_for_limb(1) == "right_arm", "limb 1 -> brazo derecho")
+	_check(DATA.part_for_limb(2) == "left_leg", "limb 2 -> pierna izquierda")
+	_check(DATA.part_for_limb(3) == "right_leg", "limb 3 -> pierna derecha")
+	_check(DATA.part_for_limb(DATA.NO_LIMB) == "",
+			"limb 4 -> sin parte (default medido del loader)")
+	_check(DATA.part_for_limb(-1) == "" and DATA.part_for_limb(9) == "",
+			"limb fuera de 0..4 -> sin parte")
+
+	# evidencia del mapeo, sacada de los nombres medidos
+	_check(DATA.part_for_hit(DATA.by_id(techs, "ma shotei L"), 1) == "left_arm",
+			"'ma shotei L' -> brazo izquierdo (el nombre dice L)")
+	_check(DATA.part_for_hit(DATA.by_id(techs, "ground attack R"), 1) == "right_arm",
+			"'ground attack R' -> brazo derecho")
+	_check(DATA.part_for_hit(DATA.by_id(techs, "ma kicklow"), 1) == "left_leg",
+			"'ma kicklow' -> pierna izquierda (es una patada, no un brazo)")
+
+	# variantes: la 1 y la 2 pueden pedir partes distintas
+	var dp := DATA.by_id(techs, "ma Double punch high")
+	_check(DATA.limb_for_hit(dp, 1) == 0 and DATA.limb_for_hit(dp, 2) == 1,
+			"'ma Double punch high': variante 1 = 0, variante 2 = 1")
+	_check(DATA.limb_for_hit(dp, 3) == 1,
+			"un hit_index fuera de rango se recorta a la ultima variante")
+	_check(DATA.part_for_hit(DATA.by_id(techs, "Cut left"), 1) == "",
+			"'Cut left' no restringe parte (limb 4)")
 
 
 func _test_arena() -> void:
@@ -454,6 +512,37 @@ func _test_arena() -> void:
 	_check(arena.status.contains("ATURDIDO"), "el HUD avisa del aturdimiento (%s)"
 			% arena.status)
 	arena.f1.reset()
+
+	# `limb` de la tecnica manda: `ma Double punch high` = [0, 1]
+	var dp := DATA.by_id(techs, "ma Double punch high")
+	arena.selector = FixedSelector.new(dp)
+	arena.f2.reset()
+	arena.f1.reset()
+	arena.ko_timer = 0.0
+	arena.hit_index = 0
+	arena._new_attack()
+	arena._on_impact(1)
+	_check(arena.last_part_from_limb and arena.last_limb == 0,
+			"el primer impacto usa el `limb` 0 de la tecnica")
+	_check(arena.f2.part_damage["left_arm"] > 0.0,
+			"con limb 0 el golpe cae en el brazo izquierdo")
+	_check(arena.status.contains("(limb 0)"), "el HUD dice de donde sale la parte (%s)"
+			% arena.status)
+	arena._on_impact(2)
+	_check(arena.last_limb == 1 and arena.f2.part_damage["right_arm"] > 0.0,
+			"el segundo impacto usa la variante 2 (limb 1 -> brazo derecho)")
+
+	# `limb` 4 (sin parte concreta) vuelve al ciclo, documentado
+	arena.selector = FixedSelector.new(tech)
+	arena.f2.reset()
+	arena.ko_timer = 0.0
+	arena.hit_index = 0
+	arena._new_attack()
+	arena._on_impact(1)
+	_check(not arena.last_part_from_limb, "limb 4 no restringe la parte")
+	_check(arena.status.contains("(ciclo)"), "el HUD marca el fallback al ciclo (%s)"
+			% arena.status)
+	_check(arena.f2.part_damage["chest"] > 0.0, "el fallback empieza por el pecho")
 
 
 func _check(cond: bool, label: String) -> void:

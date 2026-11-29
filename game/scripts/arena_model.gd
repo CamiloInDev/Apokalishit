@@ -30,10 +30,13 @@ extends Node3D
 ## `stat_presets.json`); si no bloquea, en el impacto se aplica `Damage.hit()` a
 ## UNA PARTE del cuerpo (vida por zona, `type_16`) y baja su vida; si bloquea, en
 ## el clash entra el mismo golpe escalado por el factor PROVISIONAL de
-## `fighter.gd`. Cada golpe puede acumular aturdimiento: al pasar el umbral el
+## `fighter.gd`. La parte la manda el `limb` de la variante de la tecnica (0..3,
+## medido por el carril X); con 4 (sin parte) se cae a `PART_CYCLE`.
+## Cada golpe puede acumular aturdimiento (PROTOTIPO): al pasar el umbral el
 ## rival queda STUN (no puede bloquear) y al segundo umbral cae KO. A 0 de vida
 ## (o cabeza/pecho destruidos) hay KO/muerte, pose de caida y reinicio a los
-## ~2 s. Lo que sigue siendo provisional esta en `docs/m2-combate.md`.
+## ~2 s (el KO real medido son 75 s). Lo que sigue siendo provisional esta en
+## `docs/m2-combate.md`.
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
@@ -50,9 +53,10 @@ const KO_RESET_DELAY := 2.0
 ## en `Cut left`) y deja volver a atacar antes que si el golpe hubiera salido.
 const FEINT_RECOVERY := 0.25
 
-## Parte que se golpea en cada impacto. El FCS NO trae pesos de probabilidad de
-## impacto (docs/m1-formula-ghidra.md §8), asi que en vez de inventarlos se rota
-## de forma determinista por esta lista: sirve para ver todas las zonas.
+## Fallback de parte cuando la tecnica no la restringe: `limb` de la variante
+## manda cuando es 0..3 (medido, carril X); con 4 (sin parte concreta, 33 de las
+## 44) se rota por esta lista, determinista y documentada. No hay tirada de parte
+## en el motor (`docs/m1-formula-ghidra-3.md` §3.1).
 const PART_CYCLE := ["chest", "head", "right_arm", "stomach", "left_leg",
 		"left_arm", "right_leg"]
 
@@ -81,6 +85,9 @@ var ko_timer := 0.0
 var feint_timer := 0.0
 ## Indice de la rotacion de partes (`PART_CYCLE`), por golpe que se cobra.
 var hit_index := 0
+## De donde salio la ultima parte golpeada: `limb` de la tecnica o el ciclo.
+var last_part_from_limb := false
+var last_limb := -1
 var status := ""
 
 
@@ -250,13 +257,13 @@ func _on_impact(_hit: int) -> void:
 	if tl == null or tl.state in [TL.State.FEINT, TL.State.CANCELLED,
 			TL.State.STAGGER] or tl.blocked or not _round_live():
 		return
-	var part := _next_part()
+	var part := _hit_part(_hit)
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var res: Dictionary = f2.take_hit(dmg, part)
-	status = "%s [%s] | IMPACTO %s [%s]  -%.1f  (P2 %s)  t=%.3fs%s" % [
+	status = "%s [%s] | IMPACTO %s [%s]%s  -%.1f  (P2 %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
-		float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
+		_part_source(), float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 
@@ -269,18 +276,45 @@ func _on_clash() -> void:
 		return
 	# El bloqueo no anula el golpe: entra el mismo `Damage.hit()` escalado por el
 	# factor PROVISIONAL de fighter.gd, en la parte que tocaba.
-	var part := _next_part()
+	var part := _hit_part(1)
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	var res: Dictionary = f2.take_hit(reduced, part)
-	status = "%s [%s] | CLASH %s [%s]  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
+	status = "%s [%s] | CLASH %s [%s]%s  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
-		float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
+		_part_source(), float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 
-## Parte del golpe en curso: rotacion determinista (no hay pesos en el FCS).
+## Parte del golpe `hit_index` (1 = primer impacto, 2 = segundo). Manda la
+## tecnica: `limb` de esa variante (medido, carril X) restringe la parte. Si trae
+## 4 (sin parte concreta, 33 de las 44 tecnicas) o no trae nada, se cae a la
+## rotacion determinista `PART_CYCLE` (fallback documentado: el motor resuelve la
+## parte con una virtual que no se localizo).
+func _hit_part(hit_index: int) -> String:
+	var limb := DATA.NO_LIMB
+	var part := ""
+	if tl != null:
+		limb = DATA.limb_for_hit(tl.tech, hit_index)
+		part = DATA.part_for_limb(limb)
+	var fallback := _next_part()   # la rotacion avanza siempre, use o no `limb`
+	last_part_from_limb = part != ""
+	if last_part_from_limb:
+		last_limb = limb
+		return part
+	last_limb = -1
+	return fallback
+
+
+## Sufijo del HUD: de donde salio la parte ("(limb 0)" o "(ciclo)").
+func _part_source() -> String:
+	if last_part_from_limb:
+		return "  (limb %d)" % last_limb
+	return "  (ciclo)"
+
+
+## Parte del golpe en curso: rotacion determinista (no hay tirada en el motor).
 func _next_part() -> String:
 	var part := String(PART_CYCLE[hit_index % PART_CYCLE.size()])
 	hit_index += 1
@@ -417,8 +451,8 @@ func _check_ko() -> void:
 	tl = null
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
-	status = "%s %s  -  reinicio en %.0f s" % [
-		loser.label, "MUERTO" if dead else "KO", KO_RESET_DELAY]
+	status = "%s %s  -  reinicio en %.0f s (KO real %.0f s)" % [
+		loser.label, "MUERTO" if dead else "KO", KO_RESET_DELAY, loser.ko_duration()]
 	_refresh_hud()
 
 
@@ -429,6 +463,8 @@ func _reset_round() -> void:
 	ko_timer = 0.0
 	feint_timer = 0.0
 	hit_index = 0
+	last_part_from_limb = false
+	last_limb = -1
 	status = "reset  -  ESP para atacar"
 	p1.root.position.x = -0.9
 	p2.root.position.x = 0.9

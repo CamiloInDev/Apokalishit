@@ -49,6 +49,8 @@ SLUG_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
 PHASE_KEYS = ("hesitate_s", "impact_s", "impact2_s", "clash_s", "cancel_after_s")
 WEAPONS = {"katanas", "sabre", "blunt", "hackers", "heavy", "polearm", "unarmed"}
 KINDS = {"attack", "block"}
+# `limb` de la variante (0..3 = parte, 4 = sin parte concreta).
+NO_LIMB = 4
 BASE_ANIMATIONS = {
     "chop left", "chop down", "chop down static", "downward combo",
     "bigchopv2", "flyknee", "ma chudan", "ma 2strike",
@@ -65,6 +67,7 @@ REQUIRED = {
     "combo_hits": int,
     "power": list,
     "directions": list,
+    "limbs": list,
     "distance": (int, float),
     "distance_static": (int, float),
     "chance": (int, float),
@@ -189,6 +192,16 @@ def check_values(tech: dict, where: str, report: Report) -> None:
     dirs = tech.get("directions", [])
     if len(dirs) != 2:
         report.error(where, f"directions debe tener 2 valores (tiene {len(dirs)})")
+
+    limbs = tech.get("limbs")
+    if not isinstance(limbs, list) or len(limbs) != 2:
+        report.error(where, f"limbs debe ser una lista de 2 (es {limbs!r})")
+    else:
+        for i, value in enumerate(limbs):
+            if isinstance(value, bool) or not isinstance(value, int):
+                report.error(where, f"limbs[{i}] no es entero ({value!r})")
+            elif not 0 <= value <= NO_LIMB:
+                report.error(where, f"limbs[{i}] fuera de 0..{NO_LIMB} ({value!r})")
 
     flags = tech.get("flags", {})
     if set(flags) != {"one_handed", "gains_ground", "low_strike"}:
