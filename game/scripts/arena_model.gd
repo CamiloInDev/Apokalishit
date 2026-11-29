@@ -6,6 +6,7 @@ extends Node3D
 ##
 ##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
 ##   H : tratar a P1 (venda si sangra / botiquin en la parte mas danada)
+##   G : recoger el botin pendiente (la recogida ya es automatica al caer)
 ##   ESC : salir
 ##
 ## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
@@ -51,10 +52,16 @@ extends Node3D
 ## `game/scripts/economy.gd`). El nivel sale del ROL de la escuadra
 ## (`LOOT_TIER_BY_ROLE`, hipotesis: el FCS no liga faccion/rol a botin) y la
 ## semilla es fija por rondas: mismo miembro y misma ronda dan el mismo botin,
-## y al reiniciar cambia la ronda (no se repiten los drops). Los drops viven
-## SOLO en la ronda (`loot_log`): no hay inventario ni caja de tendero
-## (`vendor money` no esta en el volcado) y el HUD los resume en la linea
-## `botin`.
+## y al reiniciar cambia la ronda (no se repiten los drops).
+##
+## INVENTARIO (carril AQ): el botin NO se queda en el suelo. Al caer el rival se
+## recoge **automaticamente** en el inventario de P1 (`pick_up_loot()` ->
+## `Fighter.pick_up`, `auto_pickup = true`); la tecla `G` vuelve a intentarlo
+## (idempotente: lo ya recogido no se duplica). El HUD anade la linea
+## `P1 inv: id×n …  (kg)` y la linea de la caida, `recogido: id×n`. El inventario
+## PERSISTE entre rondas (`Fighter.reset` no lo vacia); `loot_log` es el libro de
+## la ronda y se limpia en el reset. No hay peso maximo ni caja de tendero
+## (`docs/m2-combate.md` §1.10).
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
@@ -181,9 +188,15 @@ var loot_tier := LOOT_FALLBACK_TIER
 var loot_tier_source := ""
 ## Ronda actual: cambia en cada `_reset_round()` y mueve la semilla del botin.
 var loot_round := 0
-## Drops de la RONDA en curso: [{unit, tier, seed, drops:[...], value, price}].
-## Vacio entre rondas: no hay inventario persistente.
+## Drops de la RONDA en curso: [{unit, tier, seed, drops:[...], value, price,
+## picked}]. `picked` = ya esta en el inventario de P1 (no se vuelve a sumar).
 var loot_log: Array = []
+## Recogida automatica del botin al caer (carril AQ). Se puede apagar por
+## instancia (tests / recogida manual con `G`); con `false`, `pick_up_loot()`
+## sigue funcionando con la tecla `G`.
+var auto_pickup := true
+## Ultimo resultado de `pick_up_loot()` (para HUD y tests).
+var last_pickup: Dictionary = {}
 
 
 func _ready() -> void:
@@ -348,10 +361,67 @@ func _roll_loot(index: int) -> Dictionary:
 		"drops": drops,
 		"value": value,
 		"price": price,
+		"picked": false,
 	}
 	unit["looted"] = true
 	loot_log.append(entry)
 	return entry
+
+
+## Recoge en el inventario de P1 el botin de la ronda que aun no se haya
+## recogido (`picked == false`). Automatico al caer (`auto_pickup`) y manual con
+## `G`; es idempotente: lo ya recogido no se suma dos veces.
+##
+## Devuelve `{ok, added: {id: qty}, rejected: [...], count, weight, dropped}`:
+## `dropped` = unidades que ya estaban recogidas (no se tocan). Si algun id se
+## rechaza (no existe en las tablas), la entrada queda sin marcar para poder
+## revisarla y el HUD lo dice.
+func pick_up_loot() -> Dictionary:
+	var out := {"ok": true, "added": {}, "rejected": [], "count": 0,
+			"weight": 0.0, "dropped": 0}
+	if f1 == null:
+		out["ok"] = false
+		last_pickup = out
+		return out
+	for entry in loot_log:
+		if bool(entry.get("picked", false)):
+			for drop in entry.get("drops", []):
+				out["dropped"] += int(drop.get("qty", 0))
+			continue
+		var res: Dictionary = f1.pick_up(entry.get("drops", []))
+		for item_id in res.get("added", {}):
+			out["added"][item_id] = int(out["added"].get(item_id, 0)) \
+					+ int(res["added"][item_id])
+		out["count"] += int(res.get("count", 0))
+		out["rejected"].append_array(res.get("rejected", []))
+		if not bool(res.get("ok", true)):
+			out["ok"] = false
+		if (res.get("rejected", []) as Array).is_empty():
+			entry["picked"] = true
+	out["weight"] = f1.inventory_weight()
+	last_pickup = out
+	return out
+
+
+## Resumen de una recogida para el HUD/estado: `meat×2 · steel_bars×1` ("-" si
+## no entro nada).
+static func pickup_text(added: Dictionary) -> String:
+	if added.is_empty():
+		return "-"
+	var ids := added.keys()
+	ids.sort()
+	var bits: Array = []
+	for item_id in ids:
+		bits.append("%s×%d" % [String(item_id), int(added[item_id])])
+	return " · ".join(bits)
+
+
+## Linea del HUD del inventario de P1: `meat×2 · steel_bars×1  (12.0 kg)`, o
+## `-` si esta vacio.
+func inventory_hud_text() -> String:
+	if f1 == null or f1.inventory.is_empty():
+		return "-"
+	return "%s  (%.1f kg)" % [f1.inventory_text(), f1.inventory_weight()]
 
 
 ## Resumen de una tirada para el HUD / la linea de estado: `steel_bars×2 · meat×1`.
@@ -634,6 +704,27 @@ func _treatment_text(res: Dictionary) -> String:
 		float(res.get("healed", 0.0)), f1.hp_text(), f1.blood_text(), charges, note]
 
 
+## Recogida manual con `G` (la automatica ya lo hace al caer). Idempotente: lo
+## que ya esta en el inventario no se suma dos veces. Deja el resultado en la
+## linea de estado y lo devuelve.
+func try_pick_up() -> Dictionary:
+	if f1 == null:
+		return {"ok": false, "error": "sin luchador"}
+	var res := pick_up_loot()
+	var rejected: Array = res.get("rejected", [])
+	var added: Dictionary = res.get("added", {})
+	if not rejected.is_empty():
+		status = "recoger: %d id(s) rechazado(s)  -  entro: %s  (inv: %s)" % [
+			rejected.size(), pickup_text(added), f1.inventory_text()]
+	elif int(res.get("count", 0)) > 0:
+		status = "RECOGIDO %s  -  inv: %s  (%.1f kg)" % [
+			pickup_text(added), f1.inventory_text(), f1.inventory_weight()]
+	else:
+		status = "recoger: no hay botin pendiente  -  inv: %s" % f1.inventory_text()
+	_refresh_hud()
+	return res
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("block_p2"):
 		p2_block = not p2_block
@@ -641,6 +732,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_refresh_hud()
 	elif event.is_action_pressed("treat_p1"):
 		try_treatment()
+	elif event.is_action_pressed("pick_up"):
+		try_pick_up()
 	elif event.is_action_pressed("cancel_p1"):
 		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
 		try_feint()
@@ -787,13 +880,22 @@ func _target_down() -> void:
 	var loot_bit := ""
 	if not drop.is_empty():
 		loot_bit = "  botin: " + drops_text(drop.get("drops", []))
+	# Recogida (carril AQ): automatica en el inventario de P1.
+	var pick_bit := ""
+	if auto_pickup:
+		var pick := pick_up_loot()
+		var rejected: Array = pick.get("rejected", [])
+		if not rejected.is_empty():
+			pick_bit = "  recogida parcial: " + pickup_text(pick.get("added", {}))
+		elif int(pick.get("count", 0)) > 0:
+			pick_bit = "  recogido: " + pickup_text(pick.get("added", {}))
 	var fallen := "%s %s" % [fighter.label, _down_label(fighter)]
 	var next := _next_alive_index()
 	if next < 0:
 		ko_timer = KO_RESET_DELAY
 		tl = null
-		status = "%s cae  -  escuadra P2 KO (0/%d en pie, KO real %.0f s)%s" % [
-			fallen, enemy_units.size(), f1.ko_duration(), loot_bit]
+		status = "%s cae  -  escuadra P2 KO (0/%d en pie, KO real %.0f s)%s%s" % [
+			fallen, enemy_units.size(), f1.ko_duration(), loot_bit, pick_bit]
 		_refresh_hud()
 		return
 	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
@@ -802,9 +904,9 @@ func _target_down() -> void:
 	target_index = next
 	_sync_target()
 	_layout_squad()
-	status = "%s cae  -  entra %s (%d/%d, slots %d)%s" % [
+	status = "%s cae  -  entra %s (%d/%d, slots %d)%s%s" % [
 		fallen, f2.label, alive_enemies(), enemy_units.size(), max_attackers,
-		loot_bit]
+		loot_bit, pick_bit]
 	_refresh_hud()
 
 
@@ -839,10 +941,12 @@ func _reset_round() -> void:
 		unit.looted = false
 		unit.visual.model.rotation_degrees.z = 0.0
 		unit.visual.ap.play("idle")
-	# El botin no se repite: la ronda avanza (nueva semilla) y la ronda anterior
-	# se descarta (no hay inventario persistente).
+	# El botin no se repite: la ronda avanza (nueva semilla) y el libro de la
+	# ronda se descarta. El INVENTARIO de P1 NO se toca: lo recogido es suyo
+	# (persistente, ver `docs/m2-combate.md` §1.10).
 	loot_round += 1
 	loot_log.clear()
+	last_pickup = {}
 	target_index = 0
 	_sync_target()
 	_layout_squad()
@@ -867,11 +971,11 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\nP1: %s\n%s\n%s" % [
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\nP1: %s\nP1 inv: %s\n%s\n%s" % [
 		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
 		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
 		f2.parts_text(), _squad_text(), f2.armor_set_text(), f1.weapon_text(),
-		loot_text(), status]
+		inventory_hud_text(), loot_text(), status]
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"

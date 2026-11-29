@@ -33,6 +33,7 @@
 | **Parte del golpe** | `arena_model._hit_part()` + `CombatData.limb_for_hit()` | `limb 1/2` de la técnica (`combat.json`), 4 = sin parte |
 | **Escuadra de P2 (1 vs N)** | `arena_model._build_enemy_squad()`, `max_attackers`, `_target_down()` | `AIDirector.squad_for()` + `attack_slots()` (`factions.json`/`squads.json`/`race_stats.json`) |
 | **Botín al caer** | `arena_model._target_down()` → `_roll_loot()` | `Economy.loot_for(tier, seed)` (`economy.json`: `loot_groups`/`loot_tiers`) |
+| **Inventario y recogida** | `fighter.pick_up()` / `inventory_*` / `equip_from_inventory()`; `arena_model.pick_up_loot()` y `G` | ids de `economy.json`/`weapons.json`/`armors.json`; `weight_kg` |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
 | **Aturdimiento** | `fighter.take_hit → stun_for()`, `tick()`, `is_staggered()` | `cut into stun`, `KO mult`, `knockout mult`, `stumble damage max`, `stun recovery rate` |
 | **Tambaleo (interrupción)** | `AttackTimeline.interrupt()` → estado `STAGGER` | `knockout time base` (escalado) |
@@ -446,12 +447,14 @@ semilla 202 su primer miembro suelta, por ejemplo,
 que la escuadra de 4 da 4 tiradas con semillas distintas.
 
 El HUD lo resume en la línea `botin (tier): id×n (miembro) · …` y la línea de la
-caída añade `botin: id×n`. **No hay caja ni inventario:** el valor se calcula y
-se pinta (`value` = Σ valor×qty, `price` = Σ precio×qty), pero no se puede
-recoger, equipar ni vender; `vendor money` no está en el volcado
-(`docs/m2-economia.md` §8). `reset` vacía `loot_log` y avanza `loot_round`, de
-modo que la ronda siguiente no repite el botín. El botín **no toca**
-`fighter.gd`: no cambia vida, skills ni equipo.
+caída añade `botin: id×n` y `recogido: id×n`. **Hay inventario** (carril AQ,
+§1.10): al caer se recoge automáticamente en el de P1 y `G` recoge lo pendiente;
+el valor se calcula y se pinta (`value` = Σ valor×qty, `price` = Σ precio×qty),
+pero **no hay caja** para venderlo (`vendor money` no está en el volcado,
+`docs/m2-economia.md` §8). `reset` vacía `loot_log` y avanza `loot_round`, de
+modo que la ronda siguiente no repite el botín; el inventario de P1 **persiste**.
+El botín no cambia vida, skills ni equipo hasta que se equipa algo a propósito
+con `equip_from_inventory` (§1.10).
 
 ### 1.8 Tratamientos: venda y botiquín (carril AM)
 
@@ -492,9 +495,10 @@ cargos y el valor son del `ITEM` (`float.charges`, `long.value`). `constants.jso
 v4 todavía no los exporta, así que `fighter.gd` los lleva con su campo de origen
 y los lee de `constants` si algún día llegan (`healing.*`).
 
-**No hay inventario**: el `charges` del catálogo no se descuenta ni se muta; el
-resultado informa de `charges` (lo que costaría) y `charges_available` (lo que
-trae el item). Con `medic` 10 (las plantillas de la demo) un pase cuesta
+**El inventario no lo cobra** (desde §1.10 hay inventario, pero el tratamiento
+sigue leyendo el catálogo): el `charges` del catálogo no se descuenta ni se muta;
+el resultado informa de `charges` (lo que costaría) y `charges_available` (lo
+que trae el item). Con `medic` 10 (las plantillas de la demo) un pase cuesta
 **18.2** cargos, así que un básico da ~8 vendas y un avanzado ~55 pases.
 
 Lo que **no** hace, a propósito:
@@ -618,6 +622,91 @@ La resistencia de grado 70 sale de la fórmula medida: `0,9 · lerp(0,10; 0,85;
 de la pieza mueve el golpe en las dos direcciones, que es lo que vigila la suite
 24.
 
+### 1.10 Inventario mínimo y recogida del botín (carril AQ)
+
+`Fighter` lleva un **inventario mínimo** (`id -> cantidad`) con los ids **reales**
+de `economy.json`, `weapons.json` y `armors.json`. No es una caja de tendero ni
+un sistema de peso: es lo justo para que el botín de la arena (§1.7) se pueda
+recoger y equipar, y para guardar/cargar una partida.
+
+**API (`game/scripts/fighter.gd`).**
+
+```gdscript
+f.pick_up({"id": "steel_bars", "qty": 2})            # forma propia
+f.pick_up({"item_id": "steel_bars", "qty": 2})       # forma de Economy.loot_for
+f.pick_up({"id": "bread"})                           # qty por defecto 1
+f.pick_up([{"id": "bread", "qty": 2}, {"id": "water", "qty": 4}])   # lista
+
+f.inventory_count("steel_bars")      # 2
+f.inventory_text()                   # "bread×2 · steel_bars×2"  ("-" si vacío)
+f.inventory_weight()                 # Σ qty × weight_kg de la tabla (kg)
+f.equip_from_inventory("wakizashi")  # true: gasta 1 y la pone en la mano
+f.equip_from_inventory("armoured_hood@40")   # pieza con calidad 40 en su slot
+
+var state := f.serialize()           # {version, label, weapon_id, armor_id,
+                                     #  armor_set: {slot: "id@calidad"}, inventory}
+f.load_state(state)                  # true si todo cargó (arma, set e inventario)
+```
+
+- **`pick_up` no revienta**: devuelve `{ok, added, rejected, count, items}`. Un
+  id vacío o que no está en ninguna tabla, `qty` 0 / negativa / no entera y lo que
+  no sea `Dictionary`/`Array` se **rechaza sin sumar** y va en `rejected` con su
+  `reason`. Los ids de instancia se validan contra `weapon_grades.json`
+  (`katana@ancient/refitted_blade`) o con nivel numérico (`armoured_hood@70`).
+- **`equip_from_inventory` cambia, no pierde**: gasta la unidad equipada y lo que
+  llevaba antes vuelve al inventario (el arma por su `weapon_id`, la pieza por su
+  `id@calidad`). Un id que no es arma ni armadura devuelve `false` y **no se
+  consume**. Un id pelado de armadura entra como registro del catálogo (calidad
+  por defecto 1,0 = grado 100, §1.9); con `id@nivel` conserva la calidad.
+- **`serialize`/`load_state`** guardan **equipo e inventario**, no el combate
+  (vida, sangre, stun y heridas son del estado de partida). `armor_id` es el
+  atajo del slot `body` que ya usaba el HUD; el set completo va en `armor_set`.
+  `load_state` devuelve `false` si algún id no existe, **sigue cargando el resto**
+  y no toca la vida. Un estado viejo sin `armor_set` usa `armor_id`; sin
+  `inventory`, queda vacío. El inventario de un guardado acepta ids que hoy no
+  estén en el catálogo (es estado del jugador); `pick_up` (botín **nuevo**) no.
+- El inventario es **pasivo**: no cambia `hp`, `tick()` ni `take_hit()`, y
+  `reset()` **no lo vacía** (es del personaje, no de la ronda).
+
+**Arena: recogida del botín de AK.** Al caer un rival, `_target_down()` tira el
+botín (§1.7) y **lo recoge automáticamente** en el inventario de P1
+(`auto_pickup = true`; `pick_up_loot()` → `Fighter.pick_up`). La tecla `G`
+(`pick_up`) vuelve a intentarlo: es **idempotente**, lo ya recogido no se suma
+dos veces, así que sirve para recoger lo que quedara pendiente si se apaga la
+recogida automática. Cada entrada de `loot_log` se marca `picked` y el estado de
+la caída añade `recogido: mercenary_leather_armour×2`.
+
+```
+P1 inv: mercenary_leather_armour×2  (10.0 kg)          ← línea nueva del HUD
+al caer: … botin: mercenary_leather_armour×2  recogido: mercenary_leather_armour×2
+al pulsar G sin nada pendiente: "recoger: no hay botin pendiente  -  inv: …"
+```
+
+El **inventario persiste entre rondas**: `reset` vacía `loot_log` (el libro de la
+ronda) y avanza `loot_round`, pero no toca lo recogido. El botín real de la demo
+(`low`, semilla 202) trae `mercenary_leather_armour×2` (10 kg) y, en otras
+rondas, piezas como `karuta_zukin`, que se pueden equipar con
+`equip_from_inventory`.
+
+**Límites (a propósito, y marcados).**
+
+- **Sin peso máximo ni penalización de carga**: Kenshi tiene `encumbrance` y
+  velocidad por peso; esos campos no están exportados. El peso se **calcula y se
+  muestra** (`inventory_weight`, kg del catálogo), no limita nada.
+- **Sin caja de tendero ni monedas**: `vendor money` no está en el volcado
+  (`docs/m2-economia.md` §8). No hay comprar/vender; el precio se sigue
+  calculando con `Economy.price`.
+- **Sin contenedores, suelo ni soltar**: el botín pasa del libro de la ronda al
+  inventario en un paso; no hay objetos del mundo, ni `drop`, ni capacidad.
+- **Sin calidad ni grada en el botín**: `Economy.loot_for` da ids pelados, así
+  que una armadura recogida se equipa como catálogo (grado 100). El sorteo de
+  calidad/grada al fabricar o saquear sigue sin localizarse (§4).
+- **Los tratamientos NO gastan inventario**: `apply_treatment` sigue leyendo
+  `charges` del catálogo y **no descuenta**; tener el botiquín en el inventario
+  no cambia el resultado (`docs/m2-economia.md` §5.2).
+- **Una UI no existe**: equipar es API (`equip_from_inventory`); en la arena no
+  hay tecla de equipar ni pantalla de inventario.
+
 ## 2. Cómo se juega
 
 ```bat
@@ -630,9 +719,10 @@ re game -Play -Model
 | `C` | **amagar**: solo dentro de `[0, hesitate_s)`; fuera no aborta y el HUD lo dice |
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `H` | **tratar a P1**: venda si sangra, botiquín en la parte más dañada (§1.8) |
+| `G` | **recoger** el botín pendiente del suelo (§1.10); al caer ya se recoge solo |
 | `ESC` | salir |
 
-HUD (ocho líneas):
+HUD (nueve líneas):
 
 ```
 P1 150/150     P2 3/4  slots 1  STUN 0.6s
@@ -641,6 +731,7 @@ P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
 esc: P2-1 KO · > P2-2 150/150 · P2-3 150/150 · P2-4 150/150
 P2 arm: armoured_hood@70 · armoured_rags@70 · drifter_s_leather_pants@70 · drifter_s_boots@70 · chain_shirt@70
 P1: katana@ancient/refitted_blade  Katana (Ancient, Refitted Blade, nivel 25)
+P1 inv: mercenary_leather_armour×2  (10.0 kg)
 botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
 Cut left [lateral] | IMPACTO pecho [chain_shirt@70]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
 ma Double punch high | IMPACTO brI [armoured_rags@70]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
@@ -655,15 +746,18 @@ ma Double punch high | IMPACTO brI [armoured_rags@70]  (limb 0)  -7.1  (P2 127/1
   `KO`/`MUERTO`).
 - Línea 5: el **set de armadura** del rival con su calidad (`id@calidad`, §1.9).
 - Línea 6: **arma de P1** con su grada (`id@fabricante/modelo`, §1.9).
-- Línea 7: **botín de la ronda** (`botin: -` al empezar, §1.6).
-- Línea 8: técnica (y clip `[sagital]`/`[lateral]`), fase
+- Línea 7: **inventario de P1** con el peso del catálogo (`P1 inv: id×n … (kg)`,
+  `P1 inv: -` al empezar; §1.10).
+- Línea 8: **botín de la ronda** (`botin: -` al empezar, §1.6).
+- Línea 9: técnica (y clip `[sagital]`/`[lateral]`), fase
   (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
   **pieza que la cubre** (`[armoured_hood@70]`) y **de dónde sale la parte**
   (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida y
   sangre resultantes y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el
   último: `P2-2 DESANGRADO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y
   reinicio; si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
-- Esa misma línea 8 es la de los **tratamientos de `H`** (§1.8):
+- Esa misma línea 9 es la de los **tratamientos de `H`** (§1.8) y la de la
+  **recogida de `G`** (`RECOGIDO …` / `recoger: no hay botin pendiente`, §1.10):
   `VENDA … sangrado detenido` o `BOTIQUIN … +X vida`, con los cargos calculados.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
@@ -856,7 +950,7 @@ Equipo instanciado en el luchador (`test_fighter_equipment.gd`, 124 checks, suit
 | arena | P1 y los 4 miembros llevan la grada/calidad de demo; el impacto aplica el número de la instancia y **no** el de la katana del catálogo |
 
 ```bat
-re game -Test        :: 24 suites, exit 0
+re game -Test        :: 25 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -873,7 +967,21 @@ re game -Test        :: 24 suites, exit 0
   --headless --path game -s scripts/test_treatment.gd   :: == TRATAMIENTO OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter_equipment.gd :: == EQUIPO LUCHADOR OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_inventory.gd   :: == INVENTARIO OK (155 checks) ==
 ```
+
+Inventario (`test_inventory.gd`, suite 25):
+
+| Invariante | Qué comprueba |
+|---|---|
+| `pick_up` suma | `{id, qty}`, `{item_id, qty}` (forma de `Economy.loot_for`), `qty` por defecto 1 y listas; `inventory_count` e `inventory_text` ordenado |
+| rechazos | id vacío/desconocido, `qty` 0/negativa/no entera, string suelto y `null`: `ok=false`, nada entra |
+| peso | `inventory_weight` = Σ qty × `weight_kg` del catálogo; `id@calidad` pesa como su tipo |
+| equipar | arma del catálogo e instancia, armadura pelada y `id@calidad`; gasta 1 y devuelve la anterior; un material no se equipa |
+| persistencia | `serialize`/`load_state` conservan arma, 5 slots e inventario; un id malo → `false` sin romper; no tocan la vida |
+| combate | `Damage.hit()` da lo mismo antes y después de recoger; `take_hit`/`tick`/`reset` no tocan el inventario |
+| arena | recogida automática al caer y con `G`, idempotente, persistente tras `reset`, línea `P1 inv:` con id×n y kg |
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
 > tocar nada (comparan contra `Damage.hit().total`, no contra números). Lo único
@@ -921,6 +1029,10 @@ re game -Test        :: 24 suites, exit 0
 | **sin IA en la escuadra** | los que esperan no se mueven ni atacan | el carril Z hace composición y slots, no comportamiento; aquí la rotación la dispara un KO | IA de combate (movimiento, objetivo, ataque) — carril futuro |
 | **tier de botín por rol** | `default/residents/bar → low`, `roaming → mid`, `special → high` | el FCS no liga facción/rol a botín y `SQUAD_TEMPLATE` no guarda `loot group`; los niveles y pools sí son medidos (`docs/m2-economia.md` §5.1) | exportar el `loot group` por escuadra/plantilla y asignarlo por facción |
 | **semilla de botín** | `202 + índice·17 + ronda·101` | el motor no expone con qué semilla tira el botín de un contenedor | Ghidra: RNG y momento de la tirada |
+| **sin peso máximo** | el peso se calcula y se pinta (`inventory_weight`) | Kenshi tiene `encumbrance` y velocidad por peso; esos campos no están exportados | exportar las constantes de carga y ligarlas a `move_speed_factor()` |
+| **botín sin calidad ni grada** | una armadura recogida se equipa como grado 100 | `Economy.loot_for` da ids pelados; el sorteo de calidad/grada al fabricar o saquear no está localizado | Ghidra: setter de `Armour+0x220` y sorteo de grada (`models_for()` + `chance`) |
+| **tratamientos no gastan inventario** | `charges` se calculan, no se descuentan | no hay consumo por pase localizado en `MedicalSystem` | Ghidra: descuento de cargos al vendar/curar |
+| **recogida automática** | `auto_pickup = true` | el motor exige abrir el cuerpo/contenedor; aquí no hay contenedores | objetos del mundo + UI de saqueo |
 
 Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su API),
 `constants.json`, `weapons.json`, `armors.json`, `skills.json`,
@@ -973,10 +1085,13 @@ resolutor de `limb` y la tabla de anatomía por raza.
   procedural (`arena.gd`, sin modelo), `C` sigue llamando a `can_cancel()`: allí
   no se conectó el amago porque esa arena es del carril A.
 - Carril B (equipo): la armadura ya consume la **calidad por instancia** y el
-  arma su **grada** (§1.9, suite 24). Lo que falta es de juego, no de cableado:
-  un **inventario real** (qué piezas y con qué calidad lleva cada personaje) y la
-  **fabricación/botín** que genere esos niveles (hoy la demo clava 70 y
-  Ancient/Refitted Blade).
+  arma su **grada** (§1.9, suite 24). El **inventario mínimo** ya existe
+  (§1.10, suite 25): recoger, contar, pesar, equipar y guardar/cargar. Lo que
+  falta es de juego, no de cableado: **límite y penalización de carga**,
+  **contenedores** (abrir un cuerpo en vez de recoger automático), **UI de
+  inventario/equipar** (hoy solo API) y que los tratamientos **gasten cargos**
+  del inventario. La fabricación/botín que sortee la calidad del botín sigue
+  pendiente (hoy la demo clava 70 y Ancient/Refitted Blade).
 - Carril G: un selector de plantilla por personaje/facción en vez de dos ids
   fijos en `arena_model.gd`.
 
@@ -998,11 +1113,11 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 
 | Archivo | Cambio |
 |---|---|
-| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`), **equipo instanciado** (`equip_weapon_instance`, `equip_weapon_grade`, `is_instance_id`, `equip_set` con `{id, quality}`, `piece_label`, `weapon_text`) |
+| `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)`, **tratamientos** (`apply_treatment`, `treatment_kind`, `worst_damaged_part`, `medkit_drain`, `heal_rate_mult`, `_heal_part`, `item_by_id`), **equipo instanciado** (`equip_weapon_instance`, `equip_weapon_grade`, `is_instance_id`, `equip_set` con `{id, quality}`, `piece_label`, `weapon_text`), **inventario** (`inventory`, `pick_up`, `inventory_count/text/weight/ids`, `equip_from_inventory`, `equip_weapon`, `equip_armor_piece`, `serialize`/`load_state`, `resolve_weapon`, `resolve_armor_piece`, `is_known_item`) |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD) |
-| `game/project.godot` | acción **`treat_p1`** (tecla `H`); las teclas existentes no cambian |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **recogida en el inventario de P1** (`auto_pickup`, `pick_up_loot`, `try_pick_up`/`G`, `picked` por entrada, línea `P1 inv:` y `recogido:` en el estado), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD) |
+| `game/project.godot` | acciones **`treat_p1`** (tecla `H`) y **`pick_up`** (tecla `G`); las teclas existentes no cambian |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
 | `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
@@ -1016,8 +1131,9 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
 | `game/scripts/test_treatment.gd` | **nuevo (carril AM)**: 121 checks de venda/botiquín (sangrado, curación por parte, cargos por `medic`, no revivir, errores, sin NaN, items sin mutar, `H` en la arena) |
 | `game/scripts/test_fighter_equipment.gd` | **nuevo (carril AO)**: 124 checks de equipo instanciado (set con calidad, arma por grada, camino base, ids malos, catálogo sin mutar, HUD y arena) |
+| `game/scripts/test_inventory.gd` | **nuevo (carril AQ)**: 155 checks de inventario y recogida (pick_up y rechazos, texto/peso, equipar arma/armadura, serialize/load, combate intacto, arena con `G` y HUD) |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **`-Test` incluye `test_fighter_equipment.gd`** (24 suites) |
+| `scripts/game.ps1` | **`-Test` incluye `test_inventory.gd`** (25 suites) |
 | `docs/m2-combate.md` | este documento |

@@ -29,6 +29,10 @@ extends RefCounted
 ##   - tratamientos ............ `heal rate mult` 0.25 y `medkit drain 1/99`
 ##                               20/0.5 (`type_27`), `function`/`charges` del
 ##                               item (`economy.json`); venda/botiquin, §1.8
+##   - inventario y equipo ..... ids REALES de `economy.json`, `weapons.json` y
+##                               `armors.json`; una pieza con calidad viaja como
+##                               su id guardado (`id@nivel`) y se reconstruye con
+##                               `Equipment` (§1.10, carril AQ)
 ##   - aturdimiento ............ **PROTOTIPO**: `cut into stun` + `KO mult` +
 ##                               `knockout mult` + `stumble damage max`; el
 ##                               `MedicalSystem` no acumula stun ni aplica
@@ -231,6 +235,11 @@ var weapon_id := ""
 var armor_id := ""
 ## Armadura por slot: `slot -> pieza de armors.json` (head/body/legs/feet/shirt).
 var armor_by_slot: Dictionary = {}
+## Inventario minimo del luchador: `id -> cantidad` (enteros >= 1). Los ids son
+## los del catalogo (`economy.json`, `weapons.json`, `armors.json`); una pieza de
+## armadura con calidad se guarda como su id de instancia (`id@nivel`). Ver
+## `docs/m2-combate.md` §1.10. `reset()` NO lo vacia: es propiedad del personaje.
+var inventory: Dictionary = {}
 ## Ultimo golpe recibido (el dict de `Damage.hit()` ya aplicado).
 var last_damage: Dictionary = {}
 ## Ultima probabilidad usada por `block_roll()` (0..100).
@@ -376,7 +385,8 @@ static func preset_values(preset_id: String, presets: Array = []) -> Dictionary:
 
 ## Item de `economy.json` por id (`{}` si no existe). Perezoso: la primera vez
 ## indexa los 541 items y lo cachea por proceso. NO se muta: el tratamiento solo
-## LEE `function` y `charges` (no hay inventario, ver `apply_treatment`).
+## LEE `function` y `charges`; el inventario solo lo usa para saber que el id
+## existe y para el peso (§1.10).
 static func item_by_id(item_id: String) -> Dictionary:
 	if _item_cache.is_empty():
 		var raw = DMG.load_json(ECONOMY_PATH)
@@ -386,6 +396,85 @@ static func item_by_id(item_id: String) -> Dictionary:
 					_item_cache[String(entry["id"])] = entry
 	var item = _item_cache.get(item_id, {})
 	return item if item is Dictionary else {}
+
+
+## Arma del catalogo por id, SIN aviso si no existe (`{}`). `Damage.weapon_by_id`
+## avisa con `push_error`; el inventario tiene que poder preguntar por ids que no
+## son armas sin llenar la salida de errores.
+static func weapon_record(weapon_id: String) -> Dictionary:
+	if weapon_id == "":
+		return {}
+	for w in data().weapons:
+		if w is Dictionary and String(w.get("id", "")) == weapon_id:
+			return w
+	return {}
+
+
+## Registro de armadura del catalogo por id, SIN aviso (`{}` si no existe).
+static func armor_record(armor_id: String) -> Dictionary:
+	if armor_id == "":
+		return {}
+	for a in data().armors:
+		if a is Dictionary and String(a.get("id", "")) == armor_id:
+			return a
+	return {}
+
+
+## Resuelve un id de arma: instancia (`tipo@fabricante/modelo`) por
+## `Equipment.instance_from_id`, o registro del catalogo. `{}` si no existe.
+static func resolve_weapon(item_id: String) -> Dictionary:
+	if is_instance_id(item_id):
+		return EQ.instance_from_id(item_id)
+	return weapon_record(item_id)
+
+
+## Resuelve una pieza de armadura SIN tocar el equipo: `quality` numero ->
+## `Equipment.armor_instance`, `id@nivel` -> `Equipment.armor_instance_from_id`,
+## id pelado -> registro del catalogo. `{}` si no existe.
+static func resolve_armor_piece(id: String, quality = null) -> Dictionary:
+	if id == "":
+		return {}
+	if quality != null:
+		return EQ.armor_instance(id, float(quality))
+	if id.contains("@"):
+		return EQ.armor_instance_from_id(id)
+	return armor_record(id)
+
+
+## Id que hay que mirar en las tablas para un id de inventario: quita el sufijo
+## de instancia (`armoured_rags@70` -> `armoured_rags`,
+## `katana@ancient/refitted_blade` -> `katana`).
+static func base_item_id(item_id: String) -> String:
+	var at := item_id.find("@")
+	return item_id.substr(0, at) if at > 0 else item_id
+
+
+## El id existe en alguna tabla REAL (item, arma o armadura), contando el sufijo
+## de instancia. Se usa para rechazar basura en `pick_up()` sin llamar a
+## `Equipment` (que avisa con `push_error`).
+static func is_known_item(item_id: String) -> bool:
+	if item_id == "":
+		return false
+	var base := base_item_id(item_id)
+	if not weapon_record(base).is_empty():
+		if base == item_id:
+			return true
+		if not is_instance_id(item_id):
+			return false
+		# `tipo@fabricante/modelo`: el tipo existe; el fabricante y el modelo
+		# tienen que estar en las tablas de `weapon_grades.json`.
+		var at := item_id.find("@")
+		var slash := item_id.find("/")
+		var d := EQ.data()
+		if not d["manufacturers"].has(item_id.substr(at + 1, slash - at - 1)):
+			return false
+		return d["models"].has(item_id.substr(slash + 1))
+	if not armor_record(base).is_empty():
+		if base == item_id:
+			return true
+		# `armadura@nivel`: el nivel tiene que ser numerico (se recorta a 0..100)
+		return item_id.substr(base.length() + 1).is_valid_float()
+	return not item_by_id(item_id).is_empty()
 
 
 ## Resuelve los ids contra el JSON medido. Cadena vacia = sin arma / sin armadura.
@@ -414,6 +503,20 @@ func equip(p_weapon_id: String, p_armor_id := "") -> void:
 static func is_instance_id(id: String) -> bool:
 	var at := id.find("@")
 	return at > 0 and id.find("/") > at
+
+
+## Equipa SOLO el arma, sin tocar el set de armadura (lo usa `load_state` y
+## `equip_from_inventory`). `""` deja sin arma. Devuelve `false` si el id no
+## existe, en cuyo caso el arma anterior NO se toca.
+func equip_weapon(p_weapon_id: String) -> bool:
+	if p_weapon_id == "":
+		weapon = {}
+		weapon_id = ""
+		return true
+	var w := resolve_weapon(p_weapon_id)
+	if w.is_empty():
+		return false
+	return equip_weapon_instance(w)
 
 
 ## Equipa una INSTANCIA de arma (`docs/m1-instancias.md`): el `Dictionary` que
@@ -495,21 +598,20 @@ func _add_armor_entry(entry, slot_hint: String) -> void:
 ## antiguo). Un numero (aunque sea 0 o negativo) -> `Equipment.armor_instance`
 ## (recorta a 0..100).
 func _add_armor_piece(id: String, slot_hint: String, quality = null) -> void:
-	if id == "":
-		return
-	var piece: Dictionary
-	if quality != null:
-		piece = EQ.armor_instance(id, float(quality))
-	elif id.contains("@"):
-		piece = EQ.armor_instance_from_id(id)
-	else:
-		piece = DMG.armor_by_id(data().armors, id)
+	equip_armor_piece(resolve_armor_piece(id, quality), slot_hint)
+
+
+## Mete una pieza YA resuelta en su slot (o en `slot_hint` si se fuerza) y
+## refresca `armor`/`armor_id` (atajo del slot `body`). Devuelve si entro.
+func equip_armor_piece(piece: Dictionary, slot_hint := "") -> bool:
 	if piece.is_empty():
-		return
+		return false
 	var slot := slot_hint if slot_hint != "" else String(piece.get("slot", ""))
 	if slot == "":
-		return
+		return false
 	armor_by_slot[slot] = piece
+	_sync_armor_ref()
+	return true
 
 
 ## `armor`/`armor_id` siguen existiendo como atajo del slot `body` (o de la
@@ -1157,6 +1259,247 @@ func _total_part_damage() -> float:
 	for part in PARTS:
 		total += float(part_damage.get(part, 0.0))
 	return total
+
+
+# --- Inventario minimo y persistencia (carril AQ, docs/m2-combate.md §1.10) --
+## `inventory` = `id -> cantidad`. Es PASIVO: no pesa en el combate (no hay
+## maximo de carga medido, ver §1.10), no cambia la vida y `reset()` no lo toca.
+## Todas las cantidades son enteros >= 1; una clave que llega a 0 se borra.
+
+
+## Cantidad de un id (0 si no esta). No muta nada.
+func inventory_count(item_id: String) -> int:
+	return maxi(0, int(inventory.get(item_id, 0)))
+
+
+## Suma `qty` unidades de un id YA validado (helper interno). `qty <= 0` no
+## hace nada; nunca deja una clave a 0.
+func _add_to_inventory(item_id: String, qty: int) -> void:
+	if item_id == "" or qty <= 0:
+		return
+	inventory[item_id] = inventory_count(item_id) + qty
+
+
+## Gasta UNA unidad (helper interno). `false` si no habia.
+func _take_one(item_id: String) -> bool:
+	var count := inventory_count(item_id)
+	if count <= 0:
+		return false
+	if count == 1:
+		inventory.erase(item_id)
+	else:
+		inventory[item_id] = count - 1
+	return true
+
+
+## Recoge uno o varios drops y los suma al inventario. Acepta:
+##
+##   pick_up({"id": "meat", "qty": 2})
+##   pick_up({"item_id": "meat", "qty": 2})      # la forma de `Economy.loot_for`
+##   pick_up({"id": "meat"})                    # qty por defecto 1
+##   pick_up([{...}, {...}, ...])
+##
+## Devuelve `{ok, added: {id: qty}, rejected: [{id, qty, reason}], count, items}`:
+## `ok` = todo entro, `count` = unidades sumadas, `items` = ids distintos.
+##
+## Rechaza SIN sumar (y lo informa, sin romper): lo que no es Dictionary/Array,
+## ids vacios o que no existen en `economy.json`/`weapons.json`/`armors.json`,
+## `qty` no numerica, no entera o < 1. Los ids de instancia se aceptan si su tipo
+## existe (`armoured_rags@70`, `katana@ancient/refitted_blade`).
+func pick_up(drop) -> Dictionary:
+	var out := {"ok": true, "added": {}, "rejected": [], "count": 0, "items": 0}
+	var entries: Array = []
+	if drop is Array:
+		entries = drop
+	elif drop is Dictionary:
+		entries = [drop]
+	else:
+		out["rejected"].append({"id": str(drop), "qty": 0,
+				"reason": "no es Dictionary ni Array"})
+		out["ok"] = false
+		return out
+	for entry in entries:
+		if not (entry is Dictionary):
+			out["rejected"].append({"id": str(entry), "qty": 0,
+					"reason": "drop no es Dictionary"})
+			out["ok"] = false
+			continue
+		var item_id := String(entry.get("id", entry.get("item_id", "")))
+		var raw_qty = entry.get("qty", 1)
+		var qty := -1
+		if (raw_qty is int or raw_qty is float) and is_finite(float(raw_qty)):
+			var as_float := float(raw_qty)
+			if as_float == floorf(as_float):
+				qty = int(as_float)
+		if item_id == "":
+			out["rejected"].append({"id": "", "qty": qty, "reason": "id vacio"})
+			out["ok"] = false
+			continue
+		if qty < 1:
+			out["rejected"].append({"id": item_id, "qty": qty,
+					"reason": "qty no entera o < 1"})
+			out["ok"] = false
+			continue
+		if not is_known_item(item_id):
+			out["rejected"].append({"id": item_id, "qty": qty,
+					"reason": "id desconocido"})
+			out["ok"] = false
+			continue
+		_add_to_inventory(item_id, qty)
+		out["added"][item_id] = int(out["added"].get(item_id, 0)) + qty
+		out["count"] += qty
+		out["items"] = out["added"].size()
+	return out
+
+
+## Peso de una unidad de ese id en kg (`weight_kg` de su tabla; 0 si no hay).
+## Acepta ids de instancia: se mira el tipo base (`armoured_rags@70`).
+func item_weight(item_id: String) -> float:
+	var base := base_item_id(item_id)
+	var rec := armor_record(base)
+	if rec.is_empty():
+		rec = weapon_record(base)
+	if rec.is_empty():
+		rec = item_by_id(item_id)
+	if rec.is_empty():
+		rec = item_by_id(base)
+	return maxf(0.0, float(rec.get("weight_kg", 0.0)))
+
+
+## Peso total del inventario. NO incluye lo equipado (se lleva puesto). No hay
+## limite de carga: Kenshi lo tiene, pero no esta en el volcado (§1.10).
+func inventory_weight() -> float:
+	var total := 0.0
+	for item_id in inventory:
+		total += item_weight(String(item_id)) * inventory_count(String(item_id))
+	return total
+
+
+## Ids del inventario ordenados (determinista, para HUD y tests).
+func inventory_ids() -> Array:
+	var ids := inventory.keys()
+	ids.sort()
+	return ids
+
+
+## Resumen para HUD/tests: `meat×3 · steel_bars×2` ("-" si esta vacio).
+func inventory_text() -> String:
+	if inventory.is_empty():
+		return "-"
+	var bits: Array = []
+	for item_id in inventory_ids():
+		var qty := inventory_count(String(item_id))
+		if qty > 0:
+			bits.append("%s×%d" % [String(item_id), qty])
+	return " · ".join(bits)
+
+
+## Equipa un id DEL INVENTARIO (arma o armadura) y gasta esa unidad. Lo que
+## llevaba antes vuelve al inventario (cambio, no perdida): un arma por su
+## `weapon_id`, una pieza por su `id@calidad`. `false` (sin tocar nada) si el id
+## no esta en el inventario o no es un arma/armadura real.
+##
+##   f.pick_up({"id": "wakizashi"})
+##   f.equip_from_inventory("wakizashi")
+##   f.pick_up({"id": "armoured_hood@40"})
+##   f.equip_from_inventory("armoured_hood@40")   # conserva la calidad 40
+##
+## Una armadura con id pelado entra como registro del catalogo (calidad por
+## defecto 1.0 = grado 100, §1.9); con `id@nivel` conserva el nivel.
+func equip_from_inventory(item_id: String) -> bool:
+	if inventory_count(item_id) <= 0:
+		return false
+	var w := resolve_weapon(item_id)
+	if not w.is_empty():
+		var prev_weapon := weapon_id
+		if not equip_weapon_instance(w):
+			return false
+		_take_one(item_id)
+		if prev_weapon != "" and prev_weapon != item_id:
+			_add_to_inventory(prev_weapon, 1)
+		return true
+	var piece := resolve_armor_piece(item_id)
+	if piece.is_empty():
+		return false
+	var slot := String(piece.get("slot", ""))
+	if slot == "":
+		return false
+	var previous = armor_by_slot.get(slot, {})
+	var prev_id := ""
+	if previous is Dictionary and not previous.is_empty():
+		prev_id = piece_label(previous)
+	if not equip_armor_piece(piece):
+		return false
+	_take_one(item_id)
+	if prev_id != "" and prev_id != item_id:
+		_add_to_inventory(prev_id, 1)
+	return true
+
+
+## Estado persistible (guardar/cargar): equipo e inventario, NO el combate
+## (vida, sangre, stun y heridas son de la partida, no del personaje). `armor_id`
+## es el atajo del slot `body` que ya usa el HUD (§1.9); el set completo va en
+## `armor_set` (`slot -> id@calidad`).
+func serialize() -> Dictionary:
+	var set := {}
+	for slot in armor_by_slot:
+		var piece = armor_by_slot[slot]
+		if piece is Dictionary and not piece.is_empty():
+			set[String(slot)] = piece_label(piece)
+	return {
+		"version": 1,
+		"label": label,
+		"weapon_id": weapon_id,
+		"armor_id": armor_id,
+		"armor_set": set,
+		"inventory": inventory.duplicate(true),
+	}
+
+
+## Restaura lo que devuelve `serialize()`. Devuelve `false` si algun id no
+## existe (y sigue cargando el resto: lo malo se descarta, no rompe). No toca
+## vida, sangre, stun ni heridas. Acepta estados viejos sin `armor_set` (usa
+## `armor_id`) y sin `inventory` (queda vacio).
+func load_state(state: Dictionary) -> bool:
+	var ok := true
+	inventory = {}
+	var raw_inv = state.get("inventory", {})
+	if raw_inv is Dictionary:
+		for key in raw_inv:
+			var value = raw_inv[key]
+			if not (value is int or value is float):
+				ok = false
+				continue
+			var qty := int(value)
+			if qty <= 0 or String(key) == "":
+				ok = false
+				continue
+			inventory[String(key)] = qty
+	var wid := String(state.get("weapon_id", ""))
+	if wid != "" and not equip_weapon(wid):
+		ok = false
+		weapon = {}
+		weapon_id = ""
+	elif wid == "":
+		weapon = {}
+		weapon_id = ""
+	var raw_set = state.get("armor_set", {})
+	if raw_set is Dictionary and not raw_set.is_empty():
+		armor_by_slot = {}
+		for slot in raw_set:
+			var piece := resolve_armor_piece(String(raw_set[slot]))
+			if piece.is_empty():
+				ok = false
+				continue
+			if not equip_armor_piece(piece, String(slot)):
+				ok = false
+		_sync_armor_ref()
+	elif String(state.get("armor_id", "")) != "":
+		if not equip_armor_piece(resolve_armor_piece(String(state["armor_id"]))):
+			ok = false
+	else:
+		equip_set([])
+	return ok
 
 
 ## KO = vida total a 0, segundo umbral de aturdimiento o una parte con bandera

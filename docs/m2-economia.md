@@ -205,18 +205,20 @@ dato comparable (los tests comprueban el desvío).
   `high 1001..120000` (50). El RNG es propio (mulberry32) y el reparto es
   ponderado por `chance` (0 cuenta como 1). Misma semilla, mismo botín.
 
-### 5.1 Botín al caer en la arena (carril AK)
+### 5.1 Botín al caer en la arena (carril AK) y recogida (carril AQ)
 
 El modelo ya **suelta botín en la arena**: cuando un rival cae (KO o muerte) se
-tira `Economy.loot_for(tier, seed)` una sola vez. No hay tirada por golpe ni
-inventario: lo que cae se anota en la ronda y el HUD lo resume.
+tira `Economy.loot_for(tier, seed)` una sola vez. No hay tirada por golpe: lo
+que cae se anota en la ronda y **se recoge en el inventario de P1** (carril AQ,
+automático al caer; `G` para lo pendiente).
 
 ```text
 al caer el objetivo (arena_model._target_down → _roll_loot)
-  tier   = LOOT_TIER_BY_ROLE[rol de la escuadra]   # hipótesis, ver abajo
-  seed   = 202 + índice_del_miembro·17 + ronda·101
-  drops  = Economy.loot_for(tier, seed)            # 1..3 tipos, qty 1..3
-  unit.looted = true                               # una tirada por caída
+  tier     = LOOT_TIER_BY_ROLE[rol de la escuadra]   # hipótesis, ver abajo
+  seed     = 202 + índice_del_miembro·17 + ronda·101
+  drops    = Economy.loot_for(tier, seed)            # 1..3 tipos, qty 1..3
+  unit.looted = true                                 # una tirada por caída
+  P1.pick_up(drops)                                  # + curva de recogida (abajo)
 ```
 
 | rol de escuadra | nivel | por qué |
@@ -235,38 +237,56 @@ cambiarla es tocar `LOOT_TIER_BY_ROLE` en `arena_model.gd`.
 
 **Repetición.** La semilla depende del **miembro** y de la **ronda**; la ronda
 avanza en cada `reset`, así que el mismo enemigo vuelve a la vida con otro
-botín. `loot_log` se vacía en el reset: el botín de la ronda anterior se
-descarta (no hay inventario persistente). Dos arenas con la misma ronda y el
-mismo miembro dan el mismo botín.
+botín. `loot_log` se vacía en el reset (el libro de la ronda), pero el
+**inventario de P1 no se vacía**: lo recogido es suyo y sobrevive a las rondas.
+Dos arenas con la misma ronda y el mismo miembro dan el mismo botín.
 
-**HUD.** Una línea nueva con todo lo de la ronda:
+**HUD.** Una línea con el botín de la ronda y otra con el inventario:
 
 ```text
+P1 inv: mercenary_leather_armour×2  (10.0 kg)
 botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
 ```
 
-y la línea de la caída añade `botin: <ids>`: es lo que se cobraría si hubiera
-caja, pero **no hay caja**: `vendor money` no está en el volcado (§8), así que
-el valor (`value`, `price`) se calcula y se muestra, no se ingresa.
+y la línea de la caída añade `botin: <ids>` y `recogido: <ids>`. El valor
+(`value`, `price`) se calcula y se muestra, pero **no se ingresa**: no hay caja
+(`vendor money` no está en el volcado, §8).
+
+**Recogida (carril AQ).** `Fighter.pick_up(drop)` suma `id -> cantidad` (acepta
+`{id, qty}`, `{item_id, qty}` y listas), rechaza ids desconocidos y cantidades
+inválidas sin romper, y `inventory_text()`/`inventory_weight()` dan la línea del
+HUD. `equip_from_inventory(id)` equipa un arma o armadura recogida (cambia lo
+anterior al inventario y conserva `id@calidad`). La arena lo hace **automático**
+al caer (`auto_pickup = true`); `G` (`pick_up`) repite la recogida y es
+idempotente. El botín de la demo (`low`, semilla 202) da
+`mercenary_leather_armour×2` (10 kg) y en otras rondas piezas como
+`karuta_zukin`, ya equipables. Detalle y límites: `docs/m2-combate.md` §1.10.
 
 **Límites (a propósito).**
 
-- **Sin inventario ni equipo:** el botín no se puede recoger, equipar ni
-  vender. No toca `fighter.gd` ni `equipment.gd`.
-- **Sin caja de tendero:** no hay monedas, ni `vendor money`, ni refresco.
+- **Sin peso máximo ni penalización:** el peso se calcula (kg del catálogo) y se
+  pinta, pero no limita la carga (`encumbrance` no está en el volcado).
+- **Sin caja de tendero:** no hay monedas, ni `vendor money`, ni refresco; el
+  botín no se vende (el precio se puede calcular con `Economy.price`).
 - **Sin tirada por golpe:** solo al caer; un golpe que deja vivo no suelta nada.
 - **Una vez por caída:** `unit.looted` lo impide aunque se llame dos veces.
 - **Sin grupos por facción:** el `loot group` de un `ITEM_PLACEMENT_GROUP`
   concreto no se elige; se usa el pool del nivel.
-- **La escena no recoge:** los drops son datos de ronda, no objetos del mundo.
+- **Sin contenedores ni objetos del mundo:** los drops pasan del libro de la
+  ronda al inventario en un paso (no hay cuerpo que abrir ni suelo).
+- **Calidad/grada del botín:** los drops son ids pelados; una armadura recogida
+  se equipa como catálogo (grado 100). El sorteo al fabricar/saquear no está
+  localizado.
 
-Suite: `game/scripts/test_arena_loot.gd` (68 checks, suite 20 de `re game -Test`).
+Suites: `game/scripts/test_arena_loot.gd` (68 checks, suite 20) y
+`game/scripts/test_inventory.gd` (155 checks, suite 25) de `re game -Test`.
 
 ### 5.2 Tratamientos: los items que curan (carril AM)
 
 La economía ya tenía los items médicos en `economy.json`, pero nadie los
 consumía. Ahora `Fighter.apply_treatment(item_id, part)` (§1.8 de
-`docs/m2-combate.md`) los usa **sin inventario y sin mutarlos**: lee `function`
+`docs/m2-combate.md`) los usa **sin gastar inventario y sin mutarlos** (desde el
+carril AQ hay inventario, pero el tratamiento no lo descuenta): lee `function`
 y `charges` del catálogo y devuelve lo que costaría.
 
 | item id | `function` | `charges` | `base_value` | tratamiento |
@@ -297,9 +317,10 @@ todavía: `fighter.gd` las lleva con su campo de origen.
 - **`splint_kit` / `advanced_splint_kit`** existen y se venden, pero no hay
   modelo de fractura (`collapse part` es derribo, no fractura): se rechazan con
   error claro.
-- **Sin inventario y sin caja:** `charges` no se descuenta, no hay
-  `medical_supplies` consumidos, ni precio de compra/venta del tratamiento. El
-  resultado informa de `charges` y `charges_available`.
+- **Inventario sin consumo y sin caja:** desde el carril AQ hay inventario
+  (`docs/m2-combate.md` §1.10), pero `apply_treatment` **no descuenta** `charges`
+  ni consume `medical_supplies`, y no hay precio de compra/venta del
+  tratamiento. El resultado informa de `charges` y `charges_available`.
 - **Sin skill/tiempo:** el motor cura por tiempo (`medic speed mult` 3.0,
   `resting heal rate mult` 2.0) y da XP (`XP rate medic 1/99`, 15/150). Aquí un
   pase es instantáneo y la skill solo abarata cargos.
@@ -357,9 +378,18 @@ El consumo de los items médicos lo prueba `game/scripts/test_treatment.gd`
 (121 checks, **sí** va en `re game -Test`, suite 23): usa `charges` y
 `function` del catálogo y comprueba que no se muta (§5.2).
 
+El inventario y la recogida del botín los prueba `game/scripts/test_inventory.gd`
+(155 checks, **sí** va en `re game -Test`, suite 25): `pick_up` y sus rechazos,
+texto/peso, `equip_from_inventory` con ids pelados y `id@calidad`,
+`serialize`/`load_state`, que el combate no cambia y que la arena recoge el
+botín (automático y `G`) sin duplicar y sin perderlo en el reset (§5.1).
+
 ## 8. Límites conocidos
 
 - **Sin caja de tendero** (`vendor money` vacío): no hay economía de escasez.
+- **El inventario no vende ni limita carga:** el botín se recoge y se equipa
+  (§5.1, `docs/m2-combate.md` §1.10), pero no hay tienda, ni precio aplicado al
+  inventario, ni peso máximo. El valor del botín se calcula y se muestra.
 - **243 refs sin resolver** a `research` (132), `map` (50), `robotics` (41) y
   `crossbow` (20): esos catálogos no se exportan todavía.
 - **Precio no es balance**: cada factor sale de arriba o va marcado. Si se
