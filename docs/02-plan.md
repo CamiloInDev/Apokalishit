@@ -98,6 +98,8 @@ Lo que falta extraer, por orden de valor:
    - [x] Instancias tipo × fabricante × modelo, con `strength_required`
          recalculado y consumidas por `Damage` (`game/scripts/equipment.gd`).
    - [x] Calidad de armadura 0–100 por instancia (`armor_grades.json`, 133 checks).
+  - [x] Equipo instanciado en el luchador (arma con grada, armadura con calidad;
+        124 checks).
    - [x] Mods del workshop: 74 `.mod`, 288 técnicas, 42 armas y 6.309 armaduras
          extraídas (`docs/mods-fcs.md`); Nitoryu aporta 38 técnicas usables ya.
    - [ ] Tabla clase × material → resistencia (Ghidra, segunda pasada), escala
