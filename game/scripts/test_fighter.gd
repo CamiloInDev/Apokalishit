@@ -153,9 +153,14 @@ func _test_ko_reset() -> void:
 	var f = _fighter()
 	var katana := DMG.weapon_by_id(weapons, "katana")
 	var dmg := DMG.hit(katana, {}, "chest", 99.0, consts)
+	# se pega solo a extremidades (sin bandera `death`): asi el KO llega por la
+	# vida total a 0 y no por destruir una parte mortal
+	var limbs := ["left_leg", "right_leg", "left_arm", "right_arm"]
+	var i := 0
 	while not f.is_ko():
-		f.take_hit(dmg)
-	_check_eq(f.hp, 0.0, "tras varios golpes la vida llega a 0")
+		f.take_hit(dmg, limbs[i % limbs.size()])
+		i += 1
+	_check_eq(f.hp, 0.0, "tras varios golpes la vida total llega a 0")
 	_check(f.is_ko(), "a 0 de vida el luchador esta KO")
 
 	f.reset()

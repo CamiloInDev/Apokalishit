@@ -24,11 +24,13 @@ extends Node3D
 ##
 ## COMBATE (M2): el golpe ya no es solo hit-stop. Al iniciar la tecnica se tira
 ## el bloqueo del rival con `Damage.block_chance` (skills medidas de
-## `stat_presets.json`); si no bloquea, en el impacto se aplica `Damage.hit()` al
-## pecho y baja su vida; si bloquea, en el clash entra el mismo golpe escalado
-## por el factor PROVISIONAL de `fighter.gd`. A 0 de vida: KO, pose de caida y
-## reinicio a los ~2 s. Lo que sigue siendo provisional esta en
-## `docs/m2-combate.md`.
+## `stat_presets.json`); si no bloquea, en el impacto se aplica `Damage.hit()` a
+## UNA PARTE del cuerpo (vida por zona, `type_16`) y baja su vida; si bloquea, en
+## el clash entra el mismo golpe escalado por el factor PROVISIONAL de
+## `fighter.gd`. Cada golpe puede acumular aturdimiento: al pasar el umbral el
+## rival queda STUN (no puede bloquear) y al segundo umbral cae KO. A 0 de vida
+## (o cabeza/pecho destruidos) hay KO/muerte, pose de caida y reinicio a los
+## ~2 s. Lo que sigue siendo provisional esta en `docs/m2-combate.md`.
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
@@ -44,6 +46,12 @@ const KO_RESET_DELAY := 2.0
 ## amagar; 0.25 s es mas corto que cualquier tecnica de katana (playback 0.69 s
 ## en `Cut left`) y deja volver a atacar antes que si el golpe hubiera salido.
 const FEINT_RECOVERY := 0.25
+
+## Parte que se golpea en cada impacto. El FCS NO trae pesos de probabilidad de
+## impacto (docs/m1-formula-ghidra.md §8), asi que en vez de inventarlos se rota
+## de forma determinista por esta lista: sirve para ver todas las zonas.
+const PART_CYCLE := ["chest", "head", "right_arm", "stomach", "left_leg",
+		"left_arm", "right_leg"]
 
 ## Plantillas `STATS` medidas (data/stat_presets.json). p1 pega con katana 50 y
 ## defiende 10; p2 defiende 25: la tirada de bloqueo sale ~32 %.
@@ -68,6 +76,8 @@ var hit_stop := 0.0
 var p2_block := false
 var ko_timer := 0.0
 var feint_timer := 0.0
+## Indice de la rotacion de partes (`PART_CYCLE`), por golpe que se cobra.
+var hit_index := 0
 var status := ""
 
 
@@ -196,13 +206,16 @@ func _new_attack() -> void:
 	p1.ap.seek(0.0, true)
 
 	# Tirada de bloqueo del rival con las skills medidas. B (block_p2) la fuerza
-	# al 100 % para poder mirar el clash a mano.
+	# al 100 % para poder mirar el clash a mano. Un rival aturdido no bloquea.
 	var blocked := false
-	if p2_block:
+	if f2.is_staggered():
+		blocked = false
+		f2.last_block_chance = 0.0
+	elif p2_block:
 		blocked = true
 		f2.last_block_chance = 100.0
 	else:
-		blocked = f2.block_roll(f1.attack_skill(), consts)
+		blocked = f2.block_roll(f1.attack_skill_effective(), consts)
 
 	tl = TL.new(tech)
 	tl.blocked = blocked
@@ -225,16 +238,17 @@ func _on_impact(_hit: int) -> void:
 	# Si el golpe esta bloqueado el dano lo cobra el clash, no el impacto: en 3
 	# tecnicas medidas el impacto cae ANTES del clash (`ground attack L/R`,
 	# `ma headbutt`) y sin esta guarda el mismo golpe pegaba dos veces.
-	# Un amago (o una cancelacion) tampoco hace dano: si la tecnica ya no esta
-	# viva, el impacto no cuenta.
-	if tl == null or tl.state in [TL.State.FEINT, TL.State.CANCELLED] \
-			or tl.blocked or not _round_live():
+	# Un amago (o una cancelacion/aturdimiento) tampoco hace dano.
+	if tl == null or tl.state in [TL.State.FEINT, TL.State.CANCELLED,
+			TL.State.STAGGER] or tl.blocked or not _round_live():
 		return
-	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, "chest",
-			f1.attack_skill(), consts)
-	var res: Dictionary = f2.take_hit(dmg)
-	status = "%s | IMPACTO  -%.1f  (P2 %s)  t=%.3fs" % [
-		tl.tech.id, float(res.applied), f2.hp_text(), tl.t]
+	var part := _next_part()
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, part,
+			f1.attack_skill_effective(), consts)
+	var res: Dictionary = f2.take_hit(dmg, part)
+	status = "%s | IMPACTO %s  -%.1f  (P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, _part_label(part), float(res.applied), f2.hp_text(), tl.t,
+		_hit_notes(res)]
 	_check_ko()
 
 
@@ -246,14 +260,37 @@ func _on_clash() -> void:
 	if tl == null or not _round_live():
 		return
 	# El bloqueo no anula el golpe: entra el mismo `Damage.hit()` escalado por el
-	# factor PROVISIONAL de fighter.gd.
-	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, "chest",
-			f1.attack_skill(), consts)
+	# factor PROVISIONAL de fighter.gd, en la parte que tocaba.
+	var part := _next_part()
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, part,
+			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
-	var res: Dictionary = f2.take_hit(reduced)
-	status = "%s | CLASH  -%.1f  (bloqueo, P2 %s)  t=%.3fs" % [
-		tl.tech.id, float(res.applied), f2.hp_text(), tl.t]
+	var res: Dictionary = f2.take_hit(reduced, part)
+	status = "%s | CLASH %s  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, _part_label(part), float(res.applied), f2.hp_text(), tl.t,
+		_hit_notes(res)]
 	_check_ko()
+
+
+## Parte del golpe en curso: rotacion determinista (no hay pesos en el FCS).
+func _next_part() -> String:
+	var part := String(PART_CYCLE[hit_index % PART_CYCLE.size()])
+	hit_index += 1
+	return part
+
+
+func _part_label(part: String) -> String:
+	return String(F.PART_SHORT.get(part, part))
+
+
+## Cola para el HUD: amputacion o muerte que haya provocado el golpe.
+func _hit_notes(res: Dictionary) -> String:
+	var notes := ""
+	if bool(res.get("severed", false)):
+		notes += "  SEVERED"
+	if bool(res.get("dead", false)):
+		notes += "  MUERTO"
+	return notes
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -265,8 +302,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
 		try_feint()
 	elif event.is_action_pressed("attack_p1") and ko_timer <= 0.0 \
-			and feint_timer <= 0.0 \
-			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED]):
+			and feint_timer <= 0.0 and not f1.is_staggered() \
+			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED,
+			TL.State.STAGGER]):
 		p1.root.position.x = -0.9
 		p2.root.position.x = 0.9
 		_new_attack()
@@ -276,11 +314,11 @@ func _unhandled_input(event: InputEvent) -> void:
 ## medida `[0, hesitate_s)`; en ese caso no habra impacto ni dano. Fuera de la
 ## ventana NO aborta: deja el aviso en el HUD y la tecnica sigue.
 func try_feint() -> bool:
-	if tl == null or ko_timer > 0.0 or not _round_live():
+	if tl == null or ko_timer > 0.0 or f1.is_staggered() or not _round_live():
 		return false
-	# ya resuelta (amagada, cancelada, bloqueada o terminada): C no dice nada
-	if tl.state in [TL.State.FEINT, TL.State.CANCELLED, TL.State.DONE,
-			TL.State.CLASHED]:
+	# ya resuelta (amagada, cancelada, interrumpida, bloqueada o terminada)
+	if tl.state in [TL.State.FEINT, TL.State.CANCELLED, TL.State.STAGGER,
+			TL.State.DONE, TL.State.CLASHED]:
 		return false
 	if not tl.feint():
 		status = "%s | sin amago: comprometido en %.3fs (t=%.3fs)" % [
@@ -296,6 +334,10 @@ func try_feint() -> bool:
 
 
 func _process(delta: float) -> void:
+	# Aturdimiento y recuperacion corren siempre (tambien durante el hit-stop).
+	f1.tick(delta)
+	f2.tick(delta)
+
 	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
 	if ko_timer > 0.0:
 		ko_timer -= delta
@@ -319,7 +361,19 @@ func _process(delta: float) -> void:
 			_refresh_hud()
 		return
 
+	# Atacante aturdido (hoy P2 no ataca, pero el estado existe): su tecnica se
+	# corta en seco y no llega a golpear.
+	if tl and f1.is_staggered() and tl.state in [TL.State.WINDUP, TL.State.SWING,
+			TL.State.RECOVERY]:
+		if tl.interrupt():
+			p1.ap.play("idle")
+			status = "P1 ATURDIDO %.1fs  -  tecnica interrumpida" % f1.stagger_timer
+			_refresh_hud()
+
 	if tl and anim:
+		if tl.state == TL.State.STAGGER:
+			p1.ap.play("idle")
+			return
 		if delta > 0.0:
 			tl.advance(delta)
 		if tl == null:
@@ -334,22 +388,29 @@ func _process(delta: float) -> void:
 		p1.ap.play("idle")
 
 
-## Hay pelea mientras nadie este KO.
+## Hay pelea mientras nadie este KO ni muerto.
 func _round_live() -> bool:
-	return not f1.is_ko() and not f2.is_ko()
+	return not f1.is_ko() and not f2.is_ko() and not f2.is_dead() and not f1.is_dead()
 
 
 func _check_ko() -> void:
-	if _round_live():
+	if _round_live() and not f2.is_staggered():
 		_refresh_hud()
 		return
-	var loser = f1 if f1.is_ko() else f2
-	var visual = p1 if f1.is_ko() else p2
+	if _round_live():
+		# solo quedo aturdido: se avisa y la pelea sigue
+		status += "  STUN %.1fs" % f2.stagger_timer
+		_refresh_hud()
+		return
+	var dead: bool = f1.is_dead() or f2.is_dead()
+	var loser = f2 if (f2.is_ko() or f2.is_dead()) else f1
+	var visual = p2 if (f2.is_ko() or f2.is_dead()) else p1
 	ko_timer = KO_RESET_DELAY
 	tl = null
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
-	status = "%s KO  -  reinicio en %.0f s" % [loser.label, KO_RESET_DELAY]
+	status = "%s %s  -  reinicio en %.0f s" % [
+		loser.label, "MUERTO" if dead else "KO", KO_RESET_DELAY]
 	_refresh_hud()
 
 
@@ -359,6 +420,7 @@ func _reset_round() -> void:
 	tl = null
 	ko_timer = 0.0
 	feint_timer = 0.0
+	hit_index = 0
 	status = "reset  -  ESP para atacar"
 	p1.root.position.x = -0.9
 	p2.root.position.x = 0.9
@@ -371,5 +433,11 @@ func _reset_round() -> void:
 func _refresh_hud() -> void:
 	if hud == null or f1 == null or f2 == null:
 		return
-	hud.text = "%s %s     %s %s\n%s" % [
-		f1.label, f1.hp_text(), f2.label, f2.hp_text(), status]
+	var stun := ""
+	if f2.is_staggered():
+		stun = "  STUN %.1fs" % f2.stagger_timer
+	elif f2.stun > 0.0:
+		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
+	hud.text = "%s %s     %s %s%s\nP2: %s\n%s" % [
+		f1.label, f1.hp_text(), f2.label, f2.hp_text(), stun,
+		f2.parts_text(), status]

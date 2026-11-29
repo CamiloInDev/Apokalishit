@@ -1,0 +1,460 @@
+extends SceneTree
+## Test headless de la vida por zona (`type_16`), sus efectos y el aturdimiento.
+##
+##   godot --headless --path game -s scripts/test_body_parts.gd
+##
+## Comprueba INVARIANTES sobre lo MEDIDO y marca aparte lo PROVISIONAL:
+##   - la vida total se reparte entre 7 partes y la suma manda (nunca negativa)
+##   - `affects skills` y `affects move speed` de `type_16` penalizan de verdad
+##   - `KO mult` de la parte escala el aturdimiento; la cabeza pega el doble
+##   - banderas `death` y `severance` sin gore
+##   - el aturdimiento acumula, se recupera, tambalea (bloquea accion) y al
+##     segundo umbral cae KO
+##   - `interrupt()` de la linea de tiempo corta la tecnica sin impacto
+##   - la arena rota partes, no deja bloquear a un aturdido y corta al atacante
+
+const F := preload("res://scripts/fighter.gd")
+const DMG := preload("res://scripts/damage.gd")
+const TL := preload("res://scripts/attack_timeline.gd")
+const DATA := preload("res://scripts/combat_data.gd")
+const ARENA := preload("res://scenes/arena_model.tscn")
+
+const STEP := 1.0 / 240.0
+const TOL := 1e-4
+const ARMOR := "armoured_rags"
+
+
+class FixedSelector:
+	var tech: Dictionary
+
+	func _init(t: Dictionary) -> void:
+		tech = t
+
+	func pick(_weapon: String, _distance: float, _skill: float) -> Dictionary:
+		return tech
+
+
+var failures := 0
+var techs: Array
+var consts: Dictionary
+var weapons: Array
+var body: Dictionary
+
+
+func _initialize() -> void:
+	print("== vida por zona y aturdimiento ==")
+	techs = DATA.load_all()
+	consts = DMG.load_constants()
+	weapons = DMG.load_weapons()
+	body = F.load_body()
+	if techs.is_empty() or consts.is_empty() or weapons.is_empty() or body.is_empty():
+		_fail("no cargan combat.json / constants.json / weapons.json / body_parts.json")
+		quit(1)
+		return
+	await process_frame
+	_test_data()
+	_test_part_damage()
+	_test_effects()
+	_test_severance_death()
+	_test_stun()
+	_test_reset()
+	_test_timeline_stagger()
+	await _test_arena()
+	if failures == 0:
+		print("\n== ZONAS OK ==")
+	else:
+		print("\n== FALLOS ZONAS: %d ==" % failures)
+	quit(0 if failures == 0 else 1)
+
+
+func _fighter(preset := "retired_soldier", max_hp := F.PROVISIONAL_MAX_HP, seed := 5):
+	var presets := F.load_presets()
+	return F.new(preset, "katana", ARMOR, F.preset_values(preset, presets), max_hp, seed)
+
+
+## El mismo golpe que hace la arena, a una parte concreta.
+func _hit(f, part: String) -> Dictionary:
+	var katana := DMG.weapon_by_id(weapons, "katana")
+	return DMG.hit(katana, f.armor, part, f.attack_skill(), consts)
+
+
+func _sum_parts(f) -> float:
+	var total := 0.0
+	for part in F.PARTS:
+		total += f.part_hp(part)
+	return total
+
+
+func _test_data() -> void:
+	print("\n-- datos medidos (type_16 / type_27) --")
+	_check(body.get("parts", []).size() == 9, "9 partes en el volcado (%d)"
+			% body.get("parts", []).size())
+	var ids := []
+	for p in body.parts:
+		ids.append(String(p.get("id", "")))
+	for part in F.PARTS:
+		_check(ids.has(part), "la parte humana '%s' esta en el JSON" % part)
+	_check(not ids.has("tail"), "no se inventan partes que el FCS no trae")
+
+	var total := 0.0
+	for part in F.PARTS:
+		total += float(F.PART_HP_FRACTION.get(part, 0.0))
+	_check(absf(total - 1.0) <= TOL, "las fracciones provisionales suman 1.0 (%.3f)" % total)
+
+	var f = _fighter()
+	var sum_max := 0.0
+	for part in F.PARTS:
+		sum_max += float(f.part_max[part])
+	_check(absf(sum_max - f.max_hp) <= TOL, "la vida por parte suma max_hp (%.1f)" % sum_max)
+	_check(absf(float(f.part_max["chest"]) - 0.25 * f.max_hp) <= TOL,
+			"pecho = 25 % de la vida (fraccion provisional)")
+
+	# coeficientes medidos, tal cual el CSV
+	_check(absf(f.part_coef("head", "ko_mult") - 2.0) <= TOL, "cabeza KO mult 2.0")
+	_check(absf(f.part_coef("chest", "ko_mult") - 1.0) <= TOL, "pecho KO mult 1.0")
+	_check(absf(f.part_coef("left_leg", "ko_mult") - 0.5) <= TOL, "pierna KO mult 0.5")
+	_check(absf(f.part_coef("head", "affects_skills") - 0.6) <= TOL, "cabeza -0.6 skill")
+	_check(absf(f.part_coef("right_arm", "affects_skills") - 1.0) <= TOL,
+			"brazo derecho -1.0 skill (medido)")
+	_check(absf(f.part_coef("left_arm", "affects_skills") - 0.25) <= TOL,
+			"brazo izquierdo -0.25 skill (medido, asimetrico)")
+	_check(absf(f.part_coef("stomach", "affects_move_speed") - 0.3) <= TOL,
+			"estomago -0.3 velocidad (el unico del volcado)")
+	_check(absf(f.part_coef("left_leg", "affects_move_speed")) <= TOL,
+			"las piernas traen affects move speed 0.0 en el volcado")
+	_check(f.part_flag("head", "death") and f.part_flag("head", "severance"),
+			"cabeza: death y severance")
+	_check(f.part_flag("chest", "death") and not f.part_flag("chest", "severance"),
+			"pecho: death si, severance no")
+	_check(not f.part_flag("left_arm", "death"), "un brazo no mata")
+
+	# constantes de stun medidas
+	_check(absf(f.stun_const("knockout_mult_1") - 4.0) <= TOL, "knockout mult 1 = 4")
+	_check(absf(f.stun_const("knockout_mult_99") - 1.0) <= TOL, "knockout mult 99 = 1")
+	_check(absf(f.stun_const("knockout_time_base") - 30.0) <= TOL, "knockout time base = 30")
+	_check(absf(f.stun_const("stun_recovery_rate") - 1.0) <= TOL, "stun recovery = 1.0/s")
+	_check(absf(f.stagger_threshold() - 30.0) <= TOL,
+			"umbral de tambaleo = 40 x 0.75 = 30 (medido)")
+	_check(absf(f.stagger_duration() - 0.6) <= TOL,
+			"duracion del tambaleo = 30 s x 0.02 (provisional)")
+	_check(f.ko_stun_threshold() > f.stagger_threshold(),
+			"el umbral de KO por stun es mayor que el de tambaleo")
+
+
+func _test_part_damage() -> void:
+	print("\n-- vida por parte --")
+	var f = _fighter()
+	_check(absf(f.hp - f.max_hp) <= TOL, "empieza con la vida llena")
+	_check(absf(_sum_parts(f) - f.hp) <= TOL, "hp = suma de las partes")
+
+	var before_chest: float = f.part_hp("chest")
+	var before_head: float = f.part_hp("head")
+	var dmg := _hit(f, "chest")
+	var res: Dictionary = f.take_hit(dmg, "chest")
+	_check(absf(float(res.applied) - float(dmg.total)) <= TOL,
+			"el pecho recibe el total del golpe")
+	_check(absf(f.part_hp("chest") - (before_chest - float(dmg.total))) <= TOL,
+			"la parte baja exactamente ese total")
+	_check(absf(f.part_hp("head") - before_head) <= TOL, "el golpe al pecho no toca la cabeza")
+	_check(String(res.part) == "chest", "el resumen dice que parte se golpeo")
+	_check(absf(_sum_parts(f) - f.hp) <= TOL, "hp sigue siendo la suma")
+
+	# una parte puede pasarse del maximo: la vida total SI baja el total exacto
+	var g = _fighter()
+	var head_max: float = g.part_max["head"]
+	var big := _hit(g, "head")
+	big["total"] = head_max + 10.0   # sobrecarga forzada de la parte
+	_check(float(big.total) > head_max, "el golpe de prueba supera la vida de la cabeza")
+	var res2: Dictionary = g.take_hit(big, "head")
+	_check(absf(g.part_hp("head")) <= TOL, "la cabeza se queda a 0 (no negativa)")
+	_check(absf(g.part_fraction("head") - 1.0) <= TOL, "la fraccion de efecto se recorta a 1")
+	_check(absf(float(res2.applied) - float(big.total)) <= TOL,
+			"la vida total baja el total exacto (sin recortar por parte)")
+
+	# vida nunca negativa
+	var h = _fighter()
+	var lethal := _hit(h, "chest")
+	lethal["total"] = 500.0
+	var res3: Dictionary = h.take_hit(lethal, "chest")
+	_check(absf(h.hp) <= TOL, "un golpe enorme deja la vida en 0")
+	_check(absf(float(res3.applied) - F.PROVISIONAL_MAX_HP) <= TOL,
+			"lo aplicado no supera la vida que habia")
+	_check(not (h.hp < 0.0), "la vida nunca es negativa")
+
+	# una parte desconocida no revienta: cae al pecho
+	var k = _fighter()
+	var res4: Dictionary = k.take_hit(_hit(k, "chest"), "tentaculo")
+	_check(String(res4.part) == "chest", "parte desconocida -> pecho")
+
+
+func _test_effects() -> void:
+	print("\n-- efectos de la parte (skills y velocidad) --")
+	var f = _fighter()
+	_check(absf(f.attack_skill_effective() - f.attack_skill()) <= TOL,
+			"sano: la skill de ataque no cambia")
+	_check(absf(f.move_speed_factor() - 1.0) <= TOL, "sano: velocidad 1.0")
+
+	# brazo que empuna (derecho) al 100 %: skill de ataque 0
+	var katana := DMG.weapon_by_id(weapons, "katana")
+	var arm_dmg := DMG.hit(katana, f.armor, "right_arm", 10.0, consts)
+	arm_dmg["total"] = float(f.part_max["right_arm"])
+	f.take_hit(arm_dmg, "right_arm")
+	_check(absf(f.part_fraction("right_arm") - 1.0) <= TOL, "brazo derecho destruido")
+	_check(absf(f.attack_skill_effective()) <= TOL,
+			"brazo que empuna destruido: skill de ataque 0 (x1.0 medido)")
+	_check(absf(f.arm_skill_factor("left_arm") - 1.0) <= TOL,
+			"el otro brazo no penaliza al que empuna")
+
+	# brazo izquierdo al 100 %: -25 % (medido), pero no toca la skill del ataque
+	var g = _fighter()
+	var left_dmg := _hit(g, "left_arm")
+	left_dmg["total"] = float(g.part_max["left_arm"])
+	g.take_hit(left_dmg, "left_arm")
+	_check(absf(g.arm_skill_factor("left_arm") - 0.75) <= TOL,
+			"brazo izquierdo destruido: factor 0.75 (x0.25 medido)")
+	_check(absf(g.attack_skill_effective() - g.attack_skill()) <= TOL,
+			"el brazo izquierdo no cambia la skill del ataque (empuna el derecho)")
+
+	# velocidad: estomago medido, pierna provisional, se multiplican
+	var h = _fighter()
+	var stomach := _hit(h, "stomach")
+	stomach["total"] = float(h.part_max["stomach"])
+	h.take_hit(stomach, "stomach")
+	_check(absf(h.move_speed_factor() - 0.7) <= TOL,
+			"estomago destruido: velocidad 0.7 (x0.3 medido)")
+
+	var i = _fighter()
+	var leg := _hit(i, "left_leg")
+	leg["total"] = float(i.part_max["left_leg"])
+	i.take_hit(leg, "left_leg")
+	_check(absf(i.move_speed_factor() - 0.5) <= TOL,
+			"pierna destruida: velocidad 0.5 (coef PROVISIONAL 0.5)")
+	var leg2 := _hit(i, "right_leg")
+	leg2["total"] = float(i.part_max["right_leg"])
+	i.take_hit(leg2, "right_leg")
+	_check(absf(i.move_speed_factor() - 0.25) <= TOL,
+			"las dos piernas se multiplican (0.5 x 0.5)")
+
+	# KO mult: la cabeza acumula el doble de aturdimiento que el pecho
+	var a = _fighter()
+	var b = _fighter()
+	var da := _hit(a, "head")
+	var db := _hit(b, "chest")
+	_check(absf(a.stun_for(da, "head") - 2.0 * b.stun_for(db, "chest")) <= TOL,
+			"KO mult: la cabeza aturde el doble que el pecho")
+
+	# knockout mult por toughness (medido 4 -> 1)
+	var tough = F.new("T", "katana", "", {"toughness2": 99.0}, 100.0, 1)
+	var soft = F.new("S", "katana", "", {"toughness2": 1.0}, 100.0, 1)
+	_check(absf(tough.ko_skill_factor() - 1.0) <= TOL, "toughness 99: knockout mult 1.0")
+	_check(absf(soft.ko_skill_factor() - 4.0) <= TOL, "toughness 1: knockout mult 4.0")
+	_check(_fighter().ko_skill_factor() > 1.0, "toughness media: entre 1 y 4")
+
+
+func _test_severance_death() -> void:
+	print("\n-- banderas severance / death (sin gore) --")
+	var f = _fighter()
+	var head := _hit(f, "head")
+	head["total"] = float(f.part_max["head"]) + 1.0   # destruye la cabeza
+	f.take_hit(head, "head")
+	_check(f.is_severed("head"), "cabeza destruida: bandera severance")
+	_check(f.is_dead(), "cabeza destruida: bandera death -> muerto")
+	_check(f.is_ko(), "un muerto esta fuera de combate")
+
+	var g = _fighter()
+	var leg := _hit(g, "right_leg")
+	leg["total"] = float(g.part_max["right_leg"])
+	var res: Dictionary = g.take_hit(leg, "right_leg")
+	_check(bool(res.severed), "pierna destruida: severance")
+	_check(not g.is_dead(), "una pierna no mata")
+	_check(not g.is_ko(), "una pierna no deja KO por si sola")
+
+	var h = _fighter()
+	var chest := _hit(h, "chest")
+	chest["total"] = float(h.part_max["chest"])
+	h.take_hit(chest, "chest")
+	_check(h.is_dead(), "pecho destruido: death")
+	_check(not h.is_severed("chest"), "el pecho no tiene severance (medido)")
+
+	var i = _fighter()
+	var arm := _hit(i, "left_arm")
+	arm["total"] = float(i.part_max["left_arm"])
+	i.take_hit(arm, "left_arm")
+	_check(not i.is_dead(), "un brazo amputado no mata")
+
+
+func _test_stun() -> void:
+	print("\n-- aturdimiento, tambaleo y KO --")
+	var f = _fighter()
+	_check(absf(f.stun) <= TOL and not f.is_staggered(), "empieza sin aturdimiento")
+
+	var dmg := _hit(f, "chest")
+	var cis := clampf(float(f.armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
+	var base := float(dmg.get("stun", float(dmg.cut) * cis))
+	var expected := base * f.part_coef("chest", "ko_mult") * f.ko_skill_factor()
+	var res: Dictionary = f.take_hit(dmg, "chest")
+	_check(absf(float(res.stun_gain) - expected) <= TOL,
+			"stun del golpe = cut_into_stun x KO mult x knockout mult (%.2f)" % expected)
+	_check(absf(f.stun - expected) <= TOL, "el aturdimiento se acumula")
+
+	# repetir hasta cruzar el umbral
+	var hits := 1
+	var staggered_at := -1
+	while not f.is_staggered() and hits < 50:
+		var r: Dictionary = f.take_hit(_hit(f, "chest"), "chest")
+		hits += 1
+		if bool(r.staggered):
+			staggered_at = hits
+	_check(staggered_at > 0, "el aturdimiento cruza el umbral y tambalea (golpe %d)"
+			% staggered_at)
+	_check(f.is_staggered(), "queda aturdido")
+	_check(absf(f.stagger_timer - f.stagger_duration()) <= TOL,
+			"el tambaleo dura knockout_time_base x escala (%.2fs)" % f.stagger_duration())
+	_check(f.stun < f.stagger_threshold(), "el golpe gasta el tambaleo que provoca")
+
+	# aturdido no puede bloquear
+	_check(not f.block_roll(10.0, consts), "aturdido: la tirada de bloqueo falla")
+	_check(absf(f.last_block_chance) <= TOL, "aturdido: probabilidad de bloqueo 0")
+
+	# se recupera con el tiempo (stun recovery rate medido)
+	var stun_before: float = f.stun
+	f.tick(0.1)
+	_check(f.stun < stun_before, "tick recupera aturdimiento (stun recovery rate)")
+	f.tick(f.stagger_duration())
+	_check(not f.is_staggered(), "tras la duracion ya no esta aturdido")
+	f.tick(100.0)
+	_check(absf(f.stun) <= TOL, "el aturdimiento se recupera del todo")
+
+	# KO por el segundo umbral: vida de sobra para que no caiga por dano ni por
+	# la bandera `death` antes de que el acumulado llegue al umbral de KO
+	var g = _fighter("retired_soldier", 2000.0)
+	var ko_hit := 0
+	while not g.is_ko() and ko_hit < 100:
+		g.take_hit(_hit(g, "head"), "head")
+		ko_hit += 1
+	_check(g.ko_by_stun, "el segundo umbral de aturdimiento deja KO")
+	_check(g.is_ko(), "is_ko() cierto por aturdimiento")
+	_check(g.hp > 0.0, "el KO por aturdimiento NO vacia la vida (queda cuerpo)")
+	_check(g.ko_buildup >= g.ko_stun_threshold() - TOL, "el acumulado paso el umbral de KO")
+	_check(g.ko_duration() > g.stagger_duration(),
+			"el KO dura mas que un tambaleo (knockout time base medido)")
+
+
+func _test_reset() -> void:
+	print("\n-- reset limpia partes y stun --")
+	var f = _fighter()
+	f.take_hit(_hit(f, "right_arm"), "right_arm")
+	f.take_hit(_hit(f, "left_leg"), "left_leg")
+	while not f.is_staggered():
+		f.take_hit(_hit(f, "chest"), "chest")
+	_check(f.hp < f.max_hp and f.is_staggered(), "estado sucio antes del reset")
+
+	f.reset()
+	_check(absf(f.hp - f.max_hp) <= TOL, "reset devuelve la vida")
+	_check(absf(f.stun) <= TOL and absf(f.ko_buildup) <= TOL, "reset limpia el aturdimiento")
+	_check(not f.is_staggered() and absf(f.stagger_timer) <= TOL, "reset quita el tambaleo")
+	_check(not f.ko_by_stun and not f.is_ko(), "reset quita el KO por stun")
+	var clean := true
+	for part in F.PARTS:
+		if float(f.part_damage[part]) > TOL or f.is_severed(part):
+			clean = false
+	_check(clean, "reset limpia el dano y las banderas de todas las partes")
+	_check(absf(_sum_parts(f) - f.max_hp) <= TOL, "tras reset cada parte esta llena")
+
+
+func _test_timeline_stagger() -> void:
+	print("\n-- STAGGER en la linea de tiempo --")
+	var tech := DATA.by_id(techs, "Cut left")
+	var tl = TL.new(tech)
+	var counter := {"impacts": 0}
+	tl.impact.connect(func(_i): counter.impacts += 1)
+	tl.start()
+	var guard := 0
+	while tl.t < float(tech.phases.hesitate_s) + 0.05 and guard < 10000:
+		tl.advance(STEP)
+		guard += 1
+	_check(tl.state == TL.State.SWING, "la tecnica estaba en swing")
+	_check(tl.interrupt(), "interrupt() corta la tecnica")
+	_check(tl.state == TL.State.STAGGER, "el estado pasa a STAGGER")
+	for i in 600:
+		tl.advance(STEP)
+	_check_eq(float(counter.impacts), 0.0, "una tecnica interrumpida no emite impacto")
+	_check(not tl.interrupt(), "interrumpir dos veces devuelve false")
+	_check(not tl.feint(), "interrumpido: tampoco se puede amagar")
+	_check(not tl.cancel(), "interrumpido: tampoco se puede cancelar")
+
+
+func _test_arena() -> void:
+	print("\n-- arena: partes, STUN y corte del atacante --")
+	var arena = ARENA.instantiate()
+	root.add_child(arena)
+	await process_frame
+	if arena.tl == null:
+		_fail("la arena no arranco su tecnica")
+		return
+	var tech := DATA.by_id(techs, "Cut left")
+	arena.selector = FixedSelector.new(tech)
+	arena.p2_block = false
+	arena.f2.reset()
+	arena.f1.reset()
+	arena.f2.skills["defence"] = 1.0        # 0 % de bloqueo
+	arena.hit_index = 0
+	arena._new_attack()
+	_check(String(arena.PART_CYCLE[0]) == "chest",
+			"la rotacion empieza por el pecho (determinista)")
+	_check(arena.f2.last_block_chance == 0.0, "con defence 1 no bloquea")
+
+	var hp_before: float = arena.f2.hp
+	arena.tl.advance(float(tech.phases.impact_s) + 0.01)
+	_check(arena.hit_index == 1, "un impacto consume una parte de la rotacion")
+	var katana := DMG.weapon_by_id(weapons, "katana")
+	var expected := DMG.hit(katana, arena.f2.armor, "chest",
+			arena.f1.attack_skill_effective(), arena.consts)
+	_check(absf((hp_before - arena.f2.hp) - float(expected.total)) <= TOL,
+			"el impacto aplica el Damage.hit de esa parte")
+	_check(arena.f2.part_damage["chest"] > 0.0, "el dano quedo en el pecho")
+	_check(absf(arena.f2.part_damage["head"]) <= TOL, "la cabeza sigue intacta")
+	_check(arena.hud.text.contains("P2:"), "el HUD muestra la vida por zona")
+
+	# la rotacion pasa a la cabeza, y el HUD la nombra
+	arena._new_attack()
+	arena._on_impact(1)
+	_check(arena.f2.part_damage["head"] > 0.0, "el segundo golpe va a la cabeza")
+	_check(arena.status.contains("cab"), "el HUD nombra la parte golpeada (%s)"
+			% arena.status)
+
+	# un aturdido no puede bloquear aunque el jugador fuerce B
+	arena.p2_block = true
+	arena.f2.stagger_timer = arena.f2.stagger_duration()
+	arena._new_attack()
+	_check(not bool(arena.tl.blocked), "aturdido: no bloquea ni con B forzado")
+	_check(arena.f2.last_block_chance == 0.0, "aturdido: el HUD vera bloqueo 0 %")
+	arena.p2_block = false
+
+	# atacante aturdido: su tecnica se interrumpe en seco
+	arena.f2.reset()
+	arena.ko_timer = 0.0
+	arena.hit_index = 0
+	arena._new_attack()
+	arena.f1.stagger_timer = 1.0
+	arena._process(0.01)
+	_check(arena.tl != null and arena.tl.state == TL.State.STAGGER,
+			"el atacante aturdido ve su tecnica interrumpida")
+	_check(arena.status.contains("ATURDIDO"), "el HUD avisa del aturdimiento (%s)"
+			% arena.status)
+	arena.f1.reset()
+
+
+func _check(cond: bool, label: String) -> void:
+	print("  [%s] %s" % ["OK" if cond else "XX", label])
+	if not cond:
+		failures += 1
+
+
+func _check_eq(got: float, want: float, label: String) -> void:
+	_check(absf(got - want) <= TOL, "%s (%.3f)" % [label, got])
+
+
+func _fail(label: String) -> void:
+	print("  [XX] " + label)
+	failures += 1

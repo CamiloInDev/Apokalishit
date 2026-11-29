@@ -26,6 +26,10 @@ extends RefCounted
 ## decide ANTES del compromiso y no pega; una cancelacion se cobra despues.
 ##
 ## Estados de salida: FEINT y CANCELLED no avanzan mas y emiten `finished`.
+##
+## STAGGER es la interrupcion dura (aturdimiento): corta la tecnica en seco, no
+## deja impacto y tampoco avanza. La decide el luchador (`Fighter.is_staggered()`),
+## no la linea de tiempo: aqui solo se aplica.
 
 signal phase_changed(new_phase: String)
 signal hesitate_reached
@@ -37,9 +41,11 @@ signal cancel_available
 signal feinted
 ## Se cerro la tecnica en la ventana de `cancel_after_s`.
 signal cancelled
+## Se interrumpio por aturdimiento (stagger): no habra impacto.
+signal interrupted
 signal finished
 
-enum State { IDLE, WINDUP, SWING, RECOVERY, CLASHED, FEINT, CANCELLED, DONE }
+enum State { IDLE, WINDUP, SWING, RECOVERY, CLASHED, FEINT, CANCELLED, STAGGER, DONE }
 
 const PHASE_NAMES := {
 	State.IDLE: "idle",
@@ -49,6 +55,7 @@ const PHASE_NAMES := {
 	State.CLASHED: "clashed",
 	State.FEINT: "feint",
 	State.CANCELLED: "cancelled",
+	State.STAGGER: "stagger",
 	State.DONE: "done",
 }
 
@@ -84,7 +91,8 @@ func start() -> void:
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	if state in [State.IDLE, State.DONE, State.CLASHED, State.FEINT, State.CANCELLED]:
+	if state in [State.IDLE, State.DONE, State.CLASHED, State.FEINT,
+			State.CANCELLED, State.STAGGER]:
 		return
 
 	var prev := t
@@ -183,6 +191,20 @@ func cancel() -> bool:
 	state = State.CANCELLED
 	cancelled.emit()
 	phase_changed.emit(PHASE_NAMES[State.CANCELLED])
+	finished.emit()
+	return true
+
+
+## Interrumpe la tecnica por aturdimiento. Vale en cualquier momento en que la
+## tecnica siga viva (windup, swing o recuperacion) y no deja impacto. Devuelve
+## false si ya estaba terminada o interrumpida.
+func interrupt() -> bool:
+	if state in [State.IDLE, State.DONE, State.CLASHED, State.FEINT,
+			State.CANCELLED, State.STAGGER]:
+		return false
+	state = State.STAGGER
+	interrupted.emit()
+	phase_changed.emit(PHASE_NAMES[State.STAGGER])
 	finished.emit()
 	return true
 

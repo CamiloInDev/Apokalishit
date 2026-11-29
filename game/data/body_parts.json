@@ -1,0 +1,192 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/export_body_parts.py",
+  "source": "re/kenshi/dumps/type_16.csv (LOCATIONAL_DAMAGE) + type_27.csv (GLOBAL CONSTANTS)",
+  "status": "medido",
+  "notes": [
+   "solo se exporta lo medido: ni vida por parte ni pesos de impacto existen en el FCS",
+   "affects move speed es 0.0 en las piernas en el volcado (solo Stomach trae 0.3)",
+   "left_foreleg/right_foreleg son las variantes de quadrupedo de los brazos (body part type 2)",
+   "knockout time base son 30 s de KO; el modelo lo usa tambien como escala del tambaleo"
+  ]
+ },
+ "source_fields": {
+  "part.collapses": "bool.collapses",
+  "part.death": "bool.death",
+  "part.severance": "bool.severance",
+  "part.affects_move_speed": "float.affects move speed",
+  "part.affects_skills": "float.affects skills",
+  "part.ko_mult": "float.KO mult",
+  "part.body_part_type": "long.body part type",
+  "part.collapse_part": "long.collapse part",
+  "stun.knockout_mult_1": "float.knockout mult 1",
+  "stun.knockout_mult_99": "float.knockout mult 99",
+  "stun.knockout_time_base": "float.knockout time base",
+  "stun.stun_recovery_rate": "float.stun recovery rate",
+  "stun.stumble_damage_max": "long.stumble damage max",
+  "stun.bodypart_degeneration_rate": "float.bodypart degeneration rate",
+  "stun.damage_multiplier": "float.damage multiplier"
+ },
+ "parts": [
+  {
+   "id": "head",
+   "name": "Head",
+   "strid": "32-gamedata.quack",
+   "collapses": true,
+   "death": true,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.6,
+   "ko_mult": 2.0,
+   "body_part_type": 3,
+   "collapse_part": 1,
+   "bones": [
+    "Bip01 Head"
+   ]
+  },
+  {
+   "id": "left_arm",
+   "name": "Left Arm",
+   "strid": "28-gamedata.quack",
+   "collapses": true,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.25,
+   "ko_mult": 0.5,
+   "body_part_type": 2,
+   "collapse_part": 4,
+   "bones": [
+    "Bip01 L UpperArm",
+    "Bip01 L Forearm"
+   ]
+  },
+  {
+   "id": "right_leg",
+   "name": "Right Leg",
+   "strid": "31-gamedata.quack",
+   "collapses": false,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.0,
+   "ko_mult": 0.5,
+   "body_part_type": 1,
+   "collapse_part": 16,
+   "bones": [
+    "Bip01 R Thigh",
+    "Bip01 R Calf"
+   ]
+  },
+  {
+   "id": "left_foreleg",
+   "name": "Left Foreleg",
+   "strid": "4019-gamedata.base",
+   "collapses": false,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.25,
+   "ko_mult": 0.5,
+   "body_part_type": 2,
+   "collapse_part": 4,
+   "bones": [
+    "Bip01 L UpperArm",
+    "Bip01 L Forearm"
+   ]
+  },
+  {
+   "id": "chest",
+   "name": "Chest",
+   "strid": "101-gamedata.quack",
+   "collapses": true,
+   "death": true,
+   "severance": false,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.0,
+   "ko_mult": 1.0,
+   "body_part_type": 0,
+   "collapse_part": 1,
+   "bones": [
+    "Bip01 Spine2"
+   ]
+  },
+  {
+   "id": "stomach",
+   "name": "Stomach",
+   "strid": "100-gamedata.quack",
+   "collapses": true,
+   "death": true,
+   "severance": true,
+   "affects_move_speed": 0.3,
+   "affects_skills": 0.0,
+   "ko_mult": 1.0,
+   "body_part_type": 0,
+   "collapse_part": 1,
+   "bones": [
+    "Bip01 Spine1"
+   ]
+  },
+  {
+   "id": "left_leg",
+   "name": "Left Leg",
+   "strid": "30-gamedata.quack",
+   "collapses": false,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 0.0,
+   "ko_mult": 0.5,
+   "body_part_type": 1,
+   "collapse_part": 32,
+   "bones": [
+    "Bip01 L Thigh",
+    "Bip01 L Calf"
+   ]
+  },
+  {
+   "id": "right_foreleg",
+   "name": "Right Foreleg",
+   "strid": "4018-gamedata.base",
+   "collapses": false,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 1.0,
+   "ko_mult": 0.5,
+   "body_part_type": 2,
+   "collapse_part": 2,
+   "bones": [
+    "Bip01 R UpperArm",
+    "Bip01 R Forearm"
+   ]
+  },
+  {
+   "id": "right_arm",
+   "name": "Right Arm",
+   "strid": "29-gamedata.quack",
+   "collapses": true,
+   "death": false,
+   "severance": true,
+   "affects_move_speed": 0.0,
+   "affects_skills": 1.0,
+   "ko_mult": 0.5,
+   "body_part_type": 2,
+   "collapse_part": 2,
+   "bones": [
+    "Bip01 R UpperArm",
+    "Bip01 R Forearm"
+   ]
+  }
+ ],
+ "stun": {
+  "knockout_mult_1": 4.0,
+  "knockout_mult_99": 1.0,
+  "knockout_time_base": 30.0,
+  "stun_recovery_rate": 1.0,
+  "stumble_damage_max": 40,
+  "bodypart_degeneration_rate": 1.0,
+  "damage_multiplier": 0.75
+ }
+}

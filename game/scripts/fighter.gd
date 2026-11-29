@@ -14,31 +14,80 @@ extends RefCounted
 ##   - skills .................. plantillas `STATS` de `data/stat_presets.json`
 ##                               (carril G: 33 skills medidas por plantilla)
 ##   - arma y armadura ......... `data/weapons.json` / `data/armors.json`
+##   - partes del cuerpo ....... `data/body_parts.json` (`type_16`): afecta a
+##                               skills, a velocidad y `KO mult` por parte,
+##                               banderas `death`/`severance`, `collapse`
+##   - aturdimiento ............ `knockout mult 1/99`, `knockout time base`,
+##                               `stun recovery rate`, `stumble damage max` y
+##                               `cut into stun` de la armadura (`type_27`)
 ##
 ## PROVISIONAL (no hay dato en el volcado; ver docs/m2-combate.md):
 ##   - `PROVISIONAL_MAX_HP`: Kenshi no tiene una barra de vida global en ningun
 ##     CSV; lleva el dano por PARTE del cuerpo (`LOCATIONAL_DAMAGE`, type_16) y
-##     sangre. Aqui, una barra unica de 100 para poder ver consecuencias.
+##     sangre. Aqui, una barra unica de 100 repartida entre 7 partes.
+##   - `PART_HP_FRACTION`: cuanto de esa vida lleva cada parte (suman 1.0).
 ##   - `PROVISIONAL_BLOCK_DAMAGE_MULT`: cuanto dano ATRAVIESA un bloqueo. El
 ##     `GLOBAL CONSTANTS` no trae el factor; 0.25 deja pasar el 25 % y es una
 ##     suposicion hasta que Ghidra la confirme.
+##   - `PROVISIONAL_LEG_MOVE`: `type_16` da `affects move speed` = 0.0 en las
+##     piernas; el cojeo real va por el estado del miembro, que no se exporta.
+##   - `PROVISIONAL_KO_STUN_FACTOR` y `PROVISIONAL_STAGGER_SCALE`: el segundo
+##     umbral de KO y la duracion del tambaleo salen de escalar constantes
+##     medidas; no hay formula hasta que se mire `MedicalSystem`.
 ##   - `PROVISIONAL_SKILL`: skill de relleno (10) cuando no se pasa plantilla.
 ##
-## Cuando Ghidra confirme la formula, se cambian `damage.gd` y estas dos
-## constantes; los invariantes de `test_fighter.gd` siguen valiendo.
+## Cuando Ghidra confirme la formula, se cambian `damage.gd` y estas constantes;
+## los invariantes de `test_fighter.gd`/`test_body_parts.gd` siguen valiendo.
 
 const DMG := preload("res://scripts/damage.gd")
 
 const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
 const PRESETS_PATH := "res://data/stat_presets.json"
+const BODY_PARTS_PATH := "res://data/body_parts.json"
 
-## Vida inicial: PROVISIONAL, ver cabecera.
-const PROVISIONAL_MAX_HP := 100.0
+## Vida inicial: PROVISIONAL, ver cabecera. Con el dano medido de una katana a
+## skill 50 (~45 por golpe) 100 de vida hacia que UN golpe destruyera el pecho
+## (25) y activara la bandera `death` de `type_16` en el acto; 500 deja ~2 golpes
+## por parte y ~12 al total, con la misma proporcion entre partes.
+const PROVISIONAL_MAX_HP := 500.0
 ## Fraccion del dano que pasa cuando el golpe se bloquea: PROVISIONAL.
 const PROVISIONAL_BLOCK_DAMAGE_MULT := 0.25
 ## Skill de relleno para plantillas incompletas: PROVISIONAL.
 const PROVISIONAL_SKILL := 10.0
+
+## Partes humanas que modela el juego (las 7 de `type_16` con variante humana).
+const PARTS := ["head", "chest", "stomach", "left_arm", "right_arm",
+		"left_leg", "right_leg"]
+
+## Reparto de la vida total entre partes: PROVISIONAL. En el FCS no existe vida
+## por parte (`type_16` solo trae banderas y coeficientes); suman exactamente 1.0
+## para que `max_hp` se reparta sin perder nada.
+const PART_HP_FRACTION := {
+	"head": 0.12,
+	"chest": 0.25,
+	"stomach": 0.18,
+	"left_arm": 0.10,
+	"right_arm": 0.10,
+	"left_leg": 0.125,
+	"right_leg": 0.125,
+}
+
+## Brazo que empuna el arma (la katana va en `hand.R` del modelo).
+const WEAPON_HAND := "right_arm"
+
+## Coeficiente PROVISIONAL de pierna en la velocidad. `type_16` trae
+## `affects move speed` = 0.0 en las piernas (solo Stomach 0.3): en Kenshi el
+## cojeo viene del estado del miembro / `collapse`, que el volcado no expone.
+const PROVISIONAL_LEG_MOVE := 0.5
+
+## Umbral de KO por aturdimiento = 3 x el umbral de tambaleo: PROVISIONAL (no hay
+## segunda constante de umbral en `type_27`).
+const PROVISIONAL_KO_STUN_FACTOR := 3.0
+
+## Duracion del tambaleo = `knockout time base` (30 s) x este factor:
+## PROVISIONAL. Los 30 s medidos son la duracion de un KO, no de un tambaleo.
+const PROVISIONAL_STAGGER_SCALE := 0.02
 
 const KINDS := ["cut", "blunt", "pierce"]
 
@@ -71,6 +120,22 @@ var last_damage: Dictionary = {}
 var last_block_chance := 0.0
 var rng := RandomNumberGenerator.new()
 
+## Vida por parte: `part_max` (lo que aguanta) y `part_damage` (acumulado, puede
+## pasar del maximo; los EFECTOS se recortan a 0..1 con `part_fraction()`).
+var part_max: Dictionary = {}
+var part_damage: Dictionary = {}
+var part_severed: Dictionary = {}
+## Aturdimiento acumulado y su recuperacion (`stun recovery rate` medido).
+var stun := 0.0
+## Acumulado de KO por aturdimiento (no se gasta al tambalear).
+var ko_buildup := 0.0
+## Temporizador del tambaleo en curso (0 = no aturdido).
+var stagger_timer := 0.0
+## KO por el segundo umbral de aturdimiento (no por vida).
+var ko_by_stun := false
+## Datos medidos de `body_parts.json` (partes + constantes de stun).
+var body: Dictionary = {}
+
 
 func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
 		p_skills := {}, p_max_hp := PROVISIONAL_MAX_HP, p_seed := 0) -> void:
@@ -83,6 +148,16 @@ func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
 		skills = {}
 	seed_rng(p_seed)
 	equip(p_weapon_id, p_armor_id)
+	_init_parts()
+
+
+## Reparte `max_hp` entre las partes y carga los datos medidos de `type_16`.
+func _init_parts() -> void:
+	body = data().body
+	for part in PARTS:
+		part_max[part] = max_hp * float(PART_HP_FRACTION.get(part, 0.0))
+		part_damage[part] = 0.0
+		part_severed[part] = false
 
 
 ## Semilla 0 = aleatoria; cualquier otra hace la tirada reproducible.
@@ -100,8 +175,25 @@ static func data() -> Dictionary:
 			"constants": DMG.load_constants(),
 			"weapons": DMG.load_weapons(WEAPONS_PATH),
 			"armors": DMG.load_armors(ARMORS_PATH),
+			"body": body_index(),
 		}
 	return _data_cache
+
+
+## `body_parts.json` tal cual (lo genera `scripts/export_body_parts.py`).
+static func load_body(path := BODY_PARTS_PATH) -> Dictionary:
+	var raw = DMG.load_json(path)
+	return raw if raw is Dictionary else {}
+
+
+## Indice por id de parte, para no recorrer el array en cada golpe.
+static func body_index() -> Dictionary:
+	var raw := load_body()
+	var by_id := {}
+	for p in raw.get("parts", []):
+		if p is Dictionary:
+			by_id[String(p.get("id", ""))] = p
+	return {"parts": by_id, "stun": raw.get("stun", {})}
 
 
 static func load_presets(path := PRESETS_PATH) -> Array:
@@ -137,6 +229,11 @@ func skill(skill_id: String) -> float:
 	return float(skills.get(skill_id, PROVISIONAL_SKILL))
 
 
+## `toughness2` es el campo del FCS de toughness (`skills.json`).
+func toughness() -> float:
+	return skill("toughness2")
+
+
 ## Skill que se usa para pegar: la de la categoria del arma (katana 50, ...).
 func attack_skill() -> float:
 	var cat := "unarmed" if weapon.is_empty() else String(weapon.get("category", "unarmed"))
@@ -154,6 +251,149 @@ func dodge_skill() -> float:
 	return skill("dodge")
 
 
+# --- vida por parte y efectos de `type_16` -----------------------------------
+
+
+func part_data(part: String) -> Dictionary:
+	var parts: Dictionary = body.get("parts", {})
+	var p = parts.get(part, {})
+	return p if p is Dictionary else {}
+
+
+## Coeficiente medido de esa parte (0 si la parte no esta en el JSON).
+func part_coef(part: String, key: String, fallback := 0.0) -> float:
+	return float(part_data(part).get(key, fallback))
+
+
+func part_flag(part: String, key: String) -> bool:
+	return bool(part_data(part).get(key, false))
+
+
+func part_hp(part: String) -> float:
+	return maxf(0.0, float(part_max.get(part, 0.0)) - float(part_damage.get(part, 0.0)))
+
+
+## Dano acumulado en la parte como fraccion 0..1. Los EFECTOS se recortan aqui:
+## pasarse del maximo ya no penaliza mas (pero si cuenta para la vida total).
+func part_fraction(part: String) -> float:
+	var mx := float(part_max.get(part, 0.0))
+	if mx <= 0.0:
+		return 0.0
+	return clampf(float(part_damage.get(part, 0.0)) / mx, 0.0, 1.0)
+
+
+func is_severed(part: String) -> bool:
+	return bool(part_severed.get(part, false))
+
+
+## Factor 0..1 de la skill de un brazo (medido: right_arm 1.0, left_arm 0.25).
+func arm_skill_factor(part: String) -> float:
+	return clampf(1.0 - part_coef(part, "affects_skills") * part_fraction(part),
+			0.0, 1.0)
+
+
+## Skill de ataque ya penalizada por el brazo que empuna (`WEAPON_HAND`).
+func attack_skill_effective() -> float:
+	return attack_skill() * arm_skill_factor(WEAPON_HAND)
+
+
+## Factor de velocidad 0..1. `type_16` medido (Stomach 0.3) + piernas
+## PROVISIONAL (el volcado trae 0.0 en las piernas; el cojeo de Kenshi va por el
+## estado del miembro, que el FCS no exporta).
+func move_speed_factor() -> float:
+	var factor := 1.0
+	for part in PARTS:
+		var coef := part_coef(part, "affects_move_speed")
+		if part == "left_leg" or part == "right_leg":
+			coef += PROVISIONAL_LEG_MOVE
+		factor *= 1.0 - clampf(coef, 0.0, 1.0) * part_fraction(part)
+	return clampf(factor, 0.0, 1.0)
+
+
+## `knockout mult` por toughness (medido: 4.0 a skill 1 -> 1.0 a 99). Un
+## personaje con poca toughness acumula mas aturdimiento.
+func ko_skill_factor() -> float:
+	var lo := stun_const("knockout_mult_1", 4.0)
+	var hi := stun_const("knockout_mult_99", 1.0)
+	return lerpf(lo, hi, DMG.skill_factor(toughness()))
+
+
+func stun_const(key: String, fallback := 0.0) -> float:
+	return float(body.get("stun", {}).get(key, fallback))
+
+
+## Umbral de tambaleo: `stumble damage max` x `damage multiplier` (los dos
+## medidos; el loader de Ghidra aplica el 0.75 en memoria -> 30).
+func stagger_threshold() -> float:
+	return stun_const("stumble_damage_max", 40.0) * stun_const("damage_multiplier", 0.75)
+
+
+## Segundo umbral (KO por aturdimiento): PROVISIONAL, 3 x el de tambaleo.
+func ko_stun_threshold() -> float:
+	return stagger_threshold() * PROVISIONAL_KO_STUN_FACTOR
+
+
+## Duracion del tambaleo: `knockout time base` (30 s medidos) escalado a 0.6 s
+## (PROVISIONAL: 30 s es la duracion de un KO, no de un tambaleo).
+func stagger_duration() -> float:
+	return stun_const("knockout_time_base", 30.0) * PROVISIONAL_STAGGER_SCALE
+
+
+## Duracion de un KO medida (`knockout time base`, 30 s).
+func ko_duration() -> float:
+	return stun_const("knockout_time_base", 30.0)
+
+
+func is_staggered() -> bool:
+	return stagger_timer > 0.0
+
+
+## Stun de un golpe. Via confirmada: `cut into stun` de la armadura (0..1) por el
+## `KO mult` de la parte (medido) por `knockout mult` segun toughness. Si el
+## modelo de dano ya devuelve `stun`, se usa como base. El contundente todavia no
+## entra: su via va por `MedicalSystem` y no hay formula (formula-ghidra §8).
+func stun_for(damage: Dictionary, part: String) -> float:
+	var cut := maxf(0.0, float(damage.get("cut", 0.0)))
+	var cis := clampf(float(armor.get("cut_into_stun", 0.0)), 0.0, 1.0)
+	var base := float(damage.get("stun", cut * cis))
+	return maxf(0.0, base * part_coef(part, "ko_mult", 1.0) * ko_skill_factor())
+
+
+## Bandera `death` de `type_16`: destruir esa parte mata (cabeza, pecho,
+## estomago). Sin gore: es un flag.
+func is_dead() -> bool:
+	for part in PARTS:
+		if part_flag(part, "death") and part_fraction(part) >= 1.0:
+			return true
+	return false
+
+
+## Avanza aturdimiento y tambaleo. La arena lo llama cada frame.
+func tick(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	if stagger_timer > 0.0:
+		stagger_timer = maxf(0.0, stagger_timer - delta)
+	stun = maxf(0.0, stun - stun_const("stun_recovery_rate", 1.0) * delta)
+
+
+## Resumen compacto de la vida por zona para el HUD.
+const PART_SHORT := {
+	"head": "cab", "chest": "pecho", "stomach": "est",
+	"left_arm": "brI", "right_arm": "brD", "left_leg": "piI", "right_leg": "piD",
+}
+
+
+func parts_text() -> String:
+	var bits := []
+	for part in PARTS:
+		var txt := "%s %d" % [String(PART_SHORT.get(part, part)), roundi(part_hp(part))]
+		if is_severed(part):
+			txt += "·sev"
+		bits.append(txt)
+	return " · ".join(bits)
+
+
 ## Probabilidad (0..100) de bloquear un golpe de `attacker_skill_value`.
 ## Delega entero en `Damage.block_chance`: aqui no hay formula propia.
 func block_chance(attacker_skill_value: float, consts: Dictionary) -> float:
@@ -162,7 +402,11 @@ func block_chance(attacker_skill_value: float, consts: Dictionary) -> float:
 
 ## Tirada de bloqueo del golpe en curso. Deja la probabilidad usada en
 ## `last_block_chance`; con `chance = 0` nunca bloquea y con `100` siempre.
+## Un luchador aturdido no puede bloquear (el tambaleo es la consecuencia).
 func block_roll(attacker_skill_value: float, consts: Dictionary) -> bool:
+	if is_staggered():
+		last_block_chance = 0.0
+		return false
 	last_block_chance = block_chance(attacker_skill_value, consts)
 	return rng.randf_range(0.0, 100.0) < last_block_chance
 
@@ -179,23 +423,68 @@ static func scale_damage(damage: Dictionary, mult: float) -> Dictionary:
 	return out
 
 
-## Aplica un `Damage.hit()` ya calculado (o escalado). Devuelve el resumen:
-## `{applied, before, after, ko}`. `applied` es lo que bajo la vida de verdad
-## (nunca mas que la vida restante).
-func take_hit(damage: Dictionary) -> Dictionary:
+## Aplica un `Damage.hit()` ya calculado (o escalado) a UNA parte. Devuelve el
+## resumen: `{applied, before, after, ko, part, part_hp, stun, stun_gain,
+## staggered, severed, dead}`. `applied` es lo que bajo la vida de verdad (nunca
+## mas que la vida restante); `hp` sigue siendo la suma de las partes.
+func take_hit(damage: Dictionary, part := "chest") -> Dictionary:
 	var before := hp
 	var amount := maxf(0.0, float(damage.get("total", 0.0)))
-	hp = clampf(hp - amount, 0.0, max_hp)
+	var p := part if part_max.has(part) else "chest"
+	# El acumulado de la parte NO se recorta: `hp` es la suma y tiene que bajar el
+	# total exacto. Los EFECTOS se recortan con `part_fraction()` (0..1).
+	part_damage[p] = float(part_damage.get(p, 0.0)) + amount
+	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
 	last_damage = damage.duplicate(true)
-	return {"applied": before - hp, "before": before, "after": hp, "ko": is_ko()}
+
+	var severed := false
+	if not is_severed(p) and float(part_max.get(p, 0.0)) > 0.0 \
+			and float(part_damage[p]) >= float(part_max[p]) and part_flag(p, "severance"):
+		part_severed[p] = true
+		severed = true
+
+	# Aturdimiento: umbral de tambaleo medido y segundo umbral (KO) provisional.
+	var gain := stun_for(damage, p)
+	stun += gain
+	ko_buildup += gain
+	var staggered := false
+	var th := stagger_threshold()
+	if th > 0.0 and stun >= th:
+		stun = maxf(0.0, stun - th)   # el golpe gasta el tambaleo que provoca
+		stagger_timer = maxf(stagger_timer, stagger_duration())
+		staggered = true
+	if ko_buildup >= ko_stun_threshold():
+		# KO por aturdimiento: cae inconsciente SIN perder la vida que le queda
+		# (en Kenshi uno se queda KO con el cuerpo entero).
+		ko_by_stun = true
+
+	return {"applied": before - hp, "before": before, "after": hp, "ko": is_ko(),
+			"part": p, "part_hp": part_hp(p), "stun": stun, "stun_gain": gain,
+			"staggered": staggered, "severed": severed, "dead": is_dead()}
 
 
+func _total_part_damage() -> float:
+	var total := 0.0
+	for part in PARTS:
+		total += float(part_damage.get(part, 0.0))
+	return total
+
+
+## KO = vida total a 0, segundo umbral de aturdimiento o una parte con bandera
+## `death` destruida (cabeza, pecho, estomago). `is_dead()` distingue la muerte.
 func is_ko() -> bool:
-	return hp <= 0.0
+	return hp <= 0.0 or ko_by_stun or is_dead()
 
 
 func reset() -> void:
 	hp = max_hp
+	for part in PARTS:
+		part_damage[part] = 0.0
+		part_severed[part] = false
+	stun = 0.0
+	ko_buildup = 0.0
+	stagger_timer = 0.0
+	ko_by_stun = false
 	last_damage = {}
 	last_block_chance = 0.0
 
