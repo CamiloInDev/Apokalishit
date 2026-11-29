@@ -50,8 +50,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 
 | Fecha/hora | Carril | Estado |
 |---|---|---|
-| 2026-11-29 09:00 | B | worktree `C:\Users\Usuario\Desktop\apokalishit-b` (rama `lane-b`, commit `e59dcc6`) creado y limpio; dumps copiados |
-| 2026-11-29 08:55 | A | **en vuelo**: clip de cuerpo (torso + piernas) en `bone_clip.gd`; sondas `_probe_*.gd` sin commitear. No tocar. |
+| 2026-11-29 09:15 | A | clip de cuerpo en `main` (`016df3b`), 5 suites verdes (47 checks en el clip). Siguiente: voto humano del A/B. |
+| 2026-11-29 09:15 | B | **en curso**: armas/armaduras a JSON + validador (`game/data/`, `docs/m1-equipo.md`, `scripts/validate_equipment.py`). Sin commits: los integra A. |
 
 ## Datos de trabajo en `lane-b`
 
