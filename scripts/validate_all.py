@@ -27,6 +27,7 @@ CHECKS = [
     ("posiciones", ["validate_world_positions.py"]),
     ("regiones", ["validate_regions.py"]),
     ("tema del mundo", ["validate_theme.py"]),
+    ("toponimos del mundo", ["validate_world_names.py"]),
     ("dialogo", ["validate_dialogue.py"]),
     ("texto colombiano", ["validate_text.py"]),
     ("enums de dialogo", ["export_dialogue_enums.py", "--check"]),

@@ -1,0 +1,3396 @@
+{
+ "meta": {
+  "version": 1,
+  "id": "colombia_post_pausa_names",
+  "generated_by": "scripts/build_world_names.py (carril BB, M3)",
+  "source": "game/data/towns.json + game/data/town_regions.json (carril BC) + game/data/world_positions.json",
+  "pool": "scripts/world_names_pools.py",
+  "rules": "scripts/world_names_rules.py",
+  "keys": "source_id = id medido de towns.json; el nombre medido no se pinta",
+  "regions": [
+   {
+    "id": "caribe",
+    "name": "Costa de la Sal"
+   },
+   {
+    "id": "andina",
+    "name": "Los Altos"
+   },
+   {
+    "id": "magdalena",
+    "name": "El Río Grande"
+   },
+   {
+    "id": "pacifico",
+    "name": "La Marisma"
+   },
+   {
+    "id": "llanos",
+    "name": "La Sabana"
+   },
+   {
+    "id": "amazonia",
+    "name": "El Bajo Monte"
+   }
+  ],
+  "counts": {
+   "caribe": 61,
+   "andina": 96,
+   "magdalena": 70,
+   "pacifico": 20,
+   "llanos": 49,
+   "amazonia": 52,
+   "names": 348,
+   "derived_region": 73,
+   "region_from_position": 275,
+   "reserve": 34
+  },
+  "notes": [
+   "Los nombres son ficción propia: accidente geográfico + uso, sin marcas, equipos, religiones ni topónimos reales.",
+   "La región de un pueblo con posición sale de town_regions.json (carril BC, docs/m3-regiones.md).",
+   "Un pueblo `ausente` allí (73) deriva la región de su facción y se marca derived_region.",
+   "Cambiar un nombre es editar scripts/world_names_pools.py y regenerar; las regiones se cambian en town_regions.json.",
+   "Los topónimos de `reserve` no tienen pueblo medido: esperan asentamientos nuevos (postas de Los Faros, hornos de Los Fundidores)."
+  ]
+ },
+ "names": [
+  {
+   "source_id": "admag",
+   "name": "Palafito",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "pueblo chico",
+   "note": "«Palafito» — caserío de palafito sobre el estero; pueblo chico de La Marisma, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "admag_override_esata_dead",
+   "name": "Lluvia Larga",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Lluvia Larga» — paraje donde llueve casi todos los días; villa de La Marisma, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "admag_override_seto",
+   "name": "Conchal de Ana",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa",
+   "note": "«Conchal de Ana» — conchal que trabajaba Ana, la que sabía la hora de la marea; villa de La Marisma, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "ancient_labs",
+   "name": "Camalote Solo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Camalote Solo» — camalote que se quedó varado en la orilla; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "archive_town",
+   "name": "La Sequía",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Sequía» — paraje a donde se baja el ganado en el verano; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ark",
+   "name": "La Cerca",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«La Cerca» — cerca de alambre que marca lindero y deuda; pueblo chico de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ark_override_destroyed",
+   "name": "El Corral",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«El Corral» — corral de tablas donde se encierra la res brava; pueblo de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "ark_override_takover",
+   "name": "Corral Viejo",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Corral Viejo» — corral viejo, torcido y todavía en uso; pueblo chico de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "armoury_ruin",
+   "name": "La Salada",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Salada» — pozo salado al borde de la ciénaga; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ashland_dome_i",
+   "name": "Dique Viejo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Dique Viejo» — dique de tierra que la marea abrió por la mitad; pueblo chico de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ashland_dome_ii",
+   "name": "Boquerón Chico",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Boquerón Chico» — boquerón angosto, paso de canoas; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ashland_dome_iii",
+   "name": "Puerto Chato",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Puerto Chato» — puerto de poco calado; entran bongos y chalupas; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ashland_dome_iv",
+   "name": "Punta Brava",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Punta Brava» — punta de roca y mar grueso; pueblo chico de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ashland_dome_ruin",
+   "name": "Mangle Solo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Mangle Solo» — mangle único, referencia de los pescadores; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "bad_teeth",
+   "name": "La Compuerta",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa grande",
+   "note": "«La Compuerta» — compuerta de tablones que se abre por junta; villa grande de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "bad_teeth_override_destroyed",
+   "name": "La Vuelta del Zancudo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«La Vuelta del Zancudo» — vuelta de zancudo, donde el mosquito no deja remar; caserío de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bad_teeth_override_half_destroyed",
+   "name": "Brazo Muerto",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "ciudad",
+   "note": "«Brazo Muerto» — brazo de río que se cerró y quedó de laguna; ciudad de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bad_teeth_override_takeover",
+   "name": "Banco de Lodo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa",
+   "note": "«Banco de Lodo» — banco de lodo que traga la canoa; villa de El Río Grande, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bad_teeth_override_takeover_2",
+   "name": "Ribera Alta",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«Ribera Alta» — ribera alta, la que no se inunda; villa de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bad_teeth_override_takeover_uc",
+   "name": "Playón Solo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Playón Solo» — playón de arena que aparece en la sequía; villa grande de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bark",
+   "name": "El Boquerón",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«El Boquerón» — boca ancha entre dos acantilados por donde entra la marea; villa grande de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "bark_override_half_destroyed",
+   "name": "Varadero Solo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Varadero Solo» — varadero sin pueblo alrededor: dos botes y sombra; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bark_override_malnourished",
+   "name": "Ciénaga Larga",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Ciénaga Larga» — ciénaga estirada a lo largo de la costa; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bark_override_prosperous",
+   "name": "Punta Ceniza",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "ciudad",
+   "note": "«Punta Ceniza» — punta de arena donde queda la ceniza de la leña salada; ciudad de Costa de la Sal, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "bark_override_prosperous_2",
+   "name": "El Bancal",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "ciudad",
+   "note": "«El Bancal» — bancal comunal que se reparte por surcos; ciudad de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "barren_village",
+   "name": "El Puente Viejo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«El Puente Viejo» — puente viejo, medio caído y todavía en uso; pueblo de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "barrier_tower",
+   "name": "Salinas de Abajo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Salinas de Abajo» — salinas nuevas, pegadas al nivel del mar; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "bast",
+   "name": "El Bajo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Bajo» — bajo del río, tierra buena que la creciente abona; caserío de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "berserker_village",
+   "name": "Casa de Teja",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Casa de Teja» — casa de teja que aguanta dos inviernos; pueblo chico de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "black_desert_city",
+   "name": "Lana Prieta",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Lana Prieta» — lanar oscuro, el que no se destiñe; pueblo de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "black_dog_hq",
+   "name": "Banco de Sal",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Banco de Sal» — banco de sal que se raspa en la sequía; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "black_dragon_camp",
+   "name": "Boca del Brazo",
+   "region": "magdalena",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Boca del Brazo» — boca del brazo que se abre en la creciente; pueblo de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "black_scratch",
+   "name": "Playa de Zinc",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa",
+   "note": "«Playa de Zinc» — playa sembrada de láminas de zinc de casas caídas; villa de Costa de la Sal, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "black_scratch_2",
+   "name": "Costa de Res",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "villa",
+   "note": "«Costa de Res» — costa de sabana donde se arrea la res; villa de La Sabana, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "blister_hill",
+   "name": "Raudal Chico",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Raudal Chico» — raudal chico que se pasa por la orilla; caserío de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "blister_hill_override_destroyed",
+   "name": "El Zancudero",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«El Zancudero» — paraje de zancudo y agua quieta; caserío de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "blister_hill_override_prosperous",
+   "name": "Vega de Humo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "ciudad",
+   "note": "«Vega de Humo» — vega que se quema para sembrar y humea una semana; ciudad de El Río Grande, con taller de Los Tóxicos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "blister_hill_override_takeover",
+   "name": "El Chorro",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«El Chorro» — chorro que no se seca ni en verano; pueblo de Los Altos, con santuario de Los Velados. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "blister_hill_override_takeover_uc",
+   "name": "El Carbón",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«El Carbón» — caserío de carboneros, negro hasta el domingo; pueblo de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "blood_bandit_camp",
+   "name": "Polvo Alto",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Polvo Alto» — alto de polvo, donde la trocha se pierde; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "boneyard_wolf_den",
+   "name": "El Tambo Viejo",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Tambo Viejo» — tambo viejo, todavía con horcones buenos; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "bounty_hunter_camp",
+   "name": "Alto del Viento",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Alto del Viento» — alto donde el viento tumba el techo de zinc; caserío de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "brink",
+   "name": "El Derrumbe",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«El Derrumbe» — derrumbe viejo que se volvió cantera y calle; villa grande de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "brink_override_destroyed",
+   "name": "Aduana del Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Aduana del Alto» — aduana del paso alto: cobra lo que sube; villa grande de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "brink_override_malnourished",
+   "name": "El Mirador",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa",
+   "note": "«El Mirador» — puesto de vigía en la vuelta de la montaña; villa de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "brink_override_takeover",
+   "name": "Quebrada Honda",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Quebrada Honda» — quebrada de cauce profundo que se cruza por un palo; villa de Los Altos, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "burn_s_tower",
+   "name": "Caño del Humo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Caño del Humo» — caño donde se ahúma el pescado; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "cactus_den",
+   "name": "La Ladera",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«La Ladera» — ladera de cultivo en curvas de nivel; pueblo chico de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "camp_cannibal_hunters",
+   "name": "Cuchilla Negra",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Cuchilla Negra» — cuchilla negra de rastrojo quemado; caserío de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "cannibal_capital",
+   "name": "El Tambo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa grande",
+   "note": "«El Tambo» — tambo de paso, techo de hoja y cuatro horcones; villa grande de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "cannibal_infestation",
+   "name": "Raudal de Piedra",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Raudal de Piedra» — raudal de piedra lisa, resbaladiza; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "cannibal_village",
+   "name": "El Retamo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«El Retamo» — retamo que se corta para leña y para cerca; villa de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "cannibal_village_2",
+   "name": "Chorrera Grande",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Chorrera Grande» — chorrera grande, ruido de agua todo el año; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso. Pueblo retirado en el dato medido; el nombre queda reservado."
+  },
+  {
+   "source_id": "cannibal_village_override",
+   "name": "Caño Muerto",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Caño Muerto» — caño que se cerró y quedó de pozo; pueblo de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "cannibals",
+   "name": "Claro de Piedra",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Claro de Piedra» — claro con piedra de moler a la orilla; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "capital",
+   "name": "Bahareque",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo chico",
+   "note": "«Bahareque» — caserío de bahareque y caña; pueblo chico de Los Altos, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "cat_lon_s_exile",
+   "name": "La Dársena",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa grande",
+   "note": "«La Dársena» — dársena de piedra que aguanta el oleaje grueso; villa grande de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "catun",
+   "name": "La Aduana del Río",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«La Aduana del Río» — aduana de río, que cobra por bajar carga; villa grande de El Río Grande, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "catun_override_fishman_takeover",
+   "name": "Vuelta del Caimán",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Vuelta del Caimán» — vuelta del río donde el caimán toma sol; villa de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "clownsteady",
+   "name": "El Páramo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Páramo» — borde del páramo, donde se acaba la papa; caserío de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "clownsteady_override_malnourished_1",
+   "name": "Camino Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Camino Alto» — camino de la cuerda, el que no se inunda; pueblo de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "clownsteady_override_malnourished_2",
+   "name": "Media Loma",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Media Loma» — media loma con agua de nacedero; pueblo de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "clownsteady_override_prosperous",
+   "name": "Terrazas de Arriba",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "ciudad",
+   "note": "«Terrazas de Arriba» — terrazas de arriba, las que riegan primero; ciudad de Los Altos, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "crab_nest",
+   "name": "Punta Larga",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Punta Larga» — punta de arena que se mete media legua en el mar; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "crab_town",
+   "name": "La Espera",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«La Espera» — caserío donde se espera la creciente para sembrar; pueblo de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "crab_town_override_gurgler_takeover",
+   "name": "Tierra de Nadie",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Tierra de Nadie» — paraje sin facción ni aduana: nadie cobra el paso; villa de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "crab_village",
+   "name": "Pozo de Agua",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Pozo de Agua» — pozo de agua dulce, el que se pelea; pueblo chico de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "crab_village_override_destroyed",
+   "name": "Caño Seco",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Caño Seco» — caño que solo lleva agua en invierno; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "crab_village_override_reaver_takeover",
+   "name": "Morichal Solo",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Morichal Solo» — morichal de agua quieta, único pozo en una legua; villa de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "crumbling_labs",
+   "name": "La Helada",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Helada» — caserío donde la helada decide la cosecha; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "cult_town_override_destroyed",
+   "name": "Viento Solo",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Viento Solo» — paraje de viento solo, sin sombra; caserío de La Sabana, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "cult_village",
+   "name": "Trapiche",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«Trapiche» — trapiche de caña, panela y melaza; pueblo de La Sabana, con santuario de Los Velados."
+  },
+  {
+   "source_id": "cult_village_override_slaver_takeover",
+   "name": "Pozo Solo",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«Pozo Solo» — pozo solo en la sabana, con brocal de concreto; pueblo chico de La Sabana, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "dead_fishing_village",
+   "name": "Salitre Alto",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "villa",
+   "note": "«Salitre Alto» — loma donde el salitre come el cobre de las herramientas; villa de Costa de la Sal, con estero de Los Consejos de Marea."
+  },
+  {
+   "source_id": "dead_workshop",
+   "name": "El Estero",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Estero» — estero de sabana, agua quieta y garza; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "deadhive_overrun",
+   "name": "Puerto de Vega",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Puerto de Vega» — puerto de la vega, con bodega de sal; pueblo de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "deadhive_overrun_south_override",
+   "name": "El Pecio",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«El Pecio» — casco varado que sirve de casa y de bodega; villa de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "deadhive_overrun_west_override",
+   "name": "Monte Adentro",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Monte Adentro» — caserío metido monte adentro, a dos días de canoa; villa de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "deadland_workshop",
+   "name": "Vuelta Fría",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Vuelta Fría» — vuelta donde el agua se cuaja; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "distant_hive_village",
+   "name": "La Botica",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa",
+   "note": "«La Botica» — botica de monte: resina, corteza y tratamiento; villa de El Bajo Monte, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "drifter_s_last",
+   "name": "Barranca Dulce",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Barranca Dulce» — barranca con un ojo de agua dulce, que vale más que el pescado; villa grande de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "drifter_s_last_override_half_destroyed",
+   "name": "El Sello del Puerto",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«El Sello del Puerto» — oficina del sello, donde se registra lo que entra; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "drifter_s_last_override_prosperous",
+   "name": "Muelle Viejo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "ciudad",
+   "note": "«Muelle Viejo» — muelle de tablones que nadie termina de reparar; ciudad de Costa de la Sal, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "drin",
+   "name": "Caño de Piedra",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Caño de Piedra» — caño que corre entre piedra y no tiene playa; villa grande de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "drin_override",
+   "name": "La Resina",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa grande",
+   "note": "«La Resina» — caserío que vive de sangrar el árbol de resina; villa grande de El Bajo Monte, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "drin_override_destroyed",
+   "name": "Varadero Verde",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Varadero Verde» — varadero de canoas tapado de monte; villa grande de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "drowned_ruins",
+   "name": "Hoya del Fraile",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Hoya del Fraile» — hoya del frailejón, agua guardada; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "dust_bandit_camp",
+   "name": "Potro Suelto",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Potro Suelto» — potrero de potros sin marcar; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "dust_king_tower",
+   "name": "El Chinchorro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Chinchorro» — chinchorro de pesca tendido entre dos palos; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "empire_village",
+   "name": "El Abrigo",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "caserío",
+   "note": "«El Abrigo» — abrigo de la ladera, donde no entra el viento; caserío de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "empty_lab",
+   "name": "Boca de Ciénaga",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Boca de Ciénaga» — boca por donde la ciénaga respira con la marea; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "empty_ruins",
+   "name": "El Yarumo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Yarumo» — yarumo blanco, árbol de sombra y de aviso; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "endin",
+   "name": "Casa de Corteza",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Casa de Corteza» — casa techada de corteza, que dura dos aguas; caserío de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "exile_camp",
+   "name": "La Terraza",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«La Terraza» — terraza de cultivo que sostiene el pueblo; pueblo de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "expedition_4",
+   "name": "La Vaquería",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«La Vaquería» — vaquería de ordeño y queso de cuajo; caserío de La Sabana, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "expedition_5",
+   "name": "Rodeo Chico",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«Rodeo Chico» — rodeo chico, de dos familias; caserío de La Sabana, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "eyesocket",
+   "name": "Cabo Mudo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Cabo Mudo» — cabo sin faro ni señal: los barcos pasan sin anunciarse; villa grande de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "eyesocket_override_destroyed",
+   "name": "La Vela Caída",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«La Vela Caída» — vela de barco varado izada como señal; caserío de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "fallen_tower",
+   "name": "Platanal",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Platanal» — platanal que se anega dos veces al día; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "farm_ruin",
+   "name": "Remanso Largo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Remanso Largo» — remanso largo, agua quieta y pescado gordo; villa grande de El Río Grande, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "farm_ruins",
+   "name": "Chagra Alta",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa grande",
+   "note": "«Chagra Alta» — chagra de yuca en la parte alta del claro; villa grande de El Bajo Monte, con santuario de Los Velados."
+  },
+  {
+   "source_id": "first_village",
+   "name": "Bajo Monte",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "ciudad",
+   "note": "«Bajo Monte» — bajo del monte, donde el río deja de ser río y se vuelve caño; ciudad de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "fish_isle",
+   "name": "El Saladito",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«El Saladito» — manantial salado chico junto al camino de la sal; villa de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "fishing_village",
+   "name": "El Empedrado",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«El Empedrado» — calle empedrada que se lava con la lluvia; pueblo chico de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "fishing_village_override_slaver_takeover",
+   "name": "Quebrada del Tinte",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«Quebrada del Tinte» — quebrada donde se lava la corteza del tinte; pueblo chico de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "flats_lagoon",
+   "name": "El Frailejón",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«El Frailejón» — frailejón de la parte alta, señal de que hay agua; pueblo de Los Altos, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "floodland_sword_nest",
+   "name": "El Rodeo Grande",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Rodeo Grande» — rodeo grande, donde se cuenta el ganado a caballo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "flotsam_safehouse",
+   "name": "Barro Prieto",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "caserío",
+   "note": "«Barro Prieto» — barro negro que se pega a la canoa; caserío de El Río Grande, con taller de Los Tóxicos."
+  },
+  {
+   "source_id": "flotsam_village",
+   "name": "Claro Solo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "pueblo",
+   "note": "«Claro Solo» — claro de una sola casa y una chagra; pueblo de El Bajo Monte, con taller de Los Tóxicos."
+  },
+  {
+   "source_id": "fog_deathyard",
+   "name": "Chagra del Alto",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Chagra del Alto» — chagra de la parte alta, la que no se inunda; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "fog_deathyard_invasion",
+   "name": "Quebrada Callada",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Quebrada Callada» — quebrada de poco ruido y mucha caída; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "fogman_nest_invasion",
+   "name": "El Silencio",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Silencio» — paraje donde el monte se calla y la gente también; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "fort_mirage",
+   "name": "El Raudal Chico",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Raudal Chico» — raudal chico, se pasa empujando la canoa; caserío de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "fort_simion",
+   "name": "Arenal de Sal",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Arenal de Sal» — arenal donde el mar deja costra de sal; pueblo de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "fort_simion_2",
+   "name": "Monte Cerrado",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "villa",
+   "note": "«Monte Cerrado» — monte cerrado que no se abre ni a machete; villa de El Bajo Monte, con terrazas de Los Terrazos."
+  },
+  {
+   "source_id": "fort_simion_override_destroyed",
+   "name": "Compuerta Alta",
+   "region": "magdalena",
+   "derived_region": true,
+   "theme_faction": "consejo_de_aguas",
+   "size": "caserío",
+   "note": "«Compuerta Alta» — compuerta alta, la que manda el riego de la vega; caserío de El Río Grande, con junta de El Consejo de Aguas. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "fort_yabuta",
+   "name": "Bajo del Monte",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Bajo del Monte» — bajo del monte, tierra negra y húmeda; villa de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "free_settlement",
+   "name": "La Cueva",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«La Cueva» — cueva usada de bodega y de refugio; caserío de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "gatherer_village",
+   "name": "Jaiba Prieta",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "caserío",
+   "note": "«Jaiba Prieta» — paraje de jaiba prieta, cangrejo de lodo; caserío de La Marisma, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "ghost_village",
+   "name": "Bajo Callado",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "caserío",
+   "note": "«Bajo Callado» — bajo callado, de aguas quietas; caserío de El Bajo Monte, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "goat_herder_s_camp",
+   "name": "Salina Nueva",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«Salina Nueva» — salina abierta por los Salineros tras la última leva; caserío de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "gorillo_nest",
+   "name": "Caño de la Vuelta",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Caño de la Vuelta» — caño que se abre en la vuelta del río; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "grayflayer_village",
+   "name": "Ribera del Paso",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "caserío",
+   "note": "«Ribera del Paso» — ribera del paso, donde se cruza el ganado; caserío de El Río Grande, con estero de Los Consejos de Marea."
+  },
+  {
+   "source_id": "grayflayer_village_override",
+   "name": "Remanso Prieto",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "caserío",
+   "note": "«Remanso Prieto» — remanso de agua oscura y fondo de barro; caserío de El Río Grande, con estero de Los Consejos de Marea. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "grayflayer_village_override_takeover",
+   "name": "El Varadero",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«El Varadero» — varadero de canoas en la orilla alta; villa de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "guard_outpost",
+   "name": "Caño Angosto",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Caño Angosto» — caño angosto, de un canalete de ancho; caserío de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "gurgler_nest",
+   "name": "El Farallón",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Farallón» — farallón blanco que sirve de marca a los navegantes; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "heft",
+   "name": "Casa de Zinc",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Casa de Zinc» — caserío de zinc y palo, donde el huracán se lleva el techo; pueblo de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "heft_override",
+   "name": "Punta de Cal",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "villa",
+   "note": "«Punta de Cal» — punta blanqueada por la cal que se descarga; villa de Costa de la Sal, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heft_override_malnourished",
+   "name": "La Leva",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«La Leva» — playa donde el mar de leva saca lo que había enterrado; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heft_override_malnourished_2",
+   "name": "Bocana Prieta",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Bocana Prieta» — desembocadura oscura de una ciénaga; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heft_override_malnourished_3",
+   "name": "Arenal Chico",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Arenal Chico» — banco de arena que aparece y desaparece con la creciente; villa grande de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heng_override",
+   "name": "Loma Grande",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "villa",
+   "note": "«Loma Grande» — loma grande, la única tierra lisa del contorno; villa de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heng_override_half_destroyed",
+   "name": "Hoya Fría",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Hoya Fría» — hoya donde la escarcha no se levanta antes del mediodía; villa grande de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heng_override_half_destroyed_2",
+   "name": "La Cuchilla",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«La Cuchilla» — cuchilla estrecha, con dos caídas y un solo camino; villa grande de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heng_override_malnourished",
+   "name": "Filo del Viento",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Filo del Viento» — filo por donde baja el viento de la otra cordillera; villa grande de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "heng_override_prosperous",
+   "name": "La Semilla",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "ciudad",
+   "note": "«La Semilla» — casa de semilla, abierta solo para sembrar; ciudad de Los Altos, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "hive_village",
+   "name": "Bocana Negra",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "pueblo",
+   "note": "«Bocana Negra» — bocana de arena negra, agua turbia; pueblo de La Marisma, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "hive_village_n_override_empty",
+   "name": "El Cañito",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Cañito» — cañito que se cruza con un palo; caserío de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "hiver_claimed_armoury",
+   "name": "Caleta Brava",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa",
+   "note": "«Caleta Brava» — caleta abierta al mar grueso, sin abrigo; villa de Costa de la Sal, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "holy_farm",
+   "name": "Banco de Arena",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo chico",
+   "note": "«Banco de Arena» — banco de arena que cambia de sitio cada crecida; pueblo chico de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "holy_farm_override_takeover_tg",
+   "name": "Vuelta Larga",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«Vuelta Larga» — vuelta larga que obliga a remar contra la orilla; pueblo chico de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_farm_override_takeover_tg_2",
+   "name": "La Vuelta del Barro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«La Vuelta del Barro» — vuelta donde el río deja el barro bueno; pueblo chico de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_military_base",
+   "name": "Puerto Barro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "ciudad",
+   "note": "«Puerto Barro» — puerto de barro: se amarra al fondo, no al muelle; ciudad de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "holy_military_base_override_deadhive",
+   "name": "La Boga",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«La Boga» — caserío de bogas, que reman de noche; pueblo de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_military_base_override_destroyed",
+   "name": "El Clavo Viejo",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa grande",
+   "note": "«El Clavo Viejo» — clavo de tres puntas plantado en la plaza; villa grande de Los Altos, con santuario de Los Velados. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_mine_ruin",
+   "name": "Cueva del Zorro",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Cueva del Zorro» — cueva donde el zorro cría y el pastor no entra; caserío de Los Altos, con santuario de Los Velados."
+  },
+  {
+   "source_id": "holy_mines",
+   "name": "El Remanso Solo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo chico",
+   "note": "«El Remanso Solo» — remanso solo, sin casa y con pescado; pueblo chico de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "holy_mines_override_destroyed",
+   "name": "El Canal Prieto",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«El Canal Prieto» — canal de agua oscura que no se seca; caserío de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_mines_override_takeover",
+   "name": "Barranca del Río",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "pueblo chico",
+   "note": "«Barranca del Río» — barranca del río que se come el camino; pueblo chico de El Río Grande, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_mines_override_takeover_2",
+   "name": "El Rincón",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo chico",
+   "note": "«El Rincón» — rincón de la hoya, cerrado por dos filos; pueblo chico de Los Altos, con santuario de Los Velados. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "holy_mines_override_takeover_tg",
+   "name": "La Isleta",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«La Isleta» — isleta de monte en mitad del río; pueblo chico de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "horrible_ruin",
+   "name": "La Tribuna Baja",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "pueblo",
+   "note": "«La Tribuna Baja» — tribuna de concreto frente al mar, donde se canta primero; pueblo de Costa de la Sal, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "housecamp_raider",
+   "name": "Fundo Grande",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Fundo Grande» — fundo grande de pasto y cerca de alambre; pueblo de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "housecamp_raider_w_poles",
+   "name": "Mata de Humo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Mata de Humo» — mata de monte que humea en la quema de agosto; pueblo de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "infested_lab",
+   "name": "Puerto de la Arena",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Puerto de la Arena» — puerto de arena, sin muelle ni tablón; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "iron_hq",
+   "name": "Hato Viejo",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Hato Viejo» — hato viejo, casa grande y corral de palo; pueblo de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "iron_hq_destroyed",
+   "name": "Soga Larga",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Soga Larga» — caserío de sogueros, de cuero y fibra; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "iron_hq_south_hive_takeover",
+   "name": "El Rejón",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa",
+   "note": "«El Rejón» — rejón de vaquería clavado donde termina el camino; villa de La Sabana, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "island_lab",
+   "name": "Ciénaga de Sal",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Ciénaga de Sal» — ciénaga que se sala en la sequía; pueblo de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "last_stand",
+   "name": "Marea Baja",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa grande",
+   "note": "«Marea Baja» — paraje que solo se cruza con la marea abajo; villa grande de La Marisma, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "leaning_tower",
+   "name": "La Ribera del Caimán",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Ribera del Caimán» — ribera donde el caimán tiene su playa; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "library_ruins",
+   "name": "Barranca Honda",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Barranca Honda» — barranca profunda que corta el camino de la sal; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "looted_ruins",
+   "name": "Cuero Prieto",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Cuero Prieto» — tenería de cuero prieto, olor a cal y a sebo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "lost_armour_store",
+   "name": "Sabana Grande",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Sabana Grande» — sabana grande, horizonte y nada más; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "lost_armoury",
+   "name": "Salitral",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Salitral» — salitral de donde se raspa sal para el ganado; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "lost_library",
+   "name": "El Varadero Nuevo",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Varadero Nuevo» — varadero abierto después del último huracán; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "lost_library_outpost",
+   "name": "La Punta del Brazo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Punta del Brazo» — punta de tierra donde el brazo se separa; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "lost_town",
+   "name": "Sabana de Agua",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Sabana de Agua» — sabana que se inunda seis meses; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "manhunter_base_override",
+   "name": "El Salero",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "villa grande",
+   "note": "«El Salero» — era de evaporación y almacén de sal; villa grande de Costa de la Sal, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "marker_nest_cower",
+   "name": "Mangle de Pie",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Mangle de Pie» — mangle que se deja de pie porque sostiene la orilla; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "megaprison",
+   "name": "Punta Seca",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Punta Seca» — punta sin agua dulce: se acarrea en canoa; pueblo de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "mercenary_base",
+   "name": "El Saladero",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«El Saladero» — saladero donde se sala el pescado para el trueque; caserío de El Río Grande, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "mercenary_camp",
+   "name": "La Feria",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«La Feria» — plaza de la feria de cuarenta días; caserío de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "military_outpost",
+   "name": "La Balanza",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«La Balanza» — casa de la balanza, donde se pesa y se firma; villa grande de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "mongrel",
+   "name": "Alto Yermo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "ciudad",
+   "note": "«Alto Yermo» — alto de suelo gastado, donde no sube el riego; ciudad de Los Altos, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "narko_s_trap",
+   "name": "Escarcha",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«Escarcha» — hoya donde la escarcha quema el cultivo; pueblo de Los Altos, con santuario de Los Velados."
+  },
+  {
+   "source_id": "nest_armoury_ruin",
+   "name": "Paso Ancho",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Paso Ancho» — paso ancho del ganado, de orilla a orilla; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_housecamp",
+   "name": "Paso del Ganado",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Paso del Ganado» — paso obligado de la ruta de la res; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_housecamp_fishman",
+   "name": "El Caballo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Caballo» — paraje del caballo: allí se remonta y se paga; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_king_gorillo",
+   "name": "Caballo Solo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Caballo Solo» — potrero de un solo caballo, el del patrón; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_lab_ruin",
+   "name": "Morichal Grande",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Morichal Grande» — morichal grande, sombra y agua en el verano; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_lab_ruin_gurglers",
+   "name": "Hato Nuevo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Hato Nuevo» — hato nuevo, todavía sin nombre de familia; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_library_ruin",
+   "name": "El Fundo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Fundo» — fundo de labranza con casa de bahareque; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_megaraptor",
+   "name": "La Mata",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Mata» — mata de monte, isla de sombra en la sabana; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_of_beak_things",
+   "name": "Punta de Piedra",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Punta de Piedra» — punta de piedra firme, única donde se puede amarrar; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_shek_military_ruins",
+   "name": "Mata de Sal",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Mata de Sal» — mata junto al saladar, donde se recoge sal; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_spiders",
+   "name": "La Trocha",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Trocha» — trocha abierta por la recua y el caballo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_spiders_bones",
+   "name": "Trocha Larga",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Trocha Larga» — trocha larga, dos días de caballo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nest_trashed_house",
+   "name": "Jagüey Solo",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Jagüey Solo» — jagüey de agua de lluvia, sin fondo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nestruin_holy_outpost",
+   "name": "El Jagüey",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Jagüey» — jagüey comunal, con bebedero de palo; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "new_kralia",
+   "name": "Ría Honda",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo chico",
+   "note": "«Ría Honda» — ría honda donde entra la marea con fuerza; pueblo chico de La Marisma, con santuario de Los Velados."
+  },
+  {
+   "source_id": "new_kralia_override",
+   "name": "Manglar Grande",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Manglar Grande» — manglar grande, despensa y muro del estero; caserío de La Marisma, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "nomads",
+   "name": "El Flete",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«El Flete» — casa de flete donde se contrata la recua y la chalupa; caserío de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "nowhere",
+   "name": "Manga Vieja",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Manga Vieja» — manga vieja de encierro, de palo podrido; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "okran_s_fist",
+   "name": "El Guante",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«El Guante» — caserío donde se cose el guante de reliquia; villa de Los Altos, con santuario de Los Velados."
+  },
+  {
+   "source_id": "okran_s_fist_override_cannibals",
+   "name": "La Escalera",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "ciudad",
+   "note": "«La Escalera» — ladera en escalones que hay que subir de uno en uno; ciudad de Los Altos, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_fist_override_half_destroyed",
+   "name": "Filo Largo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«Filo Largo» — filo largo que se camina contra el viento; pueblo de Los Altos, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_fist_override_half_destroyed_2",
+   "name": "Loma de Carbón",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«Loma de Carbón» — loma donde se quema carbón vegetal; pueblo de Los Altos, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_shield",
+   "name": "La Penitencia",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«La Penitencia» — subida de penitencia, de rodillas hasta el alto; villa de Los Altos, con santuario de Los Velados."
+  },
+  {
+   "source_id": "okran_s_shield_override_destroyed",
+   "name": "El Tablón",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«El Tablón» — tablón de tierra negra, bueno para el frijol; caserío de Los Altos, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_shield_override_empire",
+   "name": "Alta Niebla",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa",
+   "note": "«Alta Niebla» — parte alta donde la niebla no deja ver la casa de al lado; villa de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_shield_override_reavers",
+   "name": "Puente de Piedra",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Puente de Piedra» — puente de piedra, el único paso que aguanta la crecida; pueblo de Los Altos, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "okran_s_shield_override_shek",
+   "name": "La Papa Alta",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "pueblo",
+   "note": "«La Papa Alta» — siembra de papa de altura, la que paga la renta; pueblo de Los Altos, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "old_control_tower",
+   "name": "Rincón Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_fundidores",
+   "size": "pueblo chico",
+   "note": "«Rincón Alto» — rincón de arriba, último caserío del camino; pueblo chico de Los Altos, con horno de Los Fundidores."
+  },
+  {
+   "source_id": "old_empire_supply_outpost",
+   "name": "Tablón Chico",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Tablón Chico» — tablón chico, de una sola familia; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "old_empire_watchtower",
+   "name": "Tambor Solo",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Tambor Solo» — un solo tambor de tronco que llama a la faena; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "old_frontlines",
+   "name": "El Esterón",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa",
+   "note": "«El Esterón» — esterón de agua salobre y fondo de concha; villa de La Marisma, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "old_village",
+   "name": "Bajo Verde",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "caserío",
+   "note": "«Bajo Verde» — bajo verde de plátano y yuca; caserío de El Bajo Monte, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "old_village_2",
+   "name": "Quebrada del Yarumo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "caserío",
+   "note": "«Quebrada del Yarumo» — quebrada con yarumos en la orilla; caserío de El Bajo Monte, con terrazas de Los Terrazos."
+  },
+  {
+   "source_id": "police_barracks",
+   "name": "Media Cuesta",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "ciudad",
+   "note": "«Media Cuesta» — media ladera: ni arriba ni abajo, buen cruce; ciudad de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "police_hq",
+   "name": "La Ensenada",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "pueblo chico",
+   "note": "«La Ensenada» — ensenada de arena quieta, buena para varar; pueblo chico de Costa de la Sal, con estero de Los Consejos de Marea."
+  },
+  {
+   "source_id": "port_north",
+   "name": "Sombra del Monte",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Sombra del Monte» — borde del monte donde se descansa la carga; pueblo de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "port_north_override_destroyed",
+   "name": "La Palma Sola",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«La Palma Sola» — palma sola que sirve de referencia a los bogas; caserío de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "port_north_override_farm_town",
+   "name": "Chagra Baja",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "pueblo",
+   "note": "«Chagra Baja» — chagra baja, la que se inunda en la creciente; pueblo de El Bajo Monte, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "port_south",
+   "name": "Boca de Arena",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Boca de Arena» — boca de caño tapada por la arena; villa grande de El Río Grande, con aduana de La Contaduría. Pueblo retirado en el dato medido; el nombre queda reservado."
+  },
+  {
+   "source_id": "port_south_2",
+   "name": "El Verde",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«El Verde» — paraje donde todo verde es el mismo verde; pueblo de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "port_south_override_destroyed",
+   "name": "El Bejucal",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Bejucal» — bejucal de donde se saca cuerda; caserío de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "port_south_override_farm_town",
+   "name": "Teja Rota",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "pueblo",
+   "note": "«Teja Rota» — caserío donde la teja se remienda con zinc; pueblo de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "post_ancient_workshop",
+   "name": "El Tambor",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Tambor» — caserío del tambor, donde se canta la marea; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "raided_caravan",
+   "name": "Ciénaga Prieta",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«Ciénaga Prieta» — ciénaga de agua oscura y fondo de lodo; caserío de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "raider_camp",
+   "name": "La Honda",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "caserío",
+   "note": "«La Honda» — hoya honda con agua en el fondo; caserío de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "raider_camp_override",
+   "name": "La Junta",
+   "region": "magdalena",
+   "derived_region": true,
+   "theme_faction": "consejo_de_aguas",
+   "size": "pueblo",
+   "note": "«La Junta» — junta de compuerta: se decide el agua y se firma; pueblo de El Río Grande, con junta de El Consejo de Aguas. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "raptor_island",
+   "name": "Marea Llena",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Marea Llena» — paraje que solo se cruza con la marea arriba; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ravaged_hamlet",
+   "name": "Sombra Larga",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Sombra Larga» — paraje donde la sombra del monte no deja secar la ropa; villa grande de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "reaver_camp",
+   "name": "Paso del Viento",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«Paso del Viento» — paso donde el viento corre sin estorbo; villa de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "reaver_camp_override_destroyed",
+   "name": "Paso de la Res",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Paso de la Res» — paso de la res hacia el río; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "reaver_camp_south_hive_takeover",
+   "name": "Sabana Rala",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa",
+   "note": "«Sabana Rala» — sabana de pasto corto, la que primero se seca; villa de La Sabana, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "rebel_base",
+   "name": "El Playoncito",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«El Playoncito» — playón chico de arena que se cruza a pie en la sequía; caserío de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "rebirth",
+   "name": "Chorrera Chica",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«Chorrera Chica» — chorrera chica que hay que subir a canalete; villa de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "rebirth_override_destroyed",
+   "name": "La Vuelta",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo chico",
+   "note": "«La Vuelta» — vuelta del camino donde se descansa la carga; pueblo chico de Los Altos, con santuario de Los Velados. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "rebirth_override_takeover",
+   "name": "Barranco Prieto",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "pueblo",
+   "note": "«Barranco Prieto» — barranco oscuro que la corriente socava; pueblo de El Río Grande, con taller de Los Tóxicos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "red_sabre_hideout",
+   "name": "Alto del Moral",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Alto del Moral» — alto con un moral viejo de referencia; pueblo chico de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "reprogramming_workshop",
+   "name": "Plaza Vieja",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Plaza Vieja» — plaza vieja, mercado de los martes; pueblo chico de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "river_nest",
+   "name": "Bejuco Largo",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Bejuco Largo» — bejuco largo, el que se usa para amarrar canoa; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "rot",
+   "name": "El Canal Viejo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«El Canal Viejo» — canal viejo, dragado una vez y nunca más; pueblo de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "rot_override",
+   "name": "El Brazo Nuevo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Brazo Nuevo» — brazo abierto por la última crecida; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "ruin_fogman_resident",
+   "name": "Costa de Cuero",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Costa de Cuero» — costa donde se curte y se seca el cuero; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "ruin_warehouse",
+   "name": "El Rejón Chico",
+   "region": "llanos",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Rejón Chico» — rejón chico, puesto de dos vaqueros; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "ruined_control_tower",
+   "name": "La Quebrada Grande",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Quebrada Grande» — quebrada grande, la que se lleva el puente; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "ruined_farm",
+   "name": "La Reliquia",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa grande",
+   "note": "«La Reliquia» — casa de la reliquia, con guante obligatorio; villa grande de Los Altos, con santuario de Los Velados. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "ruined_holy_outpost",
+   "name": "Brazo Seco",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Brazo Seco» — brazo que se cerró y quedó de canal de lodo; caserío de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "ruined_tower",
+   "name": "Madre Vieja",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Madre Vieja» — madre vieja: el cauce que el río abandonó; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "scout_post",
+   "name": "La Chagra",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "caserío",
+   "note": "«La Chagra» — chagra comunal de yuca, maíz y plátano; caserío de El Bajo Monte, con taller de Los Tóxicos."
+  },
+  {
+   "source_id": "scraphouse",
+   "name": "El Bosque Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Bosque Alto» — bosque alto de niebla: leña y madera; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "secret_drug_farm",
+   "name": "El Derrumbe Chico",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Derrumbe Chico» — derrumbe chico que cada invierno se come un metro de camino; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "settled_nomad_village",
+   "name": "El Guandal",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«El Guandal» — guandal de agua quieta, madera dura y serpiente; pueblo de La Marisma, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "settled_nomads",
+   "name": "El Telar",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«El Telar» — taller de telar de lana, de oveja a ruana; pueblo de Los Altos, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "settled_nomads_override_empty",
+   "name": "Peña del Cóndor",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Peña del Cóndor» — peña donde anida el cóndor y nadie sube; caserío de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "shark",
+   "name": "Canoa Rota",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa",
+   "note": "«Canoa Rota» — caserío donde se remienda la canoa y se espera la crecida; villa de El Río Grande, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "shark_2",
+   "name": "Vega Arriba",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "pueblo",
+   "note": "«Vega Arriba» — vega de arriba, la que riega primero; pueblo de El Río Grande, con estero de Los Consejos de Marea."
+  },
+  {
+   "source_id": "shark_override_all_ded",
+   "name": "Playón de Piedra",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "pueblo chico",
+   "note": "«Playón de Piedra» — playón de piedra, malo para varar; pueblo chico de El Río Grande, con estero de Los Consejos de Marea. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "shark_override_blackshifter",
+   "name": "Vega Abajo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "pueblo",
+   "note": "«Vega Abajo» — vega de abajo, la que se lleva la crecida; pueblo de El Río Grande, con estero de Los Consejos de Marea. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "shark_override_grayflayer",
+   "name": "Paso de la Canoa",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "pueblo",
+   "note": "«Paso de la Canoa» — paso de la canoa, marcado con dos palos; pueblo de El Río Grande, con estero de Los Consejos de Marea. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "shek_ruins",
+   "name": "La Peñita",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "caserío",
+   "note": "«La Peñita» — peñita que sirve de mojón entre dos veredas; caserío de Los Altos, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "sho_battai",
+   "name": "Claro de Humo",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "ciudad",
+   "note": "«Claro de Humo» — claro abierto a machete, con humo de fogón; ciudad de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "sho_battai_override_cannibals",
+   "name": "Caño Oscuro",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "ciudad",
+   "note": "«Caño Oscuro» — caño de agua negra que no se ve el fondo; ciudad de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "sho_battai_override_half_destroyed",
+   "name": "Raudal Callado",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "ciudad",
+   "note": "«Raudal Callado» — raudal que suena poco y mata mucho; ciudad de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "sho_battai_override_malnourished",
+   "name": "Caño Claro",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Caño Claro» — caño de agua clara sobre arena blanca; villa grande de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "sho_battai_override_malnourished_half_destroyed",
+   "name": "La Fibra",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«La Fibra» — caserío de fibra para canasto, cuerda y techo; villa grande de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "sho_battai_override_malnourished_half_destroyed_2",
+   "name": "El Tinte",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«El Tinte» — caserío de tintes: corteza, hoja y semilla; villa grande de El Bajo Monte, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "sho_battai_override_prosperous",
+   "name": "Semilla Alta",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "ciudad",
+   "note": "«Semilla Alta» — banco de semilla de la terraza alta; ciudad de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "ska",
+   "name": "La Piedra Grande",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«La Piedra Grande» — piedra grande que parte el pueblo en dos; caserío de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "skimmer_nest",
+   "name": "La Chagra Nueva",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Chagra Nueva» — chagra abierta hace dos aguas; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "skinhouse",
+   "name": "La Marina Seca",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«La Marina Seca» — dársena que quedó sin agua cuando se movió el banco de arena; villa de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "skinhouse_hq_override_destroyed",
+   "name": "La Salinita",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Salinita» — salina chica de una sola familia; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "skinhouse_override_destroyed",
+   "name": "Caleta de Redes",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Caleta de Redes» — caleta donde se tienden y se remiendan redes; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "skinhouse_south_hive_takeover",
+   "name": "Salina Honda",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "villa grande",
+   "note": "«Salina Honda» — salina de fondo hondo, donde la sal se saca con pala larga; villa grande de Costa de la Sal, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "skinner_s_roam",
+   "name": "Aduana Vieja",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "ciudad",
+   "note": "«Aduana Vieja» — aduana de piedra que cobra el paso del puerto; ciudad de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "slave_farm_override_destroyed",
+   "name": "Alto de la Piedra",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Alto de la Piedra» — alto con una piedra clavada de señal; caserío de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "slave_farm_s_override_destroyed",
+   "name": "El Ancladero",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Ancladero» — fondeadero de arena limpia; caserío de Costa de la Sal, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "slave_farm_s_override_farm_town",
+   "name": "La Feria Vieja",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«La Feria Vieja» — plaza de feria que quedó tierra adentro cuando cambió el mar; pueblo de Costa de la Sal, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "slave_farm_south",
+   "name": "Muelle Chiquito",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Muelle Chiquito» — muelle de canalete, para botes chicos; pueblo de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "slave_market_override_destroyed",
+   "name": "El Caño del Medio",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Caño del Medio» — caño del medio, de agua quieta y pescado; caserío de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "slaver_camp",
+   "name": "El Alto Solo",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«El Alto Solo» — alto solo: una casa y el viento; caserío de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "small_skimmer_nest",
+   "name": "Chagra del Bajo",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Chagra del Bajo» — chagra del bajo, la que se anega primero; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "smugglers_bar",
+   "name": "Páramo de Lana",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Páramo de Lana» — páramo donde pastan las ovejas; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "sniper_tower",
+   "name": "Canalete Roto",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Canalete Roto» — varadero donde se remienda el canalete; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "south_stone_camp",
+   "name": "El Hielo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«El Hielo» — pozo de agua que amanece con hielo; pueblo de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "south_stone_camp_override_destroyed",
+   "name": "Bajo Grande",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«Bajo Grande» — bajo grande, tierra caliente de caña y plátano; caserío de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "southern_hive_village",
+   "name": "El Cocal",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "pueblo",
+   "note": "«El Cocal» — cocal de sombra que también es despensa; pueblo de Costa de la Sal, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "spider_camp_marker",
+   "name": "Conchal Grande",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Conchal Grande» — conchal grande, concha y carbón de mangle; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "spider_factory",
+   "name": "Aguacero",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Aguacero» — caserío que vive del aguacero de abril; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "spring",
+   "name": "El Mercado Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "consejo_de_aguas",
+   "size": "pueblo chico",
+   "note": "«El Mercado Alto» — mercado de la parte alta, donde llega la recua; pueblo chico de Los Altos, con junta de El Consejo de Aguas."
+  },
+  {
+   "source_id": "squin_override_destroyed",
+   "name": "La Chalupa",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«La Chalupa» — chalupa de carga, la única que sube el brazo; villa de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "squin_override_new_leader",
+   "name": "Vuelta del Palo",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "caserío",
+   "note": "«Vuelta del Palo» — vuelta del río donde un palo marca el canal; caserío de El Río Grande, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "squin_override_takeover",
+   "name": "Isla de Barro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«Isla de Barro» — isla de barro que la creciente rehace cada año; villa de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "squish",
+   "name": "Playón Grande",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«Playón Grande» — playón grande de arena, con cancha y tendedero; pueblo chico de El Río Grande, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "stack",
+   "name": "Boca de la Isla",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Boca de la Isla» — boca que se abre entre la isla y la orilla; caserío de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "stack_override_destroyed",
+   "name": "Caño de la Madre",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Caño de la Madre» — caño que sale de la madre vieja; caserío de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stack_override_takeover",
+   "name": "Ribera Baja",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "villa",
+   "note": "«Ribera Baja» — ribera baja, la que se inunda y fertiliza; villa de El Río Grande, con hato de La Guardia del Llano. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stack_override_takeover_2",
+   "name": "Paso del Barro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "villa",
+   "note": "«Paso del Barro» — paso de barro en la bajada a la orilla; villa de El Río Grande, con santuario de Los Velados. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_half_destroyed",
+   "name": "El Registro",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "ciudad",
+   "note": "«El Registro» — registro de tierras, deudas y nombres; ciudad de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_half_destroyed_2",
+   "name": "La Renta",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "ciudad",
+   "note": "«La Renta» — oficina de la renta, con libro y recibo; ciudad de Los Altos, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_malnourished",
+   "name": "Bajo la Peña",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "villa",
+   "note": "«Bajo la Peña» — caserío al abrigo de la peña, fuera del viento; villa de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_malnourished_half_destroyed",
+   "name": "Piedra de Molino",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Piedra de Molino» — piedra que se labra para moler maíz; pueblo de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_malnourished_half_destroyed_2",
+   "name": "El Molino Viejo",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«El Molino Viejo» — molino de agua que se remienda con piezas de a una; pueblo de Los Altos, con aduana de La Contaduría. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_takeover",
+   "name": "El Paso de la Sal",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "villa grande",
+   "note": "«El Paso de la Sal» — paso obligado de la recua de sal; villa grande de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stoat_override_yabuta",
+   "name": "El Tejar",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«El Tejar» — tejar donde la teja se quema con leña de retamo; pueblo de Los Altos, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stone_camp_ii",
+   "name": "Remanso del Caimán",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Remanso del Caimán» — remanso donde el caimán tiene su pozo; pueblo de El Río Grande, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "stone_camp_override_destroyed",
+   "name": "La Ribera del Barro",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "caserío",
+   "note": "«La Ribera del Barro» — ribera de barro bueno para el barro y la olla; caserío de El Río Grande, con aduana de La Contaduría. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stone_rat_village",
+   "name": "Boga de Noche",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Boga de Noche» — paraje de los bogas que reman de noche; pueblo chico de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "stone_rat_village_override",
+   "name": "El Bogadero",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Bogadero» — bogadero donde se relevan los que reman; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "stone_rat_village_takeover",
+   "name": "La Atarraya",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "pueblo",
+   "note": "«La Atarraya» — caserío de atarraya, donde se teje la red; pueblo de El Río Grande, con taller de Los Tóxicos."
+  },
+  {
+   "source_id": "strange_camp",
+   "name": "La Vuelta del Agua",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«La Vuelta del Agua» — vuelta donde el agua cambia de cauce; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "suspicious_lab",
+   "name": "La Sombra",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«La Sombra» — paraje de sombra permanente, fresco al mediodía; pueblo de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "swamp_ninja_base",
+   "name": "El Agua Turbia",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "cortocircuito",
+   "size": "pueblo chico",
+   "note": "«El Agua Turbia» — paraje donde el agua baja turbia y hay que dejarla asentar; pueblo chico de El Río Grande, con taller de Los Tóxicos."
+  },
+  {
+   "source_id": "swamp_raptor_nest",
+   "name": "Conchal Chico",
+   "region": "pacifico",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Conchal Chico» — conchal chico, de dos familias; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "swamp_village",
+   "name": "El Camalote",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "consejos_de_marea",
+   "size": "caserío",
+   "note": "«El Camalote» — camalote de hierba que baja flotando en la crecida; caserío de El Río Grande, con estero de Los Consejos de Marea."
+  },
+  {
+   "source_id": "swamped_lab",
+   "name": "El Peñón del Río",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Peñón del Río» — peñón que parte la corriente en dos; caserío de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "telbooze",
+   "name": "Quebrada de Humo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo",
+   "note": "«Quebrada de Humo» — quebrada con humo de horno de cal; pueblo de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "temple_outpost",
+   "name": "Piedra Chiquita",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Piedra Chiquita» — piedra chica, mojón de linderos; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "temple_outpost_2",
+   "name": "Salobre",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Salobre» — pozo de agua salada a un paso de la playa; villa grande de Costa de la Sal, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "the_bastion",
+   "name": "El Claro",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa",
+   "note": "«El Claro» — claro de sol en mitad del monte; villa de El Bajo Monte, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "the_forgotten_throne",
+   "name": "El Camino de Arriba",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Camino de Arriba» — camino de arriba, el de la recua; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "the_free_city",
+   "name": "Salto del Agua",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "consejo_de_aguas",
+   "size": "pueblo",
+   "note": "«Salto del Agua» — salto que se usa de molino y de baño; pueblo de Los Altos, con junta de El Consejo de Aguas."
+  },
+  {
+   "source_id": "the_great_fortress",
+   "name": "Ladera Fría",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "guardia_del_llano",
+   "size": "pueblo chico",
+   "note": "«Ladera Fría» — ladera que mira al norte y no ve el sol; pueblo chico de Los Altos, con hato de La Guardia del Llano."
+  },
+  {
+   "source_id": "the_hub",
+   "name": "El Paso Ancho",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "pueblo",
+   "note": "«El Paso Ancho» — paso ancho del río, de orilla a orilla; pueblo de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "the_old_prison",
+   "name": "El Cascarón",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«El Cascarón» — restos de un casco abierto como una concha; pueblo chico de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "throne_of_the_bugmaster",
+   "name": "Cangrejo de Barro",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Cangrejo de Barro» — caserío de cangrejo de barro y marea; caserío de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "tiny_settlement",
+   "name": "La Isla Larga",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«La Isla Larga» — isla larga de monte y playa, buena para sembrar; caserío de El Río Grande, con santuario de Los Velados."
+  },
+  {
+   "source_id": "tower_of_abuse",
+   "name": "Bajo Yermo",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "pueblo chico",
+   "note": "«Bajo Yermo» — bajo de tierra cansada junto al río; pueblo chico de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "tower_of_fog",
+   "name": "Cocal Solo",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo",
+   "note": "«Cocal Solo» — cocal solo, sin casa alrededor; pueblo de La Marisma, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "tower_of_goats",
+   "name": "El Raudal Verde",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Raudal Verde» — raudal de agua verde por la hoja podrida; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "tower_of_ninjas",
+   "name": "Chalupa Vieja",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«Chalupa Vieja» — chalupa vieja encallada, usada de casa; pueblo chico de El Río Grande, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "tower_of_spiders",
+   "name": "Sabana Seca",
+   "region": "llanos",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Sabana Seca» — sabana seca, la que no aguanta ganado; caserío de La Sabana, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "trade_outpost",
+   "name": "Quebrada Verde",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "arco_quemado",
+   "size": "pueblo chico",
+   "note": "«Quebrada Verde» — quebrada de agua verde por la hoja; pueblo chico de El Bajo Monte, con tribuna de La Banda del Sur."
+  },
+  {
+   "source_id": "trade_outpost_2",
+   "name": "Punta del Viento",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Punta del Viento» — punta donde el viento no para; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "trade_outpost_copy",
+   "name": "Agua de Piedra",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Agua de Piedra» — nacedero que sale entre piedra; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "trader_s_edge",
+   "name": "Cuchilla del Moral",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«Cuchilla del Moral» — cuchilla de morales viejos: sombra y leña; pueblo de Los Altos, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "trader_s_edge_override",
+   "name": "Tablón Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_terrazos",
+   "size": "villa grande",
+   "note": "«Tablón Alto» — tablón de tierra llana colgado en la ladera; villa grande de Los Altos, con terrazas de Los Terrazos. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "trader_s_edge_override_destroyed",
+   "name": "Hoya Honda",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«Hoya Honda» — hoya profunda que se calienta al mediodía; pueblo de Los Altos, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "trader_s_edge_override_malnourished",
+   "name": "Chorrera Fría",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo",
+   "note": "«Chorrera Fría» — chorrera de agua de páramo; pueblo de Los Altos, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "trader_s_edge_override_malnourished_1",
+   "name": "Piedra Parada",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "pueblo chico",
+   "note": "«Piedra Parada» — piedra parada en mitad del camino, mojón del pueblo; pueblo chico de Los Altos, en la ruta de Los Salineros. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "trader_s_edge_override_prosperous",
+   "name": "Páramo Seco",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "consejo_de_aguas",
+   "size": "villa grande",
+   "note": "«Páramo Seco» — páramo que ya no guarda agua; villa grande de Los Altos, con junta de El Consejo de Aguas. Variante de mundo (override): el mismo paraje con otro estado."
+  },
+  {
+   "source_id": "traders_edge",
+   "name": "Peña Blanca",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "la_contaduria",
+   "size": "villa grande",
+   "note": "«Peña Blanca» — peña clara que sirve de mirador y de límite; villa grande de Los Altos, con aduana de La Contaduría."
+  },
+  {
+   "source_id": "uc_military_outpost",
+   "name": "El Médano",
+   "region": "caribe",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "villa",
+   "note": "«El Médano» — médano que el viento cambia de sitio cada año; villa de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "vagrant_camp",
+   "name": "La Loma del Humo",
+   "region": "andina",
+   "derived_region": true,
+   "theme_faction": "los_terrazos",
+   "size": "caserío",
+   "note": "«La Loma del Humo» — loma del horno de cal, humo de día y de noche; caserío de Los Altos, con terrazas de Los Terrazos. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "watchtower",
+   "name": "Monte Alto",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "procesion_del_clavo",
+   "size": "caserío",
+   "note": "«Monte Alto» — monte alto que nunca se acabó de tumbar; caserío de Los Altos, con santuario de Los Velados."
+  },
+  {
+   "source_id": "waystation",
+   "name": "Puerto de la Sal",
+   "region": "magdalena",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«Puerto de la Sal» — puerto donde la sal sube de la costa en chalupa; caserío de El Río Grande, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "waystation_four",
+   "name": "Muelle de Piedra",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«Muelle de Piedra» — muelle de piedra y riel, lo único que no se pudrió; caserío de Costa de la Sal, en la ruta de Los Salineros. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "waystation_ruins",
+   "name": "El Horno",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "caserío",
+   "note": "«El Horno» — horno comunal donde se quema la cal; caserío de Los Altos, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "western_hive",
+   "name": "La Piangua",
+   "region": "pacifico",
+   "derived_region": false,
+   "theme_faction": "casa_de_la_niebla",
+   "size": "caserío",
+   "note": "«La Piangua» — caserío de piangua, donde se saca la concha del barro; caserío de La Marisma, con botica de La Casa de la Niebla."
+  },
+  {
+   "source_id": "white_eyebrow_camp",
+   "name": "El Muelle de Barro",
+   "region": "magdalena",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "pueblo chico",
+   "note": "«El Muelle de Barro» — muelle de barro y tablón, siempre a medio hacer; pueblo chico de El Río Grande, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "wolf_den",
+   "name": "Raudal de la Sombra",
+   "region": "amazonia",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«Raudal de la Sombra» — raudal que corre bajo el monte, sin sol; caserío de El Bajo Monte, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  },
+  {
+   "source_id": "workshop_complex",
+   "name": "El Horno de Cal",
+   "region": "andina",
+   "derived_region": false,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Horno de Cal» — horno de cal que abastece la construcción; caserío de Los Altos, tierra de nadie: no hay facción que cobre el paso."
+  },
+  {
+   "source_id": "world_s_end",
+   "name": "Raudal Grande",
+   "region": "amazonia",
+   "derived_region": false,
+   "theme_faction": "los_salineros",
+   "size": "villa grande",
+   "note": "«Raudal Grande» — raudal grande: hay que varar la canoa y cargar; villa grande de El Bajo Monte, en la ruta de Los Salineros."
+  },
+  {
+   "source_id": "your_outpost",
+   "name": "El Medanito",
+   "region": "caribe",
+   "derived_region": true,
+   "theme_faction": "sin_faccion",
+   "size": "caserío",
+   "note": "«El Medanito» — médano chico que cambia con cada temporal; caserío de Costa de la Sal, tierra de nadie: no hay facción que cobre el paso. Región derivada de la facción: el pueblo no tiene posición en ningún mundo."
+  }
+ ],
+ "reserve": [
+  {
+   "name": "Casa de Humo",
+   "region": "amazonia",
+   "theme_faction": "casa_de_la_niebla",
+   "note": "«Casa de Humo» — casa de humo, donde se seca la hoja sobre el fogón; en reserva para un asentamiento de El Bajo Monte."
+  },
+  {
+   "name": "El Herbario",
+   "region": "amazonia",
+   "theme_faction": "casa_de_la_niebla",
+   "note": "«El Herbario» — herbario de la Casa de la Niebla: hojas colgadas a secar; en reserva para un asentamiento de El Bajo Monte."
+  },
+  {
+   "name": "El Secreto",
+   "region": "amazonia",
+   "theme_faction": "casa_de_la_niebla",
+   "note": "«El Secreto» — caserío que no dice de dónde saca la medicina; en reserva para un asentamiento de El Bajo Monte."
+  },
+  {
+   "name": "Herbario Chico",
+   "region": "amazonia",
+   "theme_faction": "casa_de_la_niebla",
+   "note": "«Herbario Chico» — herbario chico de dos estantes; en reserva para un asentamiento de El Bajo Monte."
+  },
+  {
+   "name": "La Botica Alta",
+   "region": "amazonia",
+   "theme_faction": "casa_de_la_niebla",
+   "note": "«La Botica Alta» — botica de arriba, la que guarda el secreto de la planta; en reserva para un asentamiento de El Bajo Monte."
+  },
+  {
+   "name": "El Cable Suelto",
+   "region": "andina",
+   "theme_faction": "cortocircuito",
+   "note": "«El Cable Suelto» — caserío de cable robado y empalmes; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "El Faro Chico",
+   "region": "andina",
+   "theme_faction": "los_faros",
+   "note": "«El Faro Chico» — faro de tres aspas en el filo, visible de noche; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "El Salto Chico",
+   "region": "andina",
+   "theme_faction": "los_faros",
+   "note": "«El Salto Chico» — salto chico que mueve una turbina de 12 voltios; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "El Taller",
+   "region": "andina",
+   "theme_faction": "cortocircuito",
+   "note": "«El Taller» — taller de soldadura abierto a la calle; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "La Batería",
+   "region": "andina",
+   "theme_faction": "los_faros",
+   "note": "«La Batería» — banco de baterías y posta de frío de Los Faros; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "La Carga",
+   "region": "andina",
+   "theme_faction": "los_faros",
+   "note": "«La Carga» — casa de carga, con banco de celdas y guardia; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "La Chispa",
+   "region": "andina",
+   "theme_faction": "cortocircuito",
+   "note": "«La Chispa» — casa de la chispa: taller y asamblea a la vez; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "Posta de Luz",
+   "region": "andina",
+   "theme_faction": "los_faros",
+   "note": "«Posta de Luz» — posta donde se carga la batería y se paga la luz; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "Taller de Arriba",
+   "region": "andina",
+   "theme_faction": "cortocircuito",
+   "note": "«Taller de Arriba» — taller de arriba, el que repara radios; en reserva para un asentamiento de Los Altos."
+  },
+  {
+   "name": "El Trapo",
+   "region": "caribe",
+   "theme_faction": "arco_quemado",
+   "note": "«El Trapo» — trapo anudado en un palo, marca de barrio; en reserva para un asentamiento de Costa de la Sal."
+  },
+  {
+   "name": "La Cadena",
+   "region": "caribe",
+   "theme_faction": "procesion_del_clavo",
+   "note": "«La Cadena» — cadena arrastrada en penitencia por la playa; en reserva para un asentamiento de Costa de la Sal."
+  },
+  {
+   "name": "El Hato de la Palabra",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«El Hato de la Palabra» — hato donde se jura y se cumple, sin recibo; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "El Paso de la Palabra",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«El Paso de la Palabra» — paso donde la palabra empeñada vale más que el papel; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "El Rejón del Llano",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«El Rejón del Llano» — rejón plantado donde acampa la Guardia del Llano; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "El Remontadero",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«El Remontadero» — potrero de remonta de caballos; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "La Palabra",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«La Palabra» — casa de la palabra, donde se cierra un trato de ganado; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "Media Luna",
+   "region": "llanos",
+   "theme_faction": "guardia_del_llano",
+   "note": "«Media Luna» — media luna de palo en la puerta del corral; en reserva para un asentamiento de La Sabana."
+  },
+  {
+   "name": "Compuerta Baja",
+   "region": "magdalena",
+   "theme_faction": "consejo_de_aguas",
+   "note": "«Compuerta Baja» — compuerta baja, la que se abre primero en la crecida; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "El Horno Madre",
+   "region": "magdalena",
+   "theme_faction": "los_fundidores",
+   "note": "«El Horno Madre» — horno madre de los Fundidores, que nunca se apaga; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "El Paso del Flete",
+   "region": "magdalena",
+   "theme_faction": "consejo_de_aguas",
+   "note": "«El Paso del Flete» — paso donde se cobra el flete de la chalupa; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "El Yunque",
+   "region": "magdalena",
+   "theme_faction": "los_fundidores",
+   "note": "«El Yunque» — caserío del yunque, donde se endereza el hierro; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "La Boca del Agua",
+   "region": "magdalena",
+   "theme_faction": "consejo_de_aguas",
+   "note": "«La Boca del Agua» — boca del agua, donde se reparte el cauce; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "La Bodega de Sal",
+   "region": "magdalena",
+   "theme_faction": "los_salineros",
+   "note": "«La Bodega de Sal» — bodega de sal en la orilla, con techo de zinc; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "La Fundición",
+   "region": "magdalena",
+   "theme_faction": "los_fundidores",
+   "note": "«La Fundición» — fundición de chatarra de la Pausa; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "La Herrería",
+   "region": "magdalena",
+   "theme_faction": "los_fundidores",
+   "note": "«La Herrería» — herrería de orilla, con carbón y agua a mano; en reserva para un asentamiento de El Río Grande."
+  },
+  {
+   "name": "Canto de Marea",
+   "region": "pacifico",
+   "theme_faction": "consejos_de_marea",
+   "note": "«Canto de Marea» — caserío donde se guarda la memoria cantando la marea; en reserva para un asentamiento de La Marisma."
+  },
+  {
+   "name": "Casa de Marea",
+   "region": "pacifico",
+   "theme_faction": "consejos_de_marea",
+   "note": "«Casa de Marea» — casa de marea, sobre pilotes, con canoa amarrada; en reserva para un asentamiento de La Marisma."
+  },
+  {
+   "name": "La Veda",
+   "region": "pacifico",
+   "theme_faction": "consejos_de_marea",
+   "note": "«La Veda» — caserío que cierra el paso en veda de concha; en reserva para un asentamiento de La Marisma."
+  },
+  {
+   "name": "La Veda Larga",
+   "region": "pacifico",
+   "theme_faction": "consejos_de_marea",
+   "note": "«La Veda Larga» — veda larga: dos meses sin cortar mangle; en reserva para un asentamiento de La Marisma."
+  }
+ ]
+}
