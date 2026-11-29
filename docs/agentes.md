@@ -100,6 +100,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 16:35 | AB | **integrado** en `main` (`6a13312`): economía/loot (113 checks), suite 16. |
 | 2026-11-29 16:35 | J+++ | **integrado** en `main` (`6da9082`): `limb` por técnica y KO 75 s; 144 checks. |
 | 2026-11-29 16:55 | AD | **integrado** en `main` (`a885028`): arena 1 vs N con escuadra, slots y rotación; 51 checks, suite 17. |
+| 2026-11-29 17:10 | AE | **integrado** en `main` (`1393c66`): simulador de combate (57 checks); balance medido y defectos detectados. |
 
 ## Datos de trabajo en `lane-b`
 

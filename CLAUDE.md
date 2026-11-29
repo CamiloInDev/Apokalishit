@@ -90,6 +90,9 @@ tiempos y fórmulas, y se reimplementa.
   `docs/m2-combate.md`, 144 checks).
 - **Arena 1 vs N**: escuadra del árbitro, máximo de atacantes por `attack_slots`
   y rotación al KO (`game/scripts/arena_model.gd`, 51 checks).
+- **Balance medido**: simulador de duelos con el motor real; TTK 10 golpes /
+  24 s, bloqueo 59 % y 91.5 % de KO por stun (defecto en arreglo). Resultados y
+  decisiones en `docs/m2-balance.md` (`game/scripts/sim_combat.gd`, 57 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

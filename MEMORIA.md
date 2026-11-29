@@ -37,6 +37,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Economía M2 | ✅ 541 items, 159 listas de vendedor, 327 tiendas, 21 grupos de loot; 113 checks | `game/data/economy.json`, `game/scripts/economy.gd`, `docs/m2-economia.md` |
 | Limb/KO medidos | ✅ `limb` 0..4 por técnica (11 de 44) y KO de 75 s; 144 checks | `game/scripts/fighter.gd`, `game/data/combat.json`, `docs/m2-combate.md` |
 | Arena 1 vs N | ✅ escuadra del árbitro, slots y rotación al KO; 51 checks | `game/scripts/arena_model.gd`, `docs/m2-combate.md` |
+| Simulador de combate | ✅ 57 checks; TTK 10 golpes / 24 s, pero 91.5 % de KO por stun (en arreglo) | `game/scripts/sim_combat.gd`, `docs/m2-balance.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
 | Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
@@ -388,6 +389,7 @@ el juego.
 | 2026-11-29 | **Economía** (carril AB): 541 items, 159 listas, 327 tiendas y 21 grupos de loot; precio con margen medido y supuestos marcados; 113 checks |
 | 2026-11-29 | **Limb y KO** (carril J+++): `limb` 0..4 por técnica manda en la parte golpeada (11 de 44), KO por sangre 75 s, piernas/brazos deshabilitados; 144 checks |
 | 2026-11-29 | **Arena 1 vs N** (carril AD): escuadra del árbitro, máximo de atacantes por `attack_slots`, rotación al KO y HUD de escuadra; 51 checks |
+| 2026-11-29 | **Balance medido** (carril AE): simulador de 1000 duelos; TTK 10 golpes / 24 s, pero 91.5 % de KO por stun; bloqueo 59 % y dos defectos en `fighter.gd` (stun de bloqueo y brazo destruido) |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
