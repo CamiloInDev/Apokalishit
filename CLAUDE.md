@@ -149,6 +149,8 @@ tiempos y fórmulas, y se reimplementa.
 - **Regiones**: 6 regiones con cajas y corredor del río; 275 pueblos (172 medidos
   + 103 derivados) y 624 zonas asignados (`game/data/world_regions.json`,
   `town_regions.json`, `docs/m3-regiones.md`).
+- **Texto colombiano**: 504 líneas originales por facción y contexto
+  (`game/data/world_text.json`, `docs/m3-texto.md`); falta cablearlo al HUD.
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

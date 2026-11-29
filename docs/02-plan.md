@@ -156,6 +156,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Coordenadas: 403 colocaciones y 15.580 edificios (`docs/m3-mapa.md`).
   - [x] Regiones: 6 regiones, 275 pueblos y 624 zonas asignados
         (`docs/m3-regiones.md`).
+  - [x] Texto colombiano: 504 líneas originales por facción y contexto
+        (`docs/m3-texto.md`); falta cablearlo.
   - [x] Saludo NPC con el grafo medido y opciones en HUD, sin texto (130 checks).
   - [x] Enums de diálogo: 81 condiciones y 60 acciones (151/151 con nombre);
         49/81 evaluables con `world_state`.

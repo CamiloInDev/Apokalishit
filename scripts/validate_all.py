@@ -28,6 +28,7 @@ CHECKS = [
     ("regiones", ["validate_regions.py"]),
     ("tema del mundo", ["validate_theme.py"]),
     ("dialogo", ["validate_dialogue.py"]),
+    ("texto colombiano", ["validate_text.py"]),
     ("enums de dialogo", ["export_dialogue_enums.py", "--check"]),
     ("economia", ["validate_economy.py"]),
     ("tecnicas de mods", ["validate_combat_mods.py"]),

@@ -133,6 +133,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 23:35 | BC | **en curso**: 6 regiones sobre las coordenadas y `town_regions.json`. |
 | 2026-11-30 00:00 | BA | **integrado** en `main` (`76a997c`): facciones > razas (doctrina + ±10 %), 186 checks, suite 31. |
 | 2026-11-30 00:15 | BC | **integrado** en `main` (`6e1221c`): regiones (275 pueblos, 624 zonas); validador único 18 OK. |
+| 2026-11-30 00:30 | BD | **integrado** en `main` (`1bcaf17`): texto colombiano (504 líneas); validador único 19 OK. |
 
 ## Datos de trabajo en `lane-b`
 
