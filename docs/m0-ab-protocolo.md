@@ -5,6 +5,9 @@
 > fija **cómo se vota y cómo se decide** antes de mirar los resultados.
 > Actualizado al añadir el clip lateral y `--mods`: ahora hay **dos muestras**
 > (sagital y lateral) y se deciden por separado.
+>
+> **Para quien va a votar:** [`m0-ab-como-votar.md`](m0-ab-como-votar.md)
+> (qué se compara, teclas, cuánto tarda y qué no demuestra).
 
 ## 1. Qué se compara
 
