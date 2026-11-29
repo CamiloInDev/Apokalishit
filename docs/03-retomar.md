@@ -89,7 +89,8 @@ Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== BOTIN OK ==`, `== CALIDAD ARMADURA OK ==`, `== DIALOGO OK ==` y
 `== TRATAMIENTO OK ==`, `== EQUIPO LUCHADOR OK ==`, `== INVENTARIO OK ==` y
 `== GUARDADO OK ==`, `== IA ENEMIGA OK ==`, `== SALUDO OK ==`,
-`== EFECTOS OK ==` y `== MAPA POSICIONES OK ==`, y exit 0.
+`== EFECTOS OK ==`, `== MAPA POSICIONES OK ==` y `== PERFIL FACCIONES OK ==`,
+y exit 0.
 Cubre: hesitate, impacto, bloqueo, cancelación,
 combo, eventos, selector por pesos, remapeo temporal, recorte a `playback_s`,
 las 44 técnicas, el `.glb` (huesos, skin, katana en `hand.R`), el clip de hueso

@@ -160,6 +160,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Efectos de diálogo: relación, dinero, items, lock y fin (131 checks).
   - [x] Mundo colombiano serio: La Pausa, 6 regiones y 12 facciones
         (`docs/m3-colombia.md`); **facciones > razas**.
+  - [x] Facciones en combate: doctrina + ±10 % (Velados no retroceden,
+        Tóxicos huyen; 186 checks).
 
 ## Riesgos conocidos
 

@@ -51,6 +51,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Enums de diálogo | ✅ 81 condiciones, 60 acciones y 8 hablantes; 49/81 condiciones evaluadas con nombre | `game/data/dialogue_enums.json`, `docs/m3-dialogo-ghidra.md` |
 | Efectos de diálogo | ✅ relación, dinero, items, lock y fin; 131 checks | `game/scripts/dialogue_effects.gd`, `docs/m3-dialogo.md` |
 | Mundo colombiano | ✅ 6 regiones, 12 facciones y 8 asentamientos; tema validado | `docs/m3-colombia.md`, `game/data/world_theme.json` |
+| Facciones mecánica | ✅ doctrina + ±10 %; Velados no retroceden, Tóxicos huyen; 186 checks | `game/scripts/faction_profile.gd`, `docs/m3-colombia.md` |
 | Posiciones en world_map | ✅ distancia, más cercano, radio y zona; 177 checks | `game/scripts/world_map.gd`, `docs/m3-mapa.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Comparación de clips | ✅ 78 checks; sagital 1.39 marcas / 4.53 curva; 6 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
@@ -61,7 +62,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 30 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 31 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -292,7 +293,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 30 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones)
+re game -Test       :: 31 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -434,6 +435,7 @@ el juego.
 | 2026-11-29 | **Efectos de diálogo** (carril AY): relación, dinero, items, lock y fin; 131 checks; dinero/lock aún en sesión |
 | 2026-11-29 | **Posiciones en world_map** (carril AS2): distancia, más cercano, radio y zona sobre 403 colocaciones; 177 checks |
 | 2026-11-29 | **Mundo colombiano** (carril AZ): tono serio, La Pausa, 6 regiones, 12 facciones y 8 asentamientos; **facciones > razas**; tema validado |
+| 2026-11-29 | **Facciones en combate** (carril BA): doctrina + multiplicadores 0.9–1.1; Velados no retroceden y Tóxicos huyen; 186 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -446,7 +448,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (30 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (31 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
@@ -455,7 +457,7 @@ el juego.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK / ARMADURA OK / IA ESCUADRA OK / CLIP SELECTOR OK / ECONOMIA OK / ESCUADRA OK / MUNDO OK / CLIP DESCENDENTE OK / BOTIN OK / CALIDAD ARMADURA OK / DIALOGO OK / TRATAMIENTO OK / EQUIPO LUCHADOR OK / INVENTARIO OK / GUARDADO OK / IA ENEMIGA OK / SALUDO OK / EFECTOS OK / MAPA POSICIONES OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK / ARMADURA OK / IA ESCUADRA OK / CLIP SELECTOR OK / ECONOMIA OK / ESCUADRA OK / MUNDO OK / CLIP DESCENDENTE OK / BOTIN OK / CALIDAD ARMADURA OK / DIALOGO OK / TRATAMIENTO OK / EQUIPO LUCHADOR OK / INVENTARIO OK / GUARDADO OK / IA ENEMIGA OK / SALUDO OK / EFECTOS OK / MAPA POSICIONES OK / PERFIL FACCIONES OK.
 2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect

@@ -131,6 +131,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 23:35 | BA | **en curso**: `FactionProfile` y facciones > razas en `fighter`/`enemy_ai` (doctrina + ±10 %). |
 | 2026-11-29 23:35 | BB | **en curso**: topónimos colombianos para los 348 pueblos. |
 | 2026-11-29 23:35 | BC | **en curso**: 6 regiones sobre las coordenadas y `town_regions.json`. |
+| 2026-11-30 00:00 | BA | **integrado** en `main` (`76a997c`): facciones > razas (doctrina + ±10 %), 186 checks, suite 31. |
 
 ## Datos de trabajo en `lane-b`
 

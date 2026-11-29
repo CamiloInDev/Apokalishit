@@ -79,7 +79,7 @@ func _initialize() -> void:
 	_test_director()
 	_test_smoke(consts, presets)
 	if failures == 0:
-		print("\n== FACCIONES OK ==")
+		print("\n== PERFIL FACCIONES OK ==")
 	else:
 		print("\n== FALLOS FACCIONES: %d ==" % failures)
 	quit(0 if failures == 0 else 1)
