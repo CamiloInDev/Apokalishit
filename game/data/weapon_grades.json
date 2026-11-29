@@ -1,0 +1,1460 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/export_weapon_grades.py",
+  "source": "re/kenshi/dumps/type_51.csv (typecode 51, WEAPON_MANUFACTURER) + type_50.csv (typecode 50, MATERIAL_SPECS_WEAPON) + mods; fusionado por strid",
+  "merge": {
+   "order": [
+    "base",
+    "rebirth",
+    "Newwworld",
+    "Dialogue"
+   ],
+   "rule": "por strid, campo a campo; un campo vacio no sobrescribe",
+   "files": {
+    "manufacturers": [
+     "re/kenshi/dumps/type_51.csv",
+     "re/kenshi/dumps/mods/rebirth/type_51.csv",
+     "re/kenshi/dumps/mods/Newwworld/type_51.csv"
+    ],
+    "materials": [
+     "re/kenshi/dumps/type_50.csv",
+     "re/kenshi/dumps/mods/rebirth/type_50.csv",
+     "re/kenshi/dumps/mods/Newwworld/type_50.csv"
+    ]
+   },
+   "rows": {
+    "manufacturers": {
+     "base": 7,
+     "rebirth": 10,
+     "Newwworld": 1
+    },
+    "materials": {
+     "base": 22,
+     "rebirth": 23,
+     "Newwworld": 4
+    }
+   },
+   "manufacturers": {
+    "patched_by_mods": 7,
+    "patched_by_source": {
+     "base": 0,
+     "rebirth": 7,
+     "Newwworld": 1,
+     "Dialogue": 0
+    },
+    "skipped": {
+     "no_strid": 0,
+     "no_name": 0
+    }
+   },
+   "materials": {
+    "patched_by_mods": 20,
+    "patched_by_source": {
+     "base": 0,
+     "rebirth": 20,
+     "Newwworld": 0,
+     "Dialogue": 0
+    },
+    "skipped": {
+     "no_strid": 0,
+     "no_name": 0
+    }
+   }
+  },
+  "counts": {
+   "manufacturers": 10,
+   "materials": 29,
+   "total": 39,
+   "materials_referenced": 23,
+   "materials_without_level": 6,
+   "manufacturer_models": 26,
+   "manufacturer_weapon_types": 161,
+   "manufacturer_weapon_types_resolved": 161,
+   "by_source": {
+    "base": 29,
+    "rebirth": 6,
+    "Newwworld": 4,
+    "Dialogue": 0
+   }
+  },
+  "fields": {
+   "cut_mod": "float.cut damage mod del fabricante (multiplicador, 1.0 = sin cambio)",
+   "blunt_mod": "float.blunt damage mod del fabricante (multiplicador)",
+   "price_mod": "float.price mod del fabricante (1.0 = precio medio)",
+   "weight_mod": "float.weight mod del fabricante (multiplicador del peso)",
+   "min_cut": "long.min cut damage del fabricante (suelo de dano de corte, absoluto)",
+   "overall_level": "val0 de ref.weapon models del fabricante (nivel global 1-100 del modelo); no es un campo de MATERIAL_SPECS_WEAPON",
+   "craft_list_fixed": "bool.craft list fixed (los modelos viejos siguen fabricables)",
+   "overall_scale": "float.overall scale (escala de la malla del modelo)",
+   "scale_length": "float.scale length",
+   "scale_thickness": "float.scale thickness",
+   "scale_width": "float.scale width",
+   "specular_mult": "float.specular mult (0 = sin brillo)",
+   "attack_mod": "long.attack mod (bonus/penalizacion a la skill de ataque)",
+   "defence_mod": "long.defence mod (bonus/penalizacion a la skill de defensa)"
+  },
+  "derived_fields": {
+   "id": "slug de name; si dos registros chocan, el primero por strid conserva el id y el siguiente recibe _2, _3",
+   "weapon_models": "refs de type_51 resueltas contra los materiales fusionados (nivel y probabilidad)",
+   "weapon_type_ids": "refs de type_51 resueltas contra game/data/weapons.json (solo entrada, sin tocar el fichero)",
+   "used_by": "fabricantes que listan este modelo en ref.weapon models",
+   "aliases": "nombres que el registro tuvo en otras fuentes (renombrados por mods)",
+   "min_cut": "se emite tal cual (entero); su efecto exacto en el dano no esta verificado"
+  },
+  "missing_fields": {
+   "manufacturers": [
+    "faction owner"
+   ],
+   "materials": [],
+   "not_in_any_source": [
+    "value_mult (no existe: el multiplicador de precio es price_mod)",
+    "cut_mod/blunt_mod/price_mod/weight_mod/min_cut en un modelo (solo los tiene el fabricante)",
+    "overall_level en MATERIAL_SPECS_WEAPON (vive en ref.weapon models del fabricante)"
+   ]
+  },
+  "excluded_fields": [
+   "string.company description y string.description: texto del juego",
+   "filename.metalness map / normal map / texture map: rutas a assets de Kenshi"
+  ],
+  "notes": [
+   "cut_mod/blunt_mod/weight_mod/price_mod son MULTIPLICADORES relativos al arma base (weapons.json), no dano absoluto",
+   "min_cut es un entero absoluto (1 en todos los registros del volcado); no se suma al dano final sin verificar",
+   "el nivel 1-100 de un modelo lo pone el fabricante en ref.weapon models; un modelo puede no estar referenciado (overall_level null)",
+   "el merge puede revertir un renombrado: si un mod posterior repite el nombre de base, gana ese; el otro queda en aliases",
+   "solo se exportan numeros, strid y nombres: ni descripciones ni rutas de textura"
+  ]
+ },
+ "manufacturers": [
+  {
+   "id": "ancient",
+   "name": "Ancient",
+   "kind": "manufacturer",
+   "strid": "917-gamedata.base",
+   "cut_mod": 0.9,
+   "blunt_mod": 1.0,
+   "price_mod": 0.8,
+   "weight_mod": 0.7,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "918-gamedata.base",
+     "id": "mid_grade_salvage",
+     "name": "Mid-Grade Salvage",
+     "level": 15,
+     "chance": 100
+    },
+    {
+     "strid": "925-gamedata.base",
+     "id": "old_refitted_blade",
+     "name": "Old Refitted Blade",
+     "level": 20,
+     "chance": 100
+    },
+    {
+     "strid": "926-gamedata.base",
+     "id": "refitted_blade",
+     "name": "Refitted Blade",
+     "level": 25,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "topper",
+    "katana",
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "fragment_axe",
+    "heavy_jitte",
+    "heavy_polearm",
+    "holed_sabre",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "paladin_s_cross",
+    "polearm",
+    "spiked_club",
+    "staff",
+    "short_cleaver"
+   ],
+   "aliases": [
+    "Metal Purity"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "animal",
+   "name": "animal",
+   "kind": "manufacturer",
+   "strid": "43917-rebirth.mod",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 1.0,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "48678-rebirth.mod",
+     "id": "animal_2",
+     "name": "animal",
+     "level": 0,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "robot_spider_type",
+    "spider_type",
+    "wakizashi"
+   ],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "catun_scrapmaster",
+   "name": "Catun Scrapmaster",
+   "kind": "manufacturer",
+   "strid": "1057-gamedata.base",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.2,
+   "price_mod": 1.2,
+   "weight_mod": 1.2,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "1058-gamedata.base",
+     "id": "catun_no_1",
+     "name": "Catun No.1",
+     "level": 30,
+     "chance": 100
+    },
+    {
+     "strid": "1061-gamedata.base",
+     "id": "catun_no_2",
+     "name": "Catun No.2",
+     "level": 35,
+     "chance": 100
+    },
+    {
+     "strid": "1060-gamedata.base",
+     "id": "catun_no_3",
+     "name": "Catun No.3",
+     "level": 40,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "topper",
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "heavy_jitte",
+    "heavy_polearm",
+    "holed_sabre",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "katana",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "ninja_blade",
+    "paladin_s_cross",
+    "polearm",
+    "spiked_club",
+    "staff",
+    "wakizashi",
+    "short_cleaver"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "cross",
+   "name": "Cross",
+   "kind": "manufacturer",
+   "strid": "52288-rebirth.mod",
+   "cut_mod": 1.1,
+   "blunt_mod": 1.0,
+   "price_mod": 2.0,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "52293-rebirth.mod",
+     "id": "meitou",
+     "name": "Meitou",
+     "level": 100,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "holed_sabre",
+    "heavy_jitte",
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "fragment_axe",
+    "guardless_katana",
+    "heavy_polearm",
+    "horse_chopper",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "katana",
+    "long_cleaver",
+    "longsword",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "ninja_blade",
+    "nodachi",
+    "paladin_s_cross",
+    "plank",
+    "polearm",
+    "ringed_sabre",
+    "spiked_club",
+    "staff",
+    "wakizashi",
+    "short_cleaver",
+    "topper"
+   ],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "edgewalkers",
+   "name": "Edgewalkers",
+   "kind": "manufacturer",
+   "strid": "1070-gamedata.base",
+   "cut_mod": 1.1,
+   "blunt_mod": 1.0,
+   "price_mod": 1.4,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "1068-gamedata.base",
+     "id": "edge_type_1",
+     "name": "Edge Type 1",
+     "level": 70,
+     "chance": 100
+    },
+    {
+     "strid": "1069-gamedata.base",
+     "id": "edge_type_3",
+     "name": "Edge Type 3",
+     "level": 80,
+     "chance": 100
+    },
+    {
+     "strid": "1071-gamedata.base",
+     "id": "edge_type_2",
+     "name": "Edge Type 2",
+     "level": 75,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "heavy_jitte",
+    "heavy_polearm",
+    "holed_sabre",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "ninja_blade",
+    "paladin_s_cross",
+    "polearm",
+    "spiked_club",
+    "staff"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "expired",
+   "name": "Expired-",
+   "kind": "manufacturer",
+   "strid": "52294-rebirth.mod",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 1.0,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "916-gamedata.base",
+     "id": "rusting_blade_2",
+     "name": "Rusting blade-",
+     "level": 5,
+     "chance": 100
+    },
+    {
+     "strid": "929-gamedata.base",
+     "id": "industrial_007",
+     "name": "Industrial 007",
+     "level": 30,
+     "chance": 100
+    },
+    {
+     "strid": "1072-gamedata.base",
+     "id": "merchants_blade",
+     "name": "Merchants Blade",
+     "level": 20,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "homemade",
+   "name": "Homemade",
+   "kind": "manufacturer",
+   "strid": "PLAYER_WEAPONS",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 1.0,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "930-gamedata.base",
+     "id": "mk_iii",
+     "name": "Mk III",
+     "level": 60,
+     "chance": 100
+    },
+    {
+     "strid": "1059-gamedata.base",
+     "id": "mk_i",
+     "name": "Mk I",
+     "level": 50,
+     "chance": 100
+    },
+    {
+     "strid": "1067-gamedata.base",
+     "id": "mk_ii",
+     "name": "Mk II",
+     "level": 55,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "heavy_jitte",
+    "heavy_polearm",
+    "holed_sabre",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "paladin_s_cross",
+    "polearm",
+    "spiked_club",
+    "staff",
+    "short_cleaver"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "old_eye_blades",
+   "name": "Old-Eye Blades",
+   "kind": "manufacturer",
+   "strid": "927-gamedata.base",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 1.2,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "930-gamedata.base",
+     "id": "mk_iii",
+     "name": "Mk III",
+     "level": 60,
+     "chance": 100
+    },
+    {
+     "strid": "1067-gamedata.base",
+     "id": "mk_ii",
+     "name": "Mk II",
+     "level": 55,
+     "chance": 100
+    },
+    {
+     "strid": "1059-gamedata.base",
+     "id": "mk_i",
+     "name": "Mk I",
+     "level": 50,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "katana"
+   ],
+   "aliases": [
+    "Skeleton Smiths"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth",
+    "Newwworld"
+   ]
+  },
+  {
+   "id": "truth_two",
+   "name": "Truth Two-",
+   "kind": "manufacturer",
+   "strid": "1163-gamedata.base",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 1.0,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "1063-gamedata.base",
+     "id": "mk_v",
+     "name": "Mk V",
+     "level": 50,
+     "chance": 100
+    },
+    {
+     "strid": "1064-gamedata.base",
+     "id": "mk_iv",
+     "name": "Mk IV",
+     "level": 45,
+     "chance": 100
+    },
+    {
+     "strid": "1065-gamedata.base",
+     "id": "mk_vi",
+     "name": "Mk VI",
+     "level": 55,
+     "chance": 100
+    },
+    {
+     "strid": "1062-gamedata.base",
+     "id": "mk_0",
+     "name": "Mk 0",
+     "level": 40,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "topper",
+    "horse_chopper",
+    "katana",
+    "fragment_axe",
+    "long_cleaver",
+    "longsword",
+    "plank",
+    "ringed_sabre",
+    "nodachi",
+    "wakizashi"
+   ],
+   "aliases": [
+    "Truth Two"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "unknown",
+   "name": "Unknown",
+   "kind": "manufacturer",
+   "strid": "912-gamedata.base",
+   "cut_mod": 1.0,
+   "blunt_mod": 1.0,
+   "price_mod": 0.3,
+   "weight_mod": 1.0,
+   "min_cut": 1,
+   "weapon_models": [
+    {
+     "strid": "913-gamedata.base",
+     "id": "rusted_junk",
+     "name": "Rusted Junk",
+     "level": 5,
+     "chance": 100
+    },
+    {
+     "strid": "914-gamedata.base",
+     "id": "rusting_blade",
+     "name": "Rusting Blade",
+     "level": 10,
+     "chance": 100
+    }
+   ],
+   "weapon_type_ids": [
+    "topper",
+    "katana",
+    "wakizashi",
+    "combat_cleaver",
+    "desert_sabre",
+    "falling_sun",
+    "flesh_cleaver",
+    "foreign_sabre",
+    "fragment_axe",
+    "guardless_katana",
+    "heavy_jitte",
+    "heavy_polearm",
+    "holed_sabre",
+    "iron_club",
+    "iron_stick",
+    "jitte",
+    "long_cleaver",
+    "mercenary_club",
+    "moon_cleaver",
+    "naginata",
+    "naginata_katana",
+    "nodachi",
+    "paladin_s_cross",
+    "plank",
+    "polearm",
+    "spiked_club",
+    "staff",
+    "short_cleaver"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "id": "001",
+   "name": "001",
+   "kind": "material",
+   "strid": "920-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 0.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "animal_2",
+   "name": "animal",
+   "kind": "material",
+   "strid": "48678-rebirth.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 0,
+   "used_by": [
+    "animal"
+   ],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "catun_no_1",
+   "name": "Catun No.1",
+   "kind": "material",
+   "strid": "1058-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 30,
+   "used_by": [
+    "catun_scrapmaster"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "catun_no_2",
+   "name": "Catun No.2",
+   "kind": "material",
+   "strid": "1061-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 35,
+   "used_by": [
+    "catun_scrapmaster"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "catun_no_3",
+   "name": "Catun No.3",
+   "kind": "material",
+   "strid": "1060-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 40,
+   "used_by": [
+    "catun_scrapmaster"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "crossbow",
+   "name": "crossbow",
+   "kind": "material",
+   "strid": "53644-rebirth.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "eagle_s_cross",
+   "name": "Eagle's Cross",
+   "kind": "material",
+   "strid": "66291-Newwworld.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "edge_type_1",
+   "name": "Edge Type 1",
+   "kind": "material",
+   "strid": "1068-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 70,
+   "used_by": [
+    "edgewalkers"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "edge_type_2",
+   "name": "Edge Type 2",
+   "kind": "material",
+   "strid": "1071-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 75,
+   "used_by": [
+    "edgewalkers"
+   ],
+   "aliases": [
+    "Edge Type 4"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "edge_type_3",
+   "name": "Edge Type 3",
+   "kind": "material",
+   "strid": "1069-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 80,
+   "used_by": [
+    "edgewalkers"
+   ],
+   "aliases": [
+    "Edge Type 5"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "handheld_crossbow",
+   "name": "Handheld Crossbow",
+   "kind": "material",
+   "strid": "66170-Newwworld.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "industrial_007",
+   "name": "Industrial 007",
+   "kind": "material",
+   "strid": "929-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 30,
+   "used_by": [
+    "expired"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "meitou",
+   "name": "Meitou",
+   "kind": "material",
+   "strid": "52293-rebirth.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 100,
+   "used_by": [
+    "cross"
+   ],
+   "source": "rebirth",
+   "patched_by": []
+  },
+  {
+   "id": "merchants_blade",
+   "name": "Merchants Blade",
+   "kind": "material",
+   "strid": "1072-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 20,
+   "used_by": [
+    "expired"
+   ],
+   "source": "base",
+   "patched_by": []
+  },
+  {
+   "id": "mid_grade_salvage",
+   "name": "Mid-Grade Salvage",
+   "kind": "material",
+   "strid": "918-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 15,
+   "used_by": [
+    "ancient"
+   ],
+   "aliases": [
+    "002"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_0",
+   "name": "Mk 0",
+   "kind": "material",
+   "strid": "1062-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 40,
+   "used_by": [
+    "truth_two"
+   ],
+   "aliases": [
+    "Mk III"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_i",
+   "name": "Mk I",
+   "kind": "material",
+   "strid": "1059-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 50,
+   "used_by": [
+    "homemade",
+    "old_eye_blades"
+   ],
+   "aliases": [
+    "Catun No.4"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_ii",
+   "name": "Mk II",
+   "kind": "material",
+   "strid": "1067-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 55,
+   "used_by": [
+    "homemade",
+    "old_eye_blades"
+   ],
+   "aliases": [
+    "Industrial 005"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_iii",
+   "name": "Mk III",
+   "kind": "material",
+   "strid": "930-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 60,
+   "used_by": [
+    "homemade",
+    "old_eye_blades"
+   ],
+   "aliases": [
+    "Industrial 008"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_iv",
+   "name": "Mk IV",
+   "kind": "material",
+   "strid": "1064-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 45,
+   "used_by": [
+    "truth_two"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_v",
+   "name": "Mk V",
+   "kind": "material",
+   "strid": "1063-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 50,
+   "used_by": [
+    "truth_two"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "mk_vi",
+   "name": "Mk VI",
+   "kind": "material",
+   "strid": "1065-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 55,
+   "used_by": [
+    "truth_two"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "old_refitted_blade",
+   "name": "Old Refitted Blade",
+   "kind": "material",
+   "strid": "925-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 20,
+   "used_by": [
+    "ancient"
+   ],
+   "aliases": [
+    "003"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "refitted_blade",
+   "name": "Refitted Blade",
+   "kind": "material",
+   "strid": "926-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": true,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 25,
+   "used_by": [
+    "ancient"
+   ],
+   "aliases": [
+    "Industrial 004"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "rusted_junk",
+   "name": "Rusted Junk",
+   "kind": "material",
+   "strid": "913-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": -1,
+   "defence_mod": -1,
+   "overall_level": 5,
+   "used_by": [
+    "unknown"
+   ],
+   "aliases": [
+    "Totally rusted junk"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "rusting_blade",
+   "name": "Rusting Blade",
+   "kind": "material",
+   "strid": "914-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": 10,
+   "used_by": [
+    "unknown"
+   ],
+   "aliases": [
+    "Rusted junk"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "rusting_blade_2",
+   "name": "Rusting blade-",
+   "kind": "material",
+   "strid": "916-gamedata.base",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": -1,
+   "defence_mod": -1,
+   "overall_level": 5,
+   "used_by": [
+    "expired"
+   ],
+   "aliases": [
+    "Rusting blade"
+   ],
+   "source": "base",
+   "patched_by": [
+    "rebirth"
+   ]
+  },
+  {
+   "id": "spring_bat",
+   "name": "Spring-Bat",
+   "kind": "material",
+   "strid": "95869-Newwworld.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "Newwworld",
+   "patched_by": []
+  },
+  {
+   "id": "tooth_pick",
+   "name": "Tooth Pick",
+   "kind": "material",
+   "strid": "66533-Newwworld.mod",
+   "cut_mod": null,
+   "blunt_mod": null,
+   "price_mod": null,
+   "weight_mod": null,
+   "min_cut": null,
+   "craft_list_fixed": false,
+   "overall_scale": 1.0,
+   "scale_length": 1.0,
+   "scale_thickness": 1.0,
+   "scale_width": 1.0,
+   "specular_mult": 1.0,
+   "attack_mod": 0,
+   "defence_mod": 0,
+   "overall_level": null,
+   "used_by": [],
+   "source": "Newwworld",
+   "patched_by": []
+  }
+ ]
+}
