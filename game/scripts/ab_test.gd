@@ -7,14 +7,27 @@ extends Node3D
 ##
 ##   measured  el clip retimeado a los tiempos medidos de Kenshi
 ##             (0 -> hesitate_s -> impact_s -> playback_s)
-##   uniform   el mismo clip con las 4 poses repartidas por igual
+##   uniform   el mismo clip con las mismas poses repartidas por igual
 ##             (0 -> 33% -> 66% -> 100% de la duracion): el control
 ##
-## A y B se asignan al azar en cada intento. El orden queda en el CSV, no en
-## pantalla: el que mira solo ve "A" y "B". Si `measured` no gana, el feel no es
-## Kenshi y hay que ajustar con datos, no a ojo.
+## DISENO CONTRA SESGOS (v2)
+## -------------------------
+## 1. La ETIQUETA (A/B) y el ORDEN de presentacion son independientes: en unos
+##    intentos se ve A primero y en otros B primero. Asi "elegir siempre el
+##    segundo" no se disfraza de preferencia por una variante.
+## 2. Hay una salida honesta: 4 = "eran iguales". Si el que mira no distingue,
+##    se registra como tal y no se le fuerza a votar.
+## 3. Los pares IDENTICOS (cuando el retime medido ya es uniforme) se excluyen
+##    por defecto con `--controls`; antes gastaban intentos y ensuciaban el
+##    analisis.
+## 4. `--rounds=N` repite la lista N veces (cada ronda barajada) para tener
+##    potencia estadistica sin aburrir con la misma tecnica seguida.
 ##
-## Controles:  1 = gano A   2 = gano B   3 = igual   R = repetir   ESC = salir
+## El orden real queda en el CSV, nunca en pantalla. Si `measured` no gana, el
+## feel no es Kenshi y hay que ajustar con datos, no a ojo.
+##
+## Controles:  1 = gano A   2 = gano B   3 = empate   4 = eran iguales
+##             R = repetir   ESC = terminar
 
 const DATA := preload("res://scripts/combat_data.gd")
 const BC := preload("res://scripts/bone_clip.gd")
@@ -22,18 +35,20 @@ const RT := preload("res://scripts/retiming.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const OUT_PATH := "res://data/ab_results.csv"
-const START_DELAY := 0.6
+const START_DELAY := 0.5
 const GAP := 0.45
 
-## `godot ... scenes/ab_test.tscn -- --auto` elige al azar sin teclas: sirve
-## para verificar el arnes (CSV incluido) en headless. `--trials=3` limita los
-## intentos (smoke test) y `--all` incluye tecnicas de cualquier arma, no solo
-## katanas (el maniqui M0 empuña una katana).
+## `--auto` elige al azar sin teclas (verifica el arnes en headless).
+## `--trials=N` limita los intentos; `--rounds=N` repite la lista.
+## `--all` incluye tecnicas de cualquier arma; `--controls` incluye los pares
+## identicos (por defecto se excluyen).
 var auto := false
 var max_trials := 0
+var rounds := 1
 var all_weapons := false
+var include_controls := false
 
-enum State { START, PLAY_A, GAP_AB, PLAY_B, WAIT, DONE }
+enum State { START, PLAY_FIRST, GAP, PLAY_SECOND, WAIT, DONE }
 
 var techs: Array = []
 var queue: Array = []
@@ -49,47 +64,64 @@ var ap: AnimationPlayer
 var hud: Label
 
 var cur: Dictionary = {}
+## Clip de cada etiqueta: anim_a se reproduce cuando se muestra "A".
 var anim_a: Animation
 var anim_b: Animation
-var anim: Animation
-## Orden forzado por "R": se fija el mismo "A" del intento repetido.
+## Clip que toca en cada mitad del intento (puede ser A o B primero).
+var anim_first: Animation
+var anim_second: Animation
+var label_first := "A"
+var label_second := "B"
+## Para "R": se repite la asignacion y el orden del intento anterior.
 var pending_variant_a := ""
+var pending_first := ""
 
 
 func _ready() -> void:
 	auto = OS.get_cmdline_user_args().has("--auto")
 	all_weapons = OS.get_cmdline_user_args().has("--all")
+	include_controls = OS.get_cmdline_user_args().has("--controls")
 	for a in OS.get_cmdline_user_args():
-		if String(a).begins_with("--trials="):
-			max_trials = maxi(0, int(String(a).split("=", true, 1)[1]))
+		var arg := String(a)
+		if arg.begins_with("--trials="):
+			max_trials = maxi(0, int(arg.split("=", true, 1)[1]))
+		elif arg.begins_with("--rounds="):
+			rounds = maxi(1, int(arg.split("=", true, 1)[1]))
 	_build_scene()
 	var all := DATA.attacks(DATA.load_all())
-	queue = all.filter(_wanted)
-	queue.shuffle()
-	if max_trials > 0 and queue.size() > max_trials:
-		queue = queue.slice(0, max_trials)
-	if queue.is_empty():
-		push_error("ab_test: no hay tecnicas de ataque en combat.json")
+	var base := all.filter(_wanted)
+	if base.is_empty():
+		push_error("ab_test: no hay tecnicas validas en combat.json")
 		get_tree().quit(1)
 		return
-	print("[ab] %d tecnicas%s%s" % [
-		queue.size(),
+	queue = []
+	for i in rounds:
+		var one := base.duplicate()
+		one.shuffle()
+		queue.append_array(one)
+	if max_trials > 0 and queue.size() > max_trials:
+		queue = queue.slice(0, max_trials)
+	print("[ab] %d intentos (%d tecnicas x %d rondas)%s%s%s" % [
+		queue.size(), base.size(), rounds,
 		"" if all_weapons else " (katanas)",
+		"" if include_controls else " (sin pares identicos)",
 		"" if max_trials == 0 else " (limite %d)" % max_trials,
 	])
 	_begin_trial()
 
 
-## Solo tecnicas que el clip de hueso puede representar: ataque, con fases y
-## duracion medidas. Por defecto, las que se juegan con katana (el arma del
-## maniqui y la que usa la arena con `selector.pick("katanas", ...)`).
+## Tecnicas que el clip de hueso puede representar: ataque, con fases y
+## duracion medidas; por defecto katanas y sin pares identicos.
 func _wanted(t: Dictionary) -> bool:
 	if not (t.has("phases") and t.has("playback_s")):
 		return false
-	if all_weapons:
-		return true
-	var w = t.get("weapons", [])
-	return w is Array and w.has("katanas")
+	if not all_weapons:
+		var w = t.get("weapons", [])
+		if not (w is Array and w.has("katanas")):
+			return false
+	if not include_controls and _same_timing_tech(t):
+		return false
+	return true
 
 
 func _build_scene() -> void:
@@ -130,9 +162,11 @@ func _build_scene() -> void:
 	layer.add_child(hud)
 
 	var hint := Label.new()
-	hint.position = Vector2(20, 120)
+	hint.position = Vector2(20, 130)
 	hint.add_theme_font_size_override("font_size", 15)
-	hint.text = "1 = gano A     2 = gano B     3 = igual     R = repetir     ESC = terminar"
+	hint.text = "Misma animacion, distinto reparto temporal.\n" \
+			+ "1 = gano A     2 = gano B     3 = empate     4 = eran iguales\n" \
+			+ "R = repetir     ESC = terminar"
 	layer.add_child(hint)
 
 
@@ -144,18 +178,36 @@ func _begin_trial() -> void:
 	cur = queue[trial - 1]
 
 	var measured := BC.build(sk, skel_path, cur)
-	anim_a = measured.anim
-	anim_b = BC.uniform_variant(measured)
+	var uniform := BC.uniform_variant(measured)
 
-	# orden al azar: quien es "A" se decide aqui y no se muestra.
-	# Con "R" se repite el MISMO orden (si no, el intento repetido cambia).
+	# Etiqueta A/B al azar (no se muestra cual es measured).
 	var measured_is_a := randi() % 2 == 0
 	if pending_variant_a != "":
 		measured_is_a = pending_variant_a == "measured"
 		pending_variant_a = ""
 	cur["variant_a"] = "measured" if measured_is_a else "uniform"
 	cur["variant_b"] = "uniform" if measured_is_a else "measured"
-	anim = null
+	anim_a = measured.anim if measured_is_a else uniform
+	anim_b = uniform if measured_is_a else measured.anim
+
+	# Orden de presentacion INDEPENDIENTE de la etiqueta: a veces A primero,
+	# a veces B primero. Con "R" se repite el mismo orden.
+	var first_is_a := randi() % 2 == 0
+	if pending_first != "":
+		first_is_a = pending_first == "A"
+		pending_first = ""
+	cur["present_first"] = "A" if first_is_a else "B"
+	if first_is_a:
+		anim_first = anim_a
+		anim_second = anim_b
+		label_first = "A"
+		label_second = "B"
+	else:
+		anim_first = anim_b
+		anim_second = anim_a
+		label_first = "B"
+		label_second = "A"
+
 	state = State.START
 	state_t = 0.0
 	_play(null)
@@ -182,33 +234,35 @@ func _process(delta: float) -> void:
 	match state:
 		State.START:
 			if state_t >= START_DELAY:
-				state = State.PLAY_A
+				state = State.PLAY_FIRST
 				state_t = 0.0
-				_play(anim_a)
-				hud.text = "Intento %d/%d  |  %s\nA" % [trial, queue.size(), cur.get("id", "?")]
-		State.PLAY_A:
-			_seek(anim_a, state_t)
-			if state_t >= anim_a.length + GAP:
-				state = State.GAP_AB
+				_play(anim_first)
+				hud.text = "Intento %d/%d  |  %s\n>>> %s <<<" % [
+					trial, queue.size(), cur.get("id", "?"), label_first]
+		State.PLAY_FIRST:
+			_seek(anim_first, state_t)
+			if state_t >= anim_first.length + GAP:
+				state = State.GAP
 				state_t = 0.0
 				ap.play("idle")
-		State.GAP_AB:
+		State.GAP:
 			if state_t >= GAP:
-				state = State.PLAY_B
+				state = State.PLAY_SECOND
 				state_t = 0.0
-				_play(anim_b)
-				hud.text = "Intento %d/%d  |  %s\nB" % [trial, queue.size(), cur.get("id", "?")]
-		State.PLAY_B:
-			_seek(anim_b, state_t)
-			if state_t >= anim_b.length + GAP:
+				_play(anim_second)
+				hud.text = "Intento %d/%d  |  %s\n>>> %s <<<" % [
+					trial, queue.size(), cur.get("id", "?"), label_second]
+		State.PLAY_SECOND:
+			_seek(anim_second, state_t)
+			if state_t >= anim_second.length + GAP:
 				state = State.WAIT
 				state_t = 0.0
 				ap.play("idle")
-				hud.text = "Intento %d/%d  |  %s\n¿Cual se sintio mas Kenshi?  1=A  2=B  3=igual  R=repetir" % [
+				hud.text = "Intento %d/%d  |  %s\n¿Se sintieron distintos?  1=A  2=B  3=empate  4=eran iguales  R=repetir" % [
 					trial, queue.size(), cur.get("id", "?")]
 		State.WAIT:
 			if auto and state_t >= 0.25:
-				_record([1, 2, 3][randi() % 3], "auto")
+				_record([1, 2, 3, 4][randi() % 4])
 
 
 func _seek(a: Animation, t: float) -> void:
@@ -225,18 +279,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state == State.WAIT:
 		match k:
 			KEY_1:
-				_record(1, "A")
+				_record(1)
 			KEY_2:
-				_record(2, "B")
+				_record(2)
 			KEY_3:
-				_record(3, "empate")
+				_record(3)
+			KEY_4:
+				_record(4)
 			KEY_R:
 				pending_variant_a = String(cur.get("variant_a", ""))
+				pending_first = String(cur.get("present_first", "A"))
 				trial -= 1
 				_begin_trial()
 
 
-func _record(choice: int, label: String) -> void:
+func _record(choice: int) -> void:
+	var label := "?"
+	match choice:
+		1: label = "A"
+		2: label = "B"
+		3: label = "empate"
+		4: label = "iguales"
 	var picked := ""
 	if choice == 1:
 		picked = String(cur.get("variant_a", ""))
@@ -252,23 +315,36 @@ func _record(choice: int, label: String) -> void:
 		"choice": label,
 		"winner": picked,
 		"order": "A=%s;B=%s" % [cur.get("variant_a", ""), cur.get("variant_b", "")],
+		"present_first": String(cur.get("present_first", "")),
+		"chose_side": _chose_side(choice),
+		"same_perceived": 1 if choice == 4 else 0,
 		"hesitate_s": hes,
 		"impact_s": imp,
 		"playback_s": float(cur.get("playback_s", 0.0)),
 		"hesitate_frac": hes / dur,
 		"impact_frac": imp / dur,
-		# true si el retime medido ES el reparto uniforme (el par es identico:
-		# sirve para detectar votos al azar; no mide feel)
 		"same_timing": _same_timing(hes / dur, imp / dur, dur, imp),
 	})
 	print("[ab] intento %d %s -> %s (%s)" % [trial, cur.get("id", "?"), label, picked])
 	_begin_trial()
 
 
-## `true` cuando el mapa de tiempos medido coincide con el uniforme: en ese caso
-## "measured" y "uniform" son el MISMO clip y el intento no informa del feel.
-## 4 marcas (con recuperacion) -> 0 / 1/3 / 2/3 / 1; 3 marcas (termina en el
-## impacto) -> 0 / 1/2 / 1.
+## "primero"/"segundo" para detectar sesgo de posicion; "" si no eligio lado.
+func _chose_side(choice: int) -> String:
+	if choice != 1 and choice != 2:
+		return ""
+	var picked_label := "A" if choice == 1 else "B"
+	return "primero" if picked_label == String(cur.get("present_first", "")) else "segundo"
+
+
+## `true` cuando el mapa de tiempos medido coincide con el uniforme.
+func _same_timing_tech(t: Dictionary) -> bool:
+	var p: Dictionary = t.get("phases", {})
+	var dur := maxf(float(t.get("playback_s", 0.0)), 1e-6)
+	return _same_timing(float(p.get("hesitate_s", 0.0)) / dur,
+			float(p.get("impact_s", 0.0)) / dur, dur, float(p.get("impact_s", 0.0)))
+
+
 func _same_timing(hes_frac: float, imp_frac: float, dur: float, impact_s: float) -> bool:
 	var has_recovery := dur > impact_s + 0.001
 	if has_recovery:
@@ -284,7 +360,9 @@ func _finish() -> void:
 	var measured := 0
 	var uniform := 0
 	var ties := 0
-	var controls := 0
+	var same := 0
+	var first := 0
+	var second := 0
 	for r in rows:
 		if r.winner == "measured":
 			measured += 1
@@ -292,15 +370,19 @@ func _finish() -> void:
 			uniform += 1
 		else:
 			ties += 1
-		if bool(r.same_timing):
-			controls += 1
+		if int(r.same_perceived) == 1:
+			same += 1
+		if r.chose_side == "primero":
+			first += 1
+		elif r.chose_side == "segundo":
+			second += 1
 	print("\n== AB CIEGO: %d intentos ==" % rows.size())
 	print("  measured (tiempos Kenshi): %d" % measured)
 	print("  uniform  (control)       : %d" % uniform)
-	print("  empates                  : %d" % ties)
-	print("  pares identicos (control): %d  (sus empates no cuentan como feel)" % controls)
+	print("  empates / iguales        : %d / %d" % [ties, same])
+	print("  eligio primero/segundo   : %d / %d  (si uno domina, hay sesgo)" % [first, second])
 	print("  resultados: " + ProjectSettings.globalize_path(OUT_PATH))
-	hud.text = "FIN  measured=%d  uniform=%d  empates=%d" % [measured, uniform, ties]
+	hud.text = "FIN  measured=%d  uniform=%d  iguales=%d" % [measured, uniform, same]
 	await get_tree().create_timer(2.0).timeout
 	get_tree().quit(0)
 
@@ -310,10 +392,12 @@ func _write_csv() -> void:
 	if f == null:
 		push_error("ab_test: no pude escribir " + OUT_PATH)
 		return
-	f.store_line("trial,tech,choice,winner,order,hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,same_timing")
+	f.store_line("trial,tech,choice,winner,order,present_first,chose_side,same_perceived,"
+			+ "hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,same_timing")
 	for r in rows:
-		f.store_line("%d,%s,%s,%s,%s,%.4f,%.4f,%.4f,%.4f,%.4f,%s" % [
-			r.trial, r.tech, r.choice, r.winner, r.order,
+		f.store_line("%d,%s,%s,%s,%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%s" % [
+			r.trial, r.tech, r.choice, r.winner, r.order, r.present_first,
+			r.chose_side, int(r.same_perceived),
 			r.hesitate_s, r.impact_s, r.playback_s,
 			r.hesitate_frac, r.impact_frac,
 			"1" if bool(r.same_timing) else "0"])

@@ -22,7 +22,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Extracción de datos de Kenshi | ✅ 9.399 registros + 3 mods, 74 tipos, 1.876 campos | `re/kenshi/dumps/` |
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
-| Equipo M1 | ✅ 19 armas (15 jugables) + 94 armaduras, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
+| Equipo M1 | ✅ 48 armas (36 jugables) + 144 armaduras con mods, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
 | Daño M1 | ⚠️ esqueleto con constantes medidas y fórmula hipótesis, 46 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
@@ -36,8 +36,9 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Coreografía de la hoja | ✅ sube en el amago y golpea al pecho (y=1.0, z=-1.6) | `bone_clip.gd` (`WRIST`) |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
-| Arnés del test A/B ciego | ✅ katanas por defecto, control con las MISMAS poses, `--auto`/`--trials`/`--all`, CSV con diagnóstico | `game/scenes/ab_test.tscn`, `ab_test.gd` |
-| Test A/B ciego | ⚠️ arnés listo, falta que un humano vote (`re game -Play -AB`) | — |
+| Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
+| Test A/B ciego | ⚠️ arnés v2 listo, falta que un humano vote (`re game -Play -AB`) | — |
+| Referencia de animación | ✅ 564 animaciones y 997k keyframes medidos; 14 clips de katana volcados; 3 desvíos grandes vs nuestro clip | `scripts/ogre_keyframes.py`, `docs/referencia-kenshi.md` |
 
 ## 3. Decisiones cerradas
 
@@ -341,6 +342,9 @@ hipótesis hasta que el carril F la confirme en Ghidra (`docs/m1-dano.md`).
 | 2026-11-29 | **Daño M1 (esqueleto)**: constantes medidas de `type_27` + fórmula hipótesis marcada; 46 checks de invariantes; la tabla clase×material queda para Ghidra (carril F) |
 | 2026-11-29 | **Catálogo de mecánicas** (carril C): 62 mecánicas en 7 familias, estados y top-10; cuatro nombres de archivo del volcado mienten (`characters.csv`=BUILDING, etc.) |
 | 2026-11-29 | **Maniquí v2** (carril D): 1.848 tris, manos/pies/cara, ropa por placas y katana de 96 tris; rig y agarre intactos; `test_model` ahora propaga el exit code |
+| 2026-11-29 | **Equipo con mods** (carril B): 68 filas → 48 armas y 257 → 144 armaduras; categorías corregidas (polearm=8, unarmed=5); bonus negativos admitidos |
+| 2026-11-29 | **Referencia medida** (carril E): parser de keyframes OGRE verificado (564 animaciones, 997k keyframes); nuestro clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla |
+| 2026-11-29 | **A/B v2**: etiqueta A/B y orden de presentación independientes; tecla 4 "eran iguales"; pares idénticos excluidos; `--rounds=N`; el analizador detecta sesgo de posición |
 
 ## 13. Handoff — cerrar y retomar
 

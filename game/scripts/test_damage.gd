@@ -101,8 +101,11 @@ func _test_armor() -> void:
 	# el pecho esta cubierto (90) pero la cabeza no
 	_check_eq(DMG.armor_resistance(rags, "head", "cut", consts), 0.0,
 			"parte no cubierta: resistencia 0")
-	# pierce_def_mult = 0.0 -> 1 - 0.0 = 1.0, recortado al maximo 0.5
-	_check_eq(DMG.armor_resistance(rags, "chest", "pierce", consts), 0.5,
+	# pierce_def_mult = 0.0 -> 1 - 0.0 = 1.0, recortado al maximo 0.5.
+	# Se inyecta la armadura para no depender de un valor concreto del JSON
+	# (el merge de mods puede cambiarlo).
+	var pierce_armor := {"coverage_groups": {"chest": 100}, "pierce_def_mult": 0.0}
+	_check_eq(DMG.armor_resistance(pierce_armor, "chest", "pierce", consts), 0.5,
 			"penetracion con def_mult 0: recorta a 0.5")
 	# armadura inyectada para probar el recorte arriba y abajo
 	var hard := {"coverage_groups": {"chest": 100}, "cut_def_bonus": 5.0}

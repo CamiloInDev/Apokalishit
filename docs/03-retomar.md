@@ -95,7 +95,13 @@ Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
   --headless --path game scenes/ab_test.tscn -- --auto --trials=3
 ```
 
-Para leer los votos (excluye los pares idénticos y hace test binomial exacto):
+Teclas del A/B: **1** gana A, **2** gana B, **3** empate, **4** eran iguales,
+**R** repite el par, **ESC** termina. `--rounds=N` repite la lista N veces.
+La etiqueta A/B y el orden de presentación son independientes: "B" no es
+siempre el segundo.
+
+Para leer los votos (excluye pares idénticos y percibidos iguales, y detecta
+sesgo de posición):
 
 ```bat
 python scripts\ab_summary.py            :: resumen y p-valor

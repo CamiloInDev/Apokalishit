@@ -64,32 +64,52 @@ def main() -> int:
     rows = []
     with path.open(encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
-        has_same = "same_timing" in (reader.fieldnames or [])
+        fields = set(reader.fieldnames or [])
+        has_same = "same_timing" in fields
+        has_perceived = "same_perceived" in fields
         for row in reader:
             rows.append(row)
     if not rows:
         print("el CSV esta vacio", file=sys.stderr)
         return 2
 
-    valid = [r for r in rows if not (has_same and r.get("same_timing") == "1")]
-    excluded = len(rows) - len(valid)
+    def excluded(row: dict) -> bool:
+        if has_same and row.get("same_timing") == "1":
+            return True
+        if has_perceived and row.get("same_perceived") == "1":
+            return True
+        return False
+
+    valid = [r for r in rows if not excluded(r)]
+    excluded_n = len(rows) - len(valid)
+    same_perceived = sum(1 for r in rows if r.get("same_perceived") == "1")
     counts = Counter(r.get("winner", "") for r in valid)
     measured = counts.get("measured", 0)
     uniform = counts.get("uniform", 0)
     ties = counts.get("", 0)
+    sides = Counter(r.get("chose_side", "") for r in valid)
+    first = sides.get("primero", 0)
+    second = sides.get("segundo", 0)
+    decided = measured + uniform
+    bias = (max(first, second) / decided) if decided else 0.0
 
     print("== resumen A/B ciego ==")
     print(f"archivo: {path}")
-    print(f"intentos: {len(rows)}  (validos: {len(valid)}, identicos excluidos: {excluded})")
+    print(f"intentos: {len(rows)}  (validos: {len(valid)}, excluidos: {excluded_n}, "
+          f"percibidos iguales: {same_perceived})")
     print(f"  measured: {measured}   uniform: {uniform}   empates: {ties}")
+    if first + second:
+        print(f"  eligio primero/segundo: {first}/{second}"
+              + ("  <-- SESGO DE POSICION" if bias >= 0.8 else ""))
 
-    decided = measured + uniform
     if decided:
         p = binom_two_sided(measured, decided)
         print(f"  decididos: {decided}  measured = {measured}/{decided} = "
               f"{100.0 * measured / decided:.1f}%")
         print(f"  p binomial bilateral (H0: 50/50): {p:.4f}")
-        if p < 0.05:
+        if bias >= 0.8:
+            verdict = "sesgo de posicion: no concluyente"
+        elif p < 0.05:
             verdict = "measured gana" if measured > uniform else "uniform gana"
         else:
             verdict = "sin evidencia suficiente"
@@ -97,7 +117,7 @@ def main() -> int:
     else:
         p = 1.0
         verdict = "sin votos decididos"
-        print("  veredicto: sin votos decididos (todo empates o identicos)")
+        print("  veredicto: sin votos decididos (todo empates o iguales)")
 
     by_tech: dict[str, Counter] = {}
     for r in valid:
@@ -109,7 +129,7 @@ def main() -> int:
                   f"uniform={c.get('uniform', 0)} empates={c.get('', 0)}")
 
     if strict:
-        return 0 if (p < 0.05 and measured > uniform) else 1
+        return 0 if (p < 0.05 and measured > uniform and bias < 0.8) else 1
     return 0
 
 

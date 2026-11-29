@@ -15,7 +15,7 @@ tiempos y fórmulas, y se reimplementa.
 - **564 animaciones** medidas desde `.skeleton` (OGRE) con duración real.
 - **44 técnicas de combate** con tiempos absolutos (hesitate, impacto, bloqueo,
   cancelación, eventos) en `re/kenshi/dumps/combat_timings.csv`.
-- **Equipo M1**: 19 armas (15 jugables) + 94 armaduras en JSON, con exportador
+- **Equipo M1**: 48 armas (36 jugables) + 144 armaduras con mods, con exportador
   reproducible y validador (`game/data/weapons.json`, `armors.json`,
   `docs/m1-equipo.md`).
 - **Daño M1 (esqueleto)**: constantes medidas de `type_27` (20→100 por skill,
@@ -28,8 +28,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Clip de hueso real**: 9 tracks `ROTATION_3D` (brazo, torso y piernas) sobre
   el `Skeleton3D`, retimeados por técnica; la hoja sube en el amago y el cuerpo
   acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
-- **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform, orden
-  al azar, votos a `game/data/ab_results.csv`). Falta el voto humano.
+- **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
+  etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
+  `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
+  voto humano.
 - **Modelo low-poly propio**: maniquí v2 de 1.848 tris, 20 huesos, manos/pies/cara,
   ropa por placas y katana (96 tris) en `BoneAttachment3D`, generado por script
   (`blender/make_m0_mannequin.py`).
@@ -37,6 +39,10 @@ tiempos y fórmulas, y se reimplementa.
   sin GUI ni addon.
 - **Símbolos Ghidra**: solo 771 de 7.630 son candidatos válidos (headers = build
   1.0.68). No confiar sin verificar.
+- **Referencia medida**: parser de keyframes OGRE (`scripts/ogre_keyframes.py`):
+  564 animaciones, 997k keyframes, 14 clips de katana volcados y medidos. Nuestro
+  clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla
+  (`docs/referencia-kenshi.md`).
 
 ## Reglas duras
 
