@@ -18,8 +18,11 @@ tiempos y fórmulas, y se reimplementa.
 - **Equipo M1**: 19 armas (15 jugables) + 94 armaduras en JSON, con exportador
   reproducible y validador (`game/data/weapons.json`, `armors.json`,
   `docs/m1-equipo.md`).
+- **Daño M1 (esqueleto)**: constantes medidas de `type_27` (20→100 por skill,
+  ×0.75, resistencia ±0.5) y fórmula marcada como hipótesis hasta Ghidra
+  (`game/scripts/damage.gd`, `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 5 suites headless en verde (`re game -Test`).
+  con rig articulado. 6 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 9 tracks `ROTATION_3D` (brazo, torso y piernas) sobre
@@ -62,7 +65,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip de hueso)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

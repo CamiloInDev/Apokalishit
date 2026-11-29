@@ -23,8 +23,9 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Equipo M1 | ✅ 19 armas (15 jugables) + 94 armaduras, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
+| Daño M1 | ⚠️ esqueleto con constantes medidas y fórmula hipótesis, 46 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 5 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 6 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí de 20 huesos + katana, generado por script | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -251,7 +252,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 5 suites headless (combate + retiming + modelo + brazo + clip)
+re game -Test       :: 6 suites headless (combate + retiming + modelo + brazo + clip + dano)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -299,6 +300,9 @@ El **equipo ya está volcado**: 19 armas (15 jugables) y 94 armaduras en JSON,
 con exportador reproducible y validador (`docs/m1-equipo.md`, 5599296). Falta
 la tabla clase × material → resistencia (no está en ningún CSV), la escala de
 `reach` y el nivel de calidad aplicado: eso vive en el binario.
+El **esqueleto de daño** ya existe (`damage.gd` + `test_damage.gd`): constantes
+medidas (20→100 por skill, ×0.75, resistencia ±0.5) y fórmula marcada como
+hipótesis hasta que el carril F la confirme en Ghidra (`docs/m1-dano.md`).
 **M2 — sandbox**: facciones, IA de escuadras, economía (datos ya extraídos).
 **M3 — mundo propio** colombiano. Sin assets de Kenshi.
 
@@ -333,18 +337,19 @@ la tabla clase × material → resistencia (no está en ningún CSV), la escala 
 | 2026-11-29 | **A/B afinado**: solo katanas por defecto (`--all` para las 44), control con el mismo número de poses (no compara contenido), `R` repite el mismo orden, CSV con `hesitate_frac`/`impact_frac`/`same_timing` |
 | 2026-11-29 | **Clip de cuerpo**: 9 tracks (brazo + torso + piernas); el torso se inclina y la pierna derecha avanza en el impacto, pies a <2 cm del suelo; 47 checks |
 | 2026-11-29 | **Equipo M1** (carril B): 19 armas + 94 armaduras a JSON; `armour.csv` era producción y la ropa está en `type_3.csv`; exportador + validador; sin descripciones de Kenshi |
+| 2026-11-29 | **Daño M1 (esqueleto)**: constantes medidas de `type_27` + fórmula hipótesis marcada; 46 checks de invariantes; la tabla clase×material queda para Ghidra (carril F) |
 
 ## 13. Handoff — cerrar y retomar
 
 **Estado al cerrar:** 2026-11-29. Base verde: `re game -Test` → `== TODO OK ==`,
-`== RETIMING OK ==`, `== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==`
-(exit 0). Todo está persistido en archivos; no hay estado solo en la sesión.
+`== RETIMING OK ==`, `== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==`,
+`== DANO OK ==` (exit 0). Todo está persistido en archivos; no hay estado solo en la sesión.
 
 ### Qué pegarle a la sesión nueva
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (5 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (6 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
@@ -353,7 +358,7 @@ la tabla clase × material → resistencia (no está en ningún CSV), la escala 
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK.
 2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect

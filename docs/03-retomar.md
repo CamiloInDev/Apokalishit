@@ -81,11 +81,12 @@ proyecto. Se arranca con `re ghidra-up` (y solo al iniciar sesión vía Startup)
 re game -Test
 ```
 Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
-`== MODELO OK ==`, `== BRAZO OK ==` y `== CLIP HUESO OK ==`, y exit 0. Cubre:
-hesitate, impacto, bloqueo, cancelación, combo, eventos, selector por pesos,
-remapeo temporal, recorte a `playback_s`, las 44 técnicas, el `.glb` (huesos,
-skin, katana en `hand.R`), el clip de hueso retimeado y la coreografía de la
-hoja.
+`== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==` y `== DANO OK ==`,
+y exit 0. Cubre: hesitate, impacto, bloqueo, cancelación, combo, eventos,
+selector por pesos, remapeo temporal, recorte a `playback_s`, las 44 técnicas,
+el `.glb` (huesos, skin, katana en `hand.R`), el clip de hueso retimeado, la
+coreografía de la hoja y el esqueleto de daño (constantes medidas + invariantes
+de la fórmula hipótesis).
 
 Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 
@@ -94,10 +95,11 @@ Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
   --headless --path game scenes/ab_test.tscn -- --auto --trials=3
 ```
 
-Para el equipo M1 (no necesita Godot):
+Para el equipo y el daño M1 (no necesita Godot):
 
 ```bat
 python scripts\validate_equipment.py    :: exit 0 y "== EQUIPO OK =="
+python scripts\export_constants_json.py :: type_27 -> game/data/constants.json
 ```
 
 ## 7. Si algo se rompe

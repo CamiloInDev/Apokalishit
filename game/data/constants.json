@@ -1,0 +1,50 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/export_constants_json.py",
+  "source": "re/kenshi/dumps/type_27.csv (typecode 27 = GLOBAL CONSTANTS, 110-gamedata.quack)",
+  "status": "medido",
+  "notes": [
+   "solo constantes globales; la formula que las combina es una hipotesis",
+   "ver docs/m1-dano.md y game/scripts/damage.gd"
+  ]
+ },
+ "source_fields": {
+  "cut_damage_1": "float.cut damage 1",
+  "cut_damage_99": "float.cut damage 99",
+  "blunt_damage_1": "float.blunt damage 1",
+  "blunt_damage_99": "float.blunt damage 99",
+  "damage_multiplier": "float.damage multiplier",
+  "resistance_min": "float.damage resistance min",
+  "resistance_max": "float.damage resistance max",
+  "pierce_multiplier": "float.pierce damage multiplier",
+  "unarmed_multiplier": "float.unarmed damage mult",
+  "base_block_chance": "float.base block chance",
+  "block_per_10_up": "float.block chance increase per 10levels",
+  "block_per_10_down": "float.block chance reduction per 10levels",
+  "weight_strength_1x": "long.weight strength diff 1x",
+  "weight_strength_max": "float.weight strength diff max",
+  "encumbrance_base": "float.encumbrance base"
+ },
+ "damage": {
+  "cut_damage_1": 20,
+  "cut_damage_99": 100,
+  "blunt_damage_1": 20,
+  "blunt_damage_99": 100,
+  "damage_multiplier": 0.75,
+  "resistance_min": -0.5,
+  "resistance_max": 0.5,
+  "pierce_multiplier": 1,
+  "unarmed_multiplier": 1.5
+ },
+ "block": {
+  "base_block_chance": 70,
+  "block_per_10_up": 12,
+  "block_per_10_down": 15
+ },
+ "encumbrance": {
+  "weight_strength_1x": 20,
+  "weight_strength_max": 1,
+  "encumbrance_base": 15
+ }
+}

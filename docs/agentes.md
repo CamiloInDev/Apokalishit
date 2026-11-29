@@ -22,6 +22,7 @@ git worktree add "C:\Users\Usuario\Desktop\apokalishit-b" -b lane-b main
 | **C — mecánicas** | `lane-c` / `Desktop\apokalishit-c` | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json`, `scripts/validate_mechanics_index.py` | — |
 | **D — maniquí v2** | `lane-d` / `Desktop\apokalishit-d` | `blender/make_m0_mannequin.py`, `game/assets/models/m0_mannequin.glb`, `blender/renders/` | Blender (solo CLI) |
 | **E — referencia** | `lane-e` / `Desktop\apokalishit-e` | `scripts/ogre_*.py`, `docs/referencia-kenshi.md`, `re/kenshi/reference/` (ignorado) | — |
+| **F — Ghidra M1** | `lane-f` / `Desktop\apokalishit-f` | `docs/m1-formula-ghidra.md` | **Ghidra** (HTTP 8765) |
 
 Los assets de referencia (mallas, esqueletos, keyframes) se extraen **solo en
 local** a `re/kenshi/reference/` (ignorado por git) para observar y medir. Nunca
@@ -63,6 +64,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 09:25 | D | **en curso**: maniquí v2, mismo rig, solo malla/katana + renders. Sin commits. |
 | 2026-11-29 09:35 | E | **en curso**: keyframes y medidas de referencia (local, ignorado), informe en `docs/referencia-kenshi.md`. Sin commits. |
 | 2026-11-29 09:45 | B | **integrado** en `main` (`5599296`): 19 armas + 94 armaduras + exportador + validador; `python scripts/validate_equipment.py` -> EQUIPO OK |
+| 2026-11-29 10:05 | A | **daño M1 (esqueleto)**: `damage.gd` + `test_damage.gd` (46 checks), constantes de `type_27`, fórmula marcada como hipótesis. 6 suites verdes. |
+| 2026-11-29 10:05 | F | **en curso**: fórmula de daño, tabla clase×material y escala de reach en Ghidra. Sin commits. |
 
 ## Datos de trabajo en `lane-b`
 
