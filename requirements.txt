@@ -1,0 +1,9 @@
+# Dependencias Python del proyecto (R.E.A.)
+# Instalar con:  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+pefile>=2024.8.26        # parseo de PE (secciones, imports, recursos)
+capstone>=5.0.3          # desensamblado programático x86/x64/ARM
+lief>=0.15.1             # parseo/modificación de PE, ELF, Mach-O
+dnfile>=0.15.1           # metadata .NET / assemblies (Unity Mono)
+frida-tools>=14.0.0      # instrumentación dinámica (hooks en vivo)
+rich>=13.9.0             # salida legible en scripts de análisis

@@ -1,0 +1,1863 @@
+[
+ {
+  "id": "Cut left",
+  "kind": "attack",
+  "animation": "chop left",
+  "playback_s": 0.688,
+  "phases": {
+   "hesitate_s": 0.344,
+   "impact_s": 0.688,
+   "impact2_s": 0.688,
+   "clash_s": 0.559,
+   "cancel_after_s": 0.654
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.551,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": 0.0,
+  "distance_static": -10.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Cut left static",
+  "kind": "attack",
+  "animation": "chop left",
+  "playback_s": 0.736,
+  "phases": {
+   "hesitate_s": 0.368,
+   "impact_s": 0.736,
+   "impact2_s": 0.736,
+   "clash_s": 0.708,
+   "cancel_after_s": 0.699
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.589,
+    "pct": 80.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   80,
+   100
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": -999.0,
+  "distance_static": 99.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Downward combo",
+  "kind": "attack",
+  "animation": "downward combo",
+  "playback_s": 1.444,
+  "phases": {
+   "hesitate_s": 0.578,
+   "impact_s": 0.762,
+   "impact2_s": 1.222,
+   "clash_s": 0.735,
+   "cancel_after_s": 1.372
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.578,
+    "pct": 40.0
+   },
+   {
+    "name": "Attack 2",
+    "time_s": 0.939,
+    "pct": 65.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   60
+  ],
+  "directions": [
+   "2",
+   "1"
+  ],
+  "distance": 10.0,
+  "distance_static": 10.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Downward cut",
+  "kind": "attack",
+  "animation": "chop down",
+  "playback_s": 0.863,
+  "phases": {
+   "hesitate_s": 0.518,
+   "impact_s": 0.665,
+   "impact2_s": 0.863,
+   "clash_s": 0.483,
+   "cancel_after_s": 0.82
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.345,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 5.0,
+  "distance_static": 4.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Downward cut static",
+  "kind": "attack",
+  "animation": "chop down static",
+  "playback_s": 1.083,
+  "phases": {
+   "hesitate_s": 0.217,
+   "impact_s": 0.834,
+   "impact2_s": 1.083,
+   "clash_s": 0.65,
+   "cancel_after_s": 1.029
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.542,
+    "pct": 50.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "0",
+   "0"
+  ],
+  "distance": -999.0,
+  "distance_static": 999.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "blunt",
+   "hackers"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "dog type attack",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 2.433,
+  "phases": {
+   "hesitate_s": 0.487,
+   "impact_s": 2.433,
+   "impact2_s": 2.433,
+   "clash_s": 1.46,
+   "cancel_after_s": 2.312
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "dog type attack long",
+  "kind": "attack",
+  "animation": "attack2",
+  "playback_s": 1.485,
+  "phases": {
+   "hesitate_s": 0.297,
+   "impact_s": 1.485,
+   "impact2_s": 1.485,
+   "clash_s": 0.891,
+   "cancel_after_s": 1.411
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 22.0,
+  "distance_static": 24.0,
+  "chance": 10.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "duck attack",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 2.433,
+  "phases": {
+   "hesitate_s": 0.487,
+   "impact_s": 2.433,
+   "impact2_s": 2.433,
+   "clash_s": 1.46,
+   "cancel_after_s": 2.312
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "elephant type bash",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 2.433,
+  "phases": {
+   "hesitate_s": 0.487,
+   "impact_s": 2.433,
+   "impact2_s": 2.433,
+   "clash_s": 1.46,
+   "cancel_after_s": 2.312
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 20.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "elephant type bite",
+  "kind": "attack",
+  "animation": "attack2",
+  "playback_s": 1.633,
+  "phases": {
+   "hesitate_s": 0.327,
+   "impact_s": 1.633,
+   "impact2_s": 1.633,
+   "clash_s": 0.98,
+   "cancel_after_s": 1.552
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 15.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "gar attack legs",
+  "kind": "attack",
+  "animation": "attack3",
+  "playback_s": 1.33,
+  "phases": {
+   "hesitate_s": 0.003,
+   "impact_s": 0.532,
+   "impact2_s": 0.016,
+   "clash_s": 0.297,
+   "cancel_after_s": 0.015
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 5.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "gar attack long",
+  "kind": "attack",
+  "animation": "attack2",
+  "playback_s": 2.042,
+  "phases": {
+   "hesitate_s": 0.016,
+   "impact_s": 1.96,
+   "impact2_s": 0.082,
+   "clash_s": 1.633,
+   "cancel_after_s": 0.078
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "4",
+   "0"
+  ],
+  "distance": 30.0,
+  "distance_static": 24.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "giraffe type attack",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 1.217,
+  "phases": {
+   "hesitate_s": 0.243,
+   "impact_s": 1.217,
+   "impact2_s": 1.217,
+   "clash_s": 0.73,
+   "cancel_after_s": 1.156
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "giraffe type attack-short",
+  "kind": "attack",
+  "animation": "attack2",
+  "playback_s": 0.817,
+  "phases": {
+   "hesitate_s": 0.163,
+   "impact_s": 0.817,
+   "impact2_s": 0.817,
+   "clash_s": 0.49,
+   "cancel_after_s": 0.776
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "gorillo attack1",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 2.433,
+  "phases": {
+   "hesitate_s": 0.487,
+   "impact_s": 2.433,
+   "impact2_s": 2.433,
+   "clash_s": 1.46,
+   "cancel_after_s": 2.312
+  },
+  "events": [
+   {
+    "name": "Gorillo Bite",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "gorillo attack2",
+  "kind": "attack",
+  "animation": "attack2",
+  "playback_s": 1.633,
+  "phases": {
+   "hesitate_s": 0.327,
+   "impact_s": 1.633,
+   "impact2_s": 1.633,
+   "clash_s": 0.98,
+   "cancel_after_s": 1.552
+  },
+  "events": [
+   {
+    "name": "Gorillo Attack 1",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "gorillo attack3",
+  "kind": "attack",
+  "animation": "attack3",
+  "playback_s": 1.33,
+  "phases": {
+   "hesitate_s": 0.266,
+   "impact_s": 1.33,
+   "impact2_s": 1.33,
+   "clash_s": 0.798,
+   "cancel_after_s": 1.263
+  },
+  "events": [
+   {
+    "name": "Gorillo Attack 2",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   70,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ground attack L",
+  "kind": "attack",
+  "animation": "desperate attack",
+  "playback_s": 1.667,
+  "phases": {
+   "hesitate_s": 0.007,
+   "impact_s": 0.033,
+   "impact2_s": 0.033,
+   "clash_s": 0.9,
+   "cancel_after_s": 1.167
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.45,
+    "pct": 27.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   50,
+   100
+  ],
+  "directions": [
+   "4",
+   "1"
+  ],
+  "distance": 10.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": true
+  }
+ },
+ {
+  "id": "ground attack R",
+  "kind": "attack",
+  "animation": "desperate attack",
+  "playback_s": 1.667,
+  "phases": {
+   "hesitate_s": 0.007,
+   "impact_s": 0.033,
+   "impact2_s": 0.033,
+   "clash_s": 0.9,
+   "cancel_after_s": 1.167
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.45,
+    "pct": 27.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   50,
+   100
+  ],
+  "directions": [
+   "4",
+   "1"
+  ],
+  "distance": 10.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": true
+  }
+ },
+ {
+  "id": "heavy downcut",
+  "kind": "attack",
+  "animation": "heavy downcut",
+  "playback_s": 1.167,
+  "phases": {
+   "hesitate_s": 0.233,
+   "impact_s": 0.881,
+   "impact2_s": 1.167,
+   "clash_s": 0.785,
+   "cancel_after_s": 1.108
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.583,
+    "pct": 50.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 15.0,
+  "distance_static": 8.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "heavy downcut v2",
+  "kind": "attack",
+  "animation": "bigchopv2",
+  "playback_s": 2.024,
+  "phases": {
+   "hesitate_s": 0.405,
+   "impact_s": 0.911,
+   "impact2_s": 2.024,
+   "clash_s": 0.785,
+   "cancel_after_s": 1.72
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.688,
+    "pct": 34.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 25.0,
+  "distance_static": 20.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "heavy swing",
+  "kind": "attack",
+  "animation": "heavy swing",
+  "playback_s": 2.051,
+  "phases": {
+   "hesitate_s": 0.41,
+   "impact_s": 0.729,
+   "impact2_s": 2.051,
+   "clash_s": 0.513,
+   "cancel_after_s": 1.949
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.41,
+    "pct": 20.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "3",
+   "1"
+  ],
+  "distance": 0.0,
+  "distance_static": 99.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "insect spider attack",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 1.872,
+  "phases": {
+   "hesitate_s": 0.374,
+   "impact_s": 1.872,
+   "impact2_s": 1.872,
+   "clash_s": 0.749,
+   "cancel_after_s": 1.778
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 3.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma Double punch high",
+  "kind": "attack",
+  "animation": "ma 2punchie",
+  "playback_s": 1.6,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 0.462,
+   "impact2_s": 0.738,
+   "clash_s": 0.431,
+   "cancel_after_s": 1.015
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.224,
+    "pct": 14.0
+   },
+   {
+    "name": "Attack 2",
+    "time_s": 0.368,
+    "pct": 23.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   100
+  ],
+  "directions": [
+   "4",
+   "4"
+  ],
+  "distance": 3.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": 25.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma Double punch mid",
+  "kind": "attack",
+  "animation": "ma chudan",
+  "playback_s": 1.6,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 0.462,
+   "impact2_s": 0.985,
+   "clash_s": 0.431,
+   "cancel_after_s": 1.015
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.224,
+    "pct": 14.0
+   },
+   {
+    "name": "Attack 2",
+    "time_s": 0.368,
+    "pct": 23.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   80,
+   100
+  ],
+  "directions": [
+   "4",
+   "4"
+  ],
+  "distance": 3.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": 35.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma Double strike",
+  "kind": "attack",
+  "animation": "ma 2strike",
+  "playback_s": 1.727,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 0.576,
+   "impact2_s": 1.152,
+   "clash_s": 0.545,
+   "cancel_after_s": 1.212
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.311,
+    "pct": 18.0
+   },
+   {
+    "name": "Attack 2",
+    "time_s": 0.535,
+    "pct": 31.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   60,
+   100
+  ],
+  "directions": [
+   "4",
+   "4"
+  ],
+  "distance": 3.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": 25.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma badpunch",
+  "kind": "attack",
+  "animation": "badpunch",
+  "playback_s": 1.5,
+  "phases": {
+   "hesitate_s": 0.013,
+   "impact_s": 1.133,
+   "impact2_s": 0.0,
+   "clash_s": 0.8,
+   "cancel_after_s": 1.267
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.36,
+    "pct": 24.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   50,
+   40
+  ],
+  "directions": [
+   "4",
+   "3"
+  ],
+  "distance": -4.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -1000.0,
+  "max_skill": 20.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma headbutt",
+  "kind": "attack",
+  "animation": "headbutt",
+  "playback_s": 0.967,
+  "phases": {
+   "hesitate_s": 0.387,
+   "impact_s": 0.51,
+   "impact2_s": 0.818,
+   "clash_s": 12.566,
+   "cancel_after_s": 0.918
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.126,
+    "pct": 13.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   70,
+   40
+  ],
+  "directions": [
+   "4",
+   "2"
+  ],
+  "distance": 4.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 6.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma jump knee",
+  "kind": "attack",
+  "animation": "flyknee",
+  "playback_s": 2.424,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 0.879,
+   "impact2_s": 2.273,
+   "clash_s": 0.727,
+   "cancel_after_s": 2.273
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.582,
+    "pct": 24.0
+   },
+   {
+    "name": "Attack 2",
+    "time_s": 0.97,
+    "pct": 40.0
+   }
+  ],
+  "combo_hits": 2,
+  "power": [
+   100,
+   150
+  ],
+  "directions": [
+   "1",
+   "1"
+  ],
+  "distance": 13.0,
+  "distance_static": 10.0,
+  "chance": 0.15000000596046448,
+  "min_skill": 55.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma jumpkick",
+  "kind": "attack",
+  "animation": "flykick",
+  "playback_s": 1.061,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 0.788,
+   "impact2_s": 0.026,
+   "clash_s": 0.273,
+   "cancel_after_s": 0.788
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.095,
+    "pct": 9.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   120,
+   40
+  ],
+  "directions": [
+   "4",
+   "2"
+  ],
+  "distance": 9.0,
+  "distance_static": 10.0,
+  "chance": 0.4000000059604645,
+  "min_skill": 30.0,
+  "max_skill": 9999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma kicklow",
+  "kind": "attack",
+  "animation": "kicklow",
+  "playback_s": 1.333,
+  "phases": {
+   "hesitate_s": 0.013,
+   "impact_s": 1.167,
+   "impact2_s": 0.0,
+   "clash_s": 0.733,
+   "cancel_after_s": 1.167
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.293,
+    "pct": 22.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   70,
+   60
+  ],
+  "directions": [
+   "4",
+   "2"
+  ],
+  "distance": 2.0,
+  "distance_static": 0.0,
+  "chance": 0.5,
+  "min_skill": 5.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": true
+  }
+ },
+ {
+  "id": "ma mega kick",
+  "kind": "attack",
+  "animation": "megakick",
+  "playback_s": 1.567,
+  "phases": {
+   "hesitate_s": 0.01,
+   "impact_s": 1.294,
+   "impact2_s": 0.0,
+   "clash_s": 0.796,
+   "cancel_after_s": 1.343
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.501,
+    "pct": 32.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   180,
+   45
+  ],
+  "directions": [
+   "3",
+   "2"
+  ],
+  "distance": 7.0,
+  "distance_static": 5.0,
+  "chance": 1.5,
+  "min_skill": 45.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "ma shotei L",
+  "kind": "attack",
+  "animation": "shoteiL",
+  "playback_s": 1.364,
+  "phases": {
+   "hesitate_s": 0.012,
+   "impact_s": 1.121,
+   "impact2_s": 0.0,
+   "clash_s": 0.545,
+   "cancel_after_s": 1.091
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.164,
+    "pct": 12.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   40
+  ],
+  "directions": [
+   "4",
+   "2"
+  ],
+  "distance": 7.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": 15.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": true,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "robot spider attack",
+  "kind": "attack",
+  "animation": "attack1",
+  "playback_s": 1.281,
+  "phases": {
+   "hesitate_s": 0.256,
+   "impact_s": 1.281,
+   "impact2_s": 1.281,
+   "clash_s": 0.768,
+   "cancel_after_s": 1.217
+  },
+  "events": [
+   {
+    "name": "Attack",
+    "time_s": 0.0,
+    "pct": 0.0
+   }
+  ],
+  "combo_hits": 1,
+  "power": [
+   100,
+   100
+  ],
+  "directions": [
+   "4",
+   "0"
+  ],
+  "distance": 20.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [],
+  "flags": {
+   "one_handed": false,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block left",
+  "kind": "block",
+  "animation": "block left upper",
+  "playback_s": 0.795,
+  "phases": {
+   "hesitate_s": 0.159,
+   "impact_s": 0.795,
+   "impact2_s": 0.795,
+   "clash_s": 0.636,
+   "cancel_after_s": 0.755
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "2",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block right",
+  "kind": "block",
+  "animation": "blk right",
+  "playback_s": 0.455,
+  "phases": {
+   "hesitate_s": 0.091,
+   "impact_s": 0.455,
+   "impact2_s": 0.455,
+   "clash_s": 0.364,
+   "cancel_after_s": 0.432
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "3",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block right rear",
+  "kind": "block",
+  "animation": "blk rear left",
+  "playback_s": 0.417,
+  "phases": {
+   "hesitate_s": 0.083,
+   "impact_s": 0.417,
+   "impact2_s": 0.417,
+   "clash_s": 0.333,
+   "cancel_after_s": 0.396
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "9",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block thrust",
+  "kind": "block",
+  "animation": "blk thrust",
+  "playback_s": 0.472,
+  "phases": {
+   "hesitate_s": 0.094,
+   "impact_s": 0.472,
+   "impact2_s": 0.472,
+   "clash_s": 0.378,
+   "cancel_after_s": 0.449
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "4",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block up",
+  "kind": "block",
+  "animation": "blk front hi",
+  "playback_s": 0.361,
+  "phases": {
+   "hesitate_s": 0.072,
+   "impact_s": 0.361,
+   "impact2_s": 0.361,
+   "clash_s": 0.289,
+   "cancel_after_s": 0.343
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Block up rear",
+  "kind": "block",
+  "animation": "blk rear hi",
+  "playback_s": 0.417,
+  "phases": {
+   "hesitate_s": 0.083,
+   "impact_s": 0.417,
+   "impact2_s": 0.417,
+   "clash_s": 0.333,
+   "cancel_after_s": 0.396
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "7",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Dodge back",
+  "kind": "block",
+  "animation": "dodgeback",
+  "playback_s": 1.03,
+  "phases": {
+   "hesitate_s": 0.206,
+   "impact_s": 1.03,
+   "impact2_s": 1.03,
+   "clash_s": 0.824,
+   "cancel_after_s": 0.979
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Dodge back (copy for stumble)",
+  "kind": "block",
+  "animation": "dodgeback",
+  "playback_s": 1.03,
+  "phases": {
+   "hesitate_s": 0.206,
+   "impact_s": 1.03,
+   "impact2_s": 1.03,
+   "clash_s": 0.824,
+   "cancel_after_s": 0.979
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 1.0,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Dodge back fall",
+  "kind": "block",
+  "animation": "dodgefall",
+  "playback_s": 2.03,
+  "phases": {
+   "hesitate_s": 0.406,
+   "impact_s": 2.03,
+   "impact2_s": 2.03,
+   "clash_s": 1.624,
+   "cancel_after_s": 1.929
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 0.4000000059604645,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ },
+ {
+  "id": "Dodge back fly",
+  "kind": "block",
+  "animation": "dodgefly",
+  "playback_s": 1.567,
+  "phases": {
+   "hesitate_s": 0.313,
+   "impact_s": 1.567,
+   "impact2_s": 1.567,
+   "clash_s": 1.253,
+   "cancel_after_s": 1.488
+  },
+  "events": [],
+  "combo_hits": 1,
+  "power": [
+   100,
+   50
+  ],
+  "directions": [
+   "1",
+   "0"
+  ],
+  "distance": 0.0,
+  "distance_static": 0.0,
+  "chance": 0.4000000059604645,
+  "min_skill": -100.0,
+  "max_skill": 999.0,
+  "weapons": [
+   "katanas",
+   "sabre",
+   "blunt",
+   "hackers",
+   "heavy",
+   "polearm",
+   "unarmed"
+  ],
+  "flags": {
+   "one_handed": true,
+   "gains_ground": false,
+   "low_strike": false
+  }
+ }
+]

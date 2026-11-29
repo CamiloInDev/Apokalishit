@@ -1,0 +1,98 @@
+# 03 — Retomar el proyecto (OpenCode o Claude Code)
+
+Todo el estado vive en el repo. Este documento es el checklist para volver
+después de días (o para abrir el proyecto en otro cliente).
+
+## 0. Qué necesita estar instalado
+
+| Componente | Ruta | Notas |
+|---|---|---|
+| Python 3.12 | sistema | tooling de extracción |
+| Godot 4.7.2 | `%USERPROFILE%\rea-tools\godot` | `_console.exe` para headless |
+| Blender 5.2 | `%USERPROFILE%\rea-tools\blender` | addon MCP instalado |
+| uv / uvx | `%USERPROFILE%\rea-tools\uv` | lanza el MCP de Blender |
+| JDK 25 | `%USERPROFILE%\rea-tools\jdk-25` | Ghidra 12.2 |
+| Ghidra 12.2 | `%USERPROFILE%\rea-tools\ghidra_12.2_PUBLIC` | MCP headless |
+| pyghidra-mcp | `%USERPROFILE%\rea-tools\mcp-venv` | venv dedicado |
+| godot-editor-mcp | `uvx` (cache de uv) | MCP del editor; addon en `game/addons/godot_mcp` |
+
+> Nada de esto está dentro del repo: son binarios de terceros.
+
+## 1. Abrir el proyecto
+
+El repo es `Desktop\colombian postaapocalñlipse`. La **`ñ`** del nombre rompe
+Java/Ghidra si se instala allí; por eso las herramientas viven en `rea-tools`
+(ruta ASCII) y `tools/` tiene junctions.
+
+## 2. OpenCode
+
+```bat
+re env
+opencode mcp list        :: debe mostrar ghidra y blender "connected"
+re game -Test            :: tests de combate
+```
+
+Si `blender` falla al arrancar: comprobar `C:\Users\Usuario\rea-tools\uv\uvx.exe`
+y que el paquete sea `mcp-for-blender`.
+
+## 3. Claude Code
+
+1. Abrir Claude Code **en la carpeta del proyecto** (importante: `.mcp.json` y
+   `CLAUDE.md` se leen desde el directorio actual).
+2. Al arrancar pedirá aprobar los servidores de `.mcp.json` → aceptar
+   `ghidra` y `blender`.
+3. Verificar con `/mcp`.
+4. Leer `CLAUDE.md` (se carga solo) y `docs/02-plan.md`.
+
+Equivalente por CLI, si se prefiere registrar los MCP a mano:
+
+```bash
+claude mcp add blender -- "C:\Users\Usuario\rea-tools\uv\uvx.exe" mcp-for-blender
+claude mcp add ghidra -- "C:\Users\Usuario\rea-tools\mcp-venv\Scripts\pyghidra-mcp.exe" -t stdio ^
+  --project-path "C:\Users\Usuario\rea-tools\ghidra-projects" --project-name kenshi ^
+  "C:\Program Files (x86)\Steam\steamapps\common\Kenshi\kenshi_x64.exe"
+```
+
+## 4. Blender + MCP
+
+1. Abrir Blender (`rea-tools\blender\blender.exe`).
+2. El addon **MCP for Blender** ya está instalado y habilitado.
+3. Viewport → `N` → pestaña **MCP for Blender** → **Connect to Claude**.
+4. Verificar el puerto: `Test-NetConnection 127.0.0.1 -Port 9876`.
+5. Reinstalar el addon si hace falta:
+
+```powershell
+& "$env:USERPROFILE\rea-tools\uv\uvx.exe" mcp-for-blender install-addon
+```
+
+## 5. Ghidra (solo si se toca el binario)
+
+- El MCP lo arranca solo. Proyecto: `rea-tools\ghidra-projects\kenshi`.
+- Análisis completo ya hecho (`analysis_complete: true`).
+- Herramientas útiles: `decompile_function`, `search_strings`, `list_imports`,
+  `gen_callgraph`, `disassemble`. Direcciones = `0x140000000 + RVA`.
+- Símbolos candidatos: `re/kenshi/dumps/symbols.csv` (771, sin verificar).
+
+## 6. Verificación rápida (2 minutos)
+
+```bat
+re game -Test
+```
+Debe terminar con `== TODO OK ==` y exit 0. Cubre: hesitate, impacto, bloqueo,
+cancelación, combo, eventos y selector por pesos.
+
+## 7. Si algo se rompe
+
+| Síntoma | Causa probable | Arreglo |
+|---|---|---|
+| `class_name` no encontrado | falta caché de Godot | `godot --headless --path game --editor --quit` |
+| Ghidra no arranca | `JAVA_HOME` apunta a 21 | usar `rea-tools\jdk-25` |
+| Java `Opaque part contains invalid character` | ruta con `ñ` | ejecutar desde `rea-tools`, no desde el repo |
+| `uvx` no encontrado | PATH no heredado | ruta absoluta en `.mcp.json` |
+| Blender MCP "connection refused" | addon sin conectar | abrir Blender → N → Connect |
+| Scripts `.ps1` bloqueados | política de ejecución | usar `re.cmd` |
+
+## 8. Contexto mínimo para el siguiente agente
+
+Leer, en orden: `CLAUDE.md` → `docs/02-plan.md` → `docs/kenshi-datos.md`.
+El estado de M0 y lo que falta está en `docs/02-plan.md` (checklist).

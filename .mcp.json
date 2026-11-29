@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "C:\\Users\\Usuario\\rea-tools\\uv\\uvx.exe",
+      "args": ["mcp-for-blender"],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876",
+        "DISABLE_TELEMETRY": "true",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    },
+    "godot": {
+      "command": "C:\\Users\\Usuario\\rea-tools\\uv\\uvx.exe",
+      "args": ["godot-editor-mcp"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "GODOT_MCP_GODOT_BIN": "C:\\Users\\Usuario\\rea-tools\\godot\\Godot_v4.7.2-stable_win64_console.exe"
+      }
+    },
+    "ghidra": {
+      "command": "C:\\Users\\Usuario\\rea-tools\\mcp-venv\\Scripts\\pyghidra-mcp.exe",
+      "args": [
+        "-t",
+        "stdio",
+        "--project-path",
+        "C:\\Users\\Usuario\\rea-tools\\ghidra-projects",
+        "--project-name",
+        "kenshi",
+        "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Kenshi\\kenshi_x64.exe"
+      ],
+      "env": {
+        "GHIDRA_INSTALL_DIR": "C:\\Users\\Usuario\\rea-tools\\ghidra_12.2_PUBLIC",
+        "JAVA_HOME": "C:\\Users\\Usuario\\rea-tools\\jdk-25"
+      }
+    }
+  }
+}

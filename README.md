@@ -1,0 +1,131 @@
+# Colombian Post-Apocalñlipse
+
+Proyecto de **R.E.A. (Reverse Engineering Anything)** orientado a un objetivo concreto:
+**entender y extraer las mecánicas** de un juego de Steam para reimplementarlas por
+diseño propio — no copiar código, assets ni contenido.
+
+> Regla del proyecto: lo que se lleva al final no son binarios ni assets del juego,
+> son **fichas de mecánicas** (variables, fórmulas, curvas, estados) que cualquiera
+> pueda reimplementar sin tocar el original.
+
+---
+
+## Estructura
+
+```
+colombian postaapocalñlipse/
+├── scripts/
+│   ├── Get-Tools.ps1      # descarga/instala el toolkit (idempotente)
+│   ├── Invoke-Env.ps1     # activa PATH + JAVA_HOME + venv en la sesión
+│   ├── detect.ps1         # triage: ¿qué motor usa este juego?
+│   ├── peinfo.py          # cabeceras PE sin dependencias
+│   ├── New-Target.ps1     # crea el workspace de un juego nuevo
+│   └── ghidra/            # scripts de Ghidra (volcado de pseudocódigo)
+├── tools/                 # binarios de terceros (no versionado)
+├── re/                    # un workspace por juego analizado
+│   └── _template/
+├── game/                 # proyecto Godot 4 (M0: feel del combate)
+│   └── data/combat.json  # 44 tecnicas con fases en segundos
+├── docs/
+│   ├── 00-metodologia.md  # pipeline de 6 fases
+│   ├── 01-marco-legal.md  # qué se puede y qué no (contexto CO)
+│   ├── 02-plan.md         # motor, lenguajes, hitos M0-M3
+│   ├── plantilla-mecanicas.md
+│   ├── kenshi-datos.md
+│   └── kenshi-combate.md
+├── notes/                 # bitácora, ideas, hallazgos sueltos
+├── requirements.txt
+└── .venv/                 # entorno Python (no versionado)
+```
+
+## Quickstart
+
+```bat
+cd "%USERPROFILE%\Desktop\colombian postaapocalñlipse"
+
+re env                                  :: PowerShell con entorno (JAVA_HOME, PATH, venv)
+re detect "C:\...\steamapps\common\MI JUEGO"
+re new-target -Name "MiJuego" -GamePath "C:\...\MiJuego"
+re get-tools                            :: verificar / reinstalar toolkit
+```
+
+`re` es un lanzador `.cmd` que evita la política de ejecución de PowerShell
+sin cambiar ninguna configuración del equipo.
+
+> **Ghidra y el JDK 25 viven en `%USERPROFILE%\rea-tools`** (ruta ASCII), porque
+> Ghidra no funciona desde rutas con `ñ`: Java corrompe el classpath. Dentro de
+> `tools/` quedan *junctions* para que todo siga visible desde el proyecto.
+
+## Pipeline (resumen)
+
+1. **Triage** — motor, arquitectura, protección (`detect.ps1` + DIE).
+2. **Superficie** — símbolos disponibles: `.NET`/Mono, IL2CPP, UE reflection, PDB.
+3. **Mecánicas** — localizar sistemas jugables (movimiento, combate, economía).
+4. **Medición** — valores y fórmulas (memoria en vivo, breakpoints, data files).
+5. **Ficha** — documentar cada mecánica de forma independiente del binario.
+6. **Reimplementación** — prototipo propio que valide la ficha.
+
+Detalle en [`docs/00-metodologia.md`](docs/00-metodologia.md).
+
+## Toolkit
+
+| Herramienta | Uso en este proyecto |
+|---|---|
+| **Ghidra 12.2** | Decompilar el ejecutable y las libs nativas |
+| **Detect It Easy** | Saber si es Unity/UE/custom, empaquetado, ofuscado |
+| **Il2CppDumper** | Recuperar tipos y métodos de Unity IL2CPP |
+| **AssetRipper** | Ver la estructura de datos de un juego Unity |
+| **FModel** | Navegar `.pak`/`.utoc` de Unreal Engine |
+| **x64dbg** | Depurar en vivo, breakpoints, leer memoria |
+| **Cutter/Rizin** | Análisis rápido y scripting |
+| **FLOSS** | Strings ofuscados (nombres de sistemas, claves de config) |
+| **Godot 4.7** | Motor del juego (M0: combate) |
+| **Blender 5.2 + MCP** | Modelado/rig del humanoide low-poly, controlado por el agente |
+
+## Retomar en otro cliente (Claude Code, etc.)
+
+El proyecto es portable: `.mcp.json` (Blender + Ghidra) y `CLAUDE.md` (contexto
+completo) viven en la raíz. Checklist detallado en
+[`docs/03-retomar.md`](docs/03-retomar.md).
+
+## Legal — leer antes de tocar nada
+
+Analizar tu propia copia para estudiar mecánicas es distinto de saltarse DRM,
+piratear o redistribuir contenido. El proyecto **no** cubre: crackear, evadir
+anti-cheat, ni publicar assets/código extraídos. Ver
+[`docs/01-marco-legal.md`](docs/01-marco-legal.md).
+
+## MCP de Ghidra (headless)
+
+`pyghidra-mcp` está registrado como servidor `ghidra` en
+`~/.config/opencode/opencode.json` y apunta a **Kenshi**:
+
+| | |
+|---|---|
+| Binario | `C:\Program Files (x86)\Steam\steamapps\common\Kenshi\kenshi_x64.exe` |
+| Proyecto | `%USERPROFILE%\rea-tools\ghidra-projects\kenshi` |
+| Herramientas | `decompile_function`, `search_strings`, `list_imports`, `gen_callgraph`, `disassemble`, `import_binary`… |
+
+Con eso el agente decompila y busca dentro del juego sin abrir la GUI.
+Cambiar de binario = editar el `command` del servidor, borrar el proyecto y
+recargar. Verificar con `opencode mcp list` → `✓ ghidra connected`.
+
+## Estado
+
+- [x] Carpeta y estructura del proyecto
+- [x] Toolkit descargado y verificado
+- [x] Entorno Python
+- [x] Juego objetivo: **Kenshi** (motor propio OGRE, `kenshi_x64.exe`)
+- [x] Triage del motor y del binario
+- [x] MCP Ghidra conectado
+- [x] Parser de datos: 9.399 registros, 67 tipos → CSV/JSONL
+- [x] Animaciones: 564 con duración real (`.skeleton`)
+- [x] Combate: 44 técnicas con tiempos en segundos y eventos
+- [x] Símbolos: 771 candidatos de 7.630 RVAs (resto exige diff de builds)
+- [ ] Ficha de mecánica (daño vs armadura)
+- [ ] Prototipo que valide la ficha
+
+Detalle en [`docs/kenshi-datos.md`](docs/kenshi-datos.md) y
+[`docs/kenshi-combate.md`](docs/kenshi-combate.md).
+
+Detalle del objetivo en [`re/kenshi/README.md`](re/kenshi/README.md).

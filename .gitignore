@@ -1,0 +1,43 @@
+# Herramientas y binarios de terceros
+tools/*
+!tools/.gitkeep
+
+# Entorno Python
+.venv/
+__pycache__/
+*.pyc
+
+# Workspaces de análisis: binarios, dumps y decompilados NO se versionan
+re/*/binaries/
+re/*/dumps/
+re/*/decomp/
+re/*/memory/
+re/*/exports/
+!re/_template/
+
+# Salidas comunes
+*.exe
+*.dll
+*.pdb
+*.idb
+*.i64
+*.gpr
+*.rep
+*.zip
+*.7z
+*.rar
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Godot
+game/.godot/
+*.translation
+
+
+# Blender
+blender/*.blend1
+blender/*.blend2
+
