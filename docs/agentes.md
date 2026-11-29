@@ -71,6 +71,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 11:20 | G | **integrado** en `main` (`6108b08`): 33 skills, 51 plantillas, 54 razas, 647 personajes; `python scripts/validate_skills.py` -> SKILLS OK |
 | 2026-11-29 11:40 | F | **integrado** en `main` (`14dcd83`): fórmula de daño/armadura confirmada en Ghidra; helpers en `scripts/ghidra/` |
 | 2026-11-29 11:40 | L | **en curso**: `damage.gd` v2 con la fórmula de F (topes 15/75, corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8). Sin commits. |
+| 2026-11-29 12:00 | J | **integrado** en `main` (`9e5d265`): `fighter.gd` (HP, skills, bloqueo) + arena con daño, KO y HUD; 7 suites verdes. Seguimiento: amago/cancelación. |
 
 ## Datos de trabajo en `lane-b`
 

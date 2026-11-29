@@ -27,6 +27,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Fórmula de daño (Ghidra) | ✅ estructura confirmada: 0.75 al cargar (topes 15/75), corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8; tabla clase×material pendiente | `docs/m1-formula-ghidra.md`, `scripts/ghidra/` |
 | Skills/atributos M1 | ✅ 33 skills, 51 plantillas, 54 razas y 647 personajes (con mods) | `game/data/skills.json`, `stat_presets.json`, `race_stats.json`, `docs/m1-skills.md` |
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
+| Combate jugable M2 | ⏳ HP, bloqueo automático y daño en la arena; amago en curso | `game/scripts/fighter.gd`, `arena_model.gd`, `docs/m2-combate.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
 | Godot M0 (feel) | ✅ máquina de estados + selector + arena + 6 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
@@ -350,6 +351,7 @@ el juego.
 | 2026-11-29 | **Equipo con mods** (carril B): 68 filas → 48 armas y 257 → 144 armaduras; categorías corregidas (polearm=8, unarmed=5); bonus negativos admitidos |
 | 2026-11-29 | **Referencia medida** (carril E): parser de keyframes OGRE verificado (564 animaciones, 997k keyframes); nuestro clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla |
 | 2026-11-29 | **A/B v2**: etiqueta A/B y orden de presentación independientes; tecla 4 "eran iguales"; pares idénticos excluidos; `--rounds=N`; el analizador detecta sesgo de posición |
+| 2026-11-29 | **Combate con consecuencias** (carril J): `fighter.gd` con HP/skills/bloqueo, daño y KO en la arena, HUD; 7 suites (48 checks de luchador); HP y absorción de bloqueo provisionales |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
