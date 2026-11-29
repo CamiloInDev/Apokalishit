@@ -47,7 +47,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
 | Godot M0 (feel) | ✅ máquina de estados + selector + arena + 18 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
-| Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, katana y ropa por placas | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
+| Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
@@ -394,6 +394,7 @@ el juego.
 | 2026-11-29 | **Balance medido** (carril AE): simulador de 1000 duelos; TTK 10 golpes / 24 s, pero 91.5 % de KO por stun; bloqueo 59 % y dos defectos en `fighter.gd` (stun de bloqueo y brazo destruido) |
 | 2026-11-29 | **Mallas OGRE** (carril AC): parser propio, 554/554 mallas; katana real 1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm; confirma 0.1 m/unidad |
 | 2026-11-29 | **Arreglos de balance** (carril J++++): stun de bloqueo al 25 %, brazo destruido no ataca, KO por stun apagado; TTK 22 golpes / 55 s y KO 42 % vida / 58 % parte / 0 % stun |
+| 2026-11-29 | **Katana real** (carril AH): 1.246 m total, hoja 0.968 m, guarda 0.110 m, 152 tris; `.glb` 181 KB; sin tocar rig ni tests |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

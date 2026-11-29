@@ -41,8 +41,8 @@ tiempos y fórmulas, y se reimplementa.
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
   voto humano.
 - **Modelo low-poly propio**: maniquí v2 de 1.848 tris, 20 huesos, manos/pies/cara,
-  ropa por placas y katana (96 tris) en `BoneAttachment3D`, generado por script
-  (`blender/make_m0_mannequin.py`).
+  ropa por placas y **katana real de 1.246 m** (152 tris) en `BoneAttachment3D`,
+  generado por script (`blender/make_m0_mannequin.py`).
 - **Blender + MCP** instalados; se puede modelar por CLI (`blender -b -P ...`)
   sin GUI ni addon.
 - **Símbolos Ghidra**: solo 771 de 7.630 son candidatos válidos (headers = build
