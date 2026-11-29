@@ -32,6 +32,7 @@
 | **Vida por zona** | `fighter.part_max` / `part_damage` / `take_hit(dmg, part)` | `body_parts.json` (`type_16`) |
 | **Parte del golpe** | `arena_model._hit_part()` + `CombatData.limb_for_hit()` | `limb 1/2` de la técnica (`combat.json`), 4 = sin parte |
 | **Escuadra de P2 (1 vs N)** | `arena_model._build_enemy_squad()`, `max_attackers`, `_target_down()` | `AIDirector.squad_for()` + `attack_slots()` (`factions.json`/`squads.json`/`race_stats.json`) |
+| **Botín al caer** | `arena_model._target_down()` → `_roll_loot()` | `Economy.loot_for(tier, seed)` (`economy.json`: `loot_groups`/`loot_tiers`) |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
 | **Aturdimiento** | `fighter.take_hit → stun_for()`, `tick()`, `is_staggered()` | `cut into stun`, `KO mult`, `knockout mult`, `stumble damage max`, `stun recovery rate` |
 | **Tambaleo (interrupción)** | `AttackTimeline.interrupt()` → estado `STAGGER` | `knockout time base` (escalado) |
@@ -414,7 +415,38 @@ Consecuencias en juego:
 La vida, la parte mortal y la sangre pueden tumbar; el KO por stun está apagado
 (§1.2). El HUD del objetivo muestra `sangre 138/150  -2.4/s` y, al caer,
 `DESANGRADO`.
+### 1.7 Botín al caer (KO o muerte)
 
+Cuando el objetivo cae, `_target_down()` tira su botín **una vez** con
+`Economy.loot_for(tier, seed)` (pools y niveles medidos; ver
+`docs/m2-economia.md` §5.1). No hay tirada por golpe: un golpe que no tumba no
+suelta nada, y un rival que ya cayó no vuelve a tirar (`unit.looted`).
+
+```
+tier  = LOOT_TIER_BY_ROLE[rol]        # hipótesis de demo, no campo del FCS
+seed  = 202 + índice·17 + ronda·101   # determinista: miembro + ronda
+drops = Economy.loot_for(tier, seed)  # 1..3 tipos, qty 1..3 cada uno
+```
+
+| rol de escuadra | nivel | semilla (miembro 0) |
+|---|---|---|
+| `default` / `residents` / `bar` | `low` (1..250) | ronda 0 → 202, ronda 1 → 303 |
+| `roaming` | `mid` (251..1000) | idem |
+| `special` | `high` (1001+) | idem |
+| desconocido / vacío | `low` (fallback marcado) | idem |
+
+La escuadra de la demo (`berserkers`/`default`, §1.5) cae en **`low`**: con la
+semilla 202 su primer miembro suelta, por ejemplo,
+`mercenary_leather_armour×2` (200 de valor). Cada miembro usa su índice, así
+que la escuadra de 4 da 4 tiradas con semillas distintas.
+
+El HUD lo resume en la línea `botin (tier): id×n (miembro) · …` y la línea de la
+caída añade `botin: id×n`. **No hay caja ni inventario:** el valor se calcula y
+se pinta (`value` = Σ valor×qty, `price` = Σ precio×qty), pero no se puede
+recoger, equipar ni vender; `vendor money` no está en el volcado
+(`docs/m2-economia.md` §8). `reset` vacía `loot_log` y avanza `loot_round`, de
+modo que la ronda siguiente no repite el botín. El botín **no toca**
+`fighter.gd`: no cambia vida, skills ni equipo.
 ## 2. Cómo se juega
 
 ```bat
@@ -428,7 +460,7 @@ re game -Play -Model
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `ESC` | salir |
 
-HUD (seis líneas):
+HUD (siete líneas):
 
 ```
 P1 150/150     P2 3/4  slots 1  STUN 0.6s
@@ -436,6 +468,7 @@ P2 objetivo: P2-2  sangre 138/150  -2.4/s
 P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
 esc: P2-1 KO · > P2-2 150/150 · P2-3 150/150 · P2-4 150/150
 P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
+botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
 Cut left [lateral] | IMPACTO pecho [chain_shirt]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
 ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
 ```
@@ -448,7 +481,8 @@ ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150,
 - Línea 4: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
   `KO`/`MUERTO`).
 - Línea 5: el **set de armadura** del rival (una pieza por slot).
-- Línea 6: técnica (y clip `[sagital]`/`[lateral]`), fase
+- Línea 6: **botín de la ronda** (`botin: -` al empezar, §1.6).
+- Línea 7: técnica (y clip `[sagital]`/`[lateral]`), fase
   (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
   **pieza que la cubre** (`[armoured_hood]`) y **de dónde sale la parte**
   (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida y
@@ -583,6 +617,7 @@ Escuadra 1 vs N (`test_squad_arena.gd`, 51 checks):
 | reset | levanta a todos, vuelve al `#1`, deja la formación y la vida llena |
 | HUD | `P2 vivos/total`, `slots N`, lista `esc:` con `>` en el objetivo y `P2 objetivo:` |
 
+<<<<<<< HEAD
 Sangre (`test_body_parts.gd`, dentro de la suite de zonas; 190 checks en total):
 
 | Invariante | Qué comprueba |
@@ -597,8 +632,24 @@ Sangre (`test_body_parts.gd`, dentro de la suite de zonas; 190 checks en total):
 | sin NaN | `blood` y `bleed_rate` finitos; un KO por vida no se confunde con sangre |
 | reset | devuelve la sangre, limpia la pérdida y el KO por sangre |
 
+Botín de la arena (`test_arena_loot.gd`, 68 checks):
+
+| Invariante | Qué comprueba |
+|---|---|
+| tier por rol | `default/residents/bar → low`, `roaming → mid`, `special → high`; rol desconocido o vacío → `low` (fallback) y siempre dentro de los niveles medidos |
+| nivel de la demo | la arena de `berserkers`/`default` usa `low` y lo marca `loot_tier_source = role:default` |
+| determinismo | misma semilla → mismo botín en los 3 niveles; 12 semillas dan ≥ 3 resultados distintos; los drops son items reales con qty 1..3 |
+| solo al caer | un golpe que deja vivo **no** tira botín; al caer (KO o muerte) hay **exactamente una** tirada y es la de `loot_for(tier, seed)` |
+| una vez por caída | `_roll_loot()` sobre un miembro ya caído devuelve `{}` y no duplica la entrada |
+| semilla | `202 + índice·17 + ronda·101`; la del miembro 0 en ronda 0 es 202 |
+| valor/precio | `value == Σ valor×qty` y `price == Σ precio×qty`, sin NaN ni infinitos, y el botín `low` vale > 0 |
+| HUD | línea `botin (tier)` con **todos** los ids y su `id×qty`; `botin: -` al empezar y tras el reset; la línea de la caída menciona el botín |
+| escuadra entera | 4 rivales → 4 tiradas, una por miembro, ids de unidad y semillas únicos, ninguna vacía |
+| reset | avanza `loot_round`, vacía `loot_log`, deja a todos `looted = false`, cambia la semilla y vuelve a tirar sin repetir la anterior |
+| entre arenas | dos arenas con la misma ronda y el mismo miembro dan la misma semilla y el mismo botín |
+
 ```bat
-re game -Test        :: 19 suites, exit 0
+re game -Test        :: 20 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -609,6 +660,8 @@ re game -Test        :: 19 suites, exit 0
   --headless --path game -s scripts/test_armor_slots.gd :: == ARMADURA OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_squad_arena.gd :: == ESCUADRA OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_arena_loot.gd  :: == BOTIN OK ==
 ```
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
@@ -648,6 +701,8 @@ re game -Test        :: 19 suites, exit 0
 | **escuadra de la demo** | `berserkers`/`default`/semilla 2 (4 miembros) | la facción y la semilla son decisión de demo (la composición es del árbitro); `MAX_SQUAD = 6` es un tope de pantalla, no del motor (el medido es 10) | un mapa rol → `STATS`/`CHARACTER` y el estado de mundo (`can_spawn`) |
 | **miembros con la misma plantilla** | `P2_PRESET` para todos | la escuadra da ids de rol (`berserker`), no plantillas de stats; no hay `CHARACTER` en `game/data` | exportar `CHARACTER` (stats por personaje) y ligarlo a los miembros |
 | **sin IA en la escuadra** | los que esperan no se mueven ni atacan | el carril Z hace composición y slots, no comportamiento; aquí la rotación la dispara un KO | IA de combate (movimiento, objetivo, ataque) — carril futuro |
+| **tier de botín por rol** | `default/residents/bar → low`, `roaming → mid`, `special → high` | el FCS no liga facción/rol a botín y `SQUAD_TEMPLATE` no guarda `loot group`; los niveles y pools sí son medidos (`docs/m2-economia.md` §5.1) | exportar el `loot group` por escuadra/plantilla y asignarlo por facción |
+| **semilla de botín** | `202 + índice·17 + ronda·101` | el motor no expone con qué semilla tira el botín de un contenedor | Ghidra: RNG y momento de la tirada |
 
 Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su API),
 `constants.json`, `weapons.json`, `armors.json`, `skills.json`,
@@ -722,7 +777,7 @@ y el tratamiento de las heridas (vendas, entablillado, primeros auxilios).
 | `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, **sangre** (`blood`, `bleed_rate`, `blood_loss_accum`, `blood_ko_timer`, KO a −25 de 75 s + heridas, `bleed_mult` del arma), aturdimiento (prototipo, **escala con el daño** y **sin KO por defecto**: `ENABLE_STUN_KO`), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed`**, `take_hit(dmg, part, bleed_mult)` |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD) |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
 | `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
@@ -733,6 +788,7 @@ y el tratamiento de las heridas (vendas, entablillado, primeros auxilios).
 | `game/scripts/test_body_parts.gd` | **190 checks** de zonas, efectos, stun (bloqueo al 25 %, KO apagado por defecto), **sangre (umbral −25, 75 s + heridas, `bleed_mult`)**, **KO 75 s, piernas/brazos deshabilitados, `limb` y brazo inutilizado** |
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
+| `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |

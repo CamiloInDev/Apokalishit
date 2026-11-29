@@ -205,6 +205,63 @@ dato comparable (los tests comprueban el desvío).
   `high 1001..120000` (50). El RNG es propio (mulberry32) y el reparto es
   ponderado por `chance` (0 cuenta como 1). Misma semilla, mismo botín.
 
+### 5.1 Botín al caer en la arena (carril AK)
+
+El modelo ya **suelta botín en la arena**: cuando un rival cae (KO o muerte) se
+tira `Economy.loot_for(tier, seed)` una sola vez. No hay tirada por golpe ni
+inventario: lo que cae se anota en la ronda y el HUD lo resume.
+
+```text
+al caer el objetivo (arena_model._target_down → _roll_loot)
+  tier   = LOOT_TIER_BY_ROLE[rol de la escuadra]   # hipótesis, ver abajo
+  seed   = 202 + índice_del_miembro·17 + ronda·101
+  drops  = Economy.loot_for(tier, seed)            # 1..3 tipos, qty 1..3
+  unit.looted = true                               # una tirada por caída
+```
+
+| rol de escuadra | nivel | por qué |
+|---|---|---|
+| `default`, `residents`, `bar` | `low` | población y guarnición normal |
+| `roaming` | `mid` | patrulla que vive del camino |
+| `special` | `high` | élite / objetivo especial |
+| otro / vacío | `low` | fallback, marcado (`loot_tier_source = fallback`) |
+
+**Qué está medido y qué no.** Los **niveles y sus pools** salen de
+`loot_groups`/`loot_tiers` (medidos, §5). La **asignación rol → nivel es
+hipótesis de demo**: el FCS no trae ningún campo que ligue facción o rol a un
+nivel de botín, y `SQUAD_TEMPLATE` no guarda un `loot group`. Se elige por el
+rol para que la escuadra de la demo (`berserkers`/`default`) caiga en `low`;
+cambiarla es tocar `LOOT_TIER_BY_ROLE` en `arena_model.gd`.
+
+**Repetición.** La semilla depende del **miembro** y de la **ronda**; la ronda
+avanza en cada `reset`, así que el mismo enemigo vuelve a la vida con otro
+botín. `loot_log` se vacía en el reset: el botín de la ronda anterior se
+descarta (no hay inventario persistente). Dos arenas con la misma ronda y el
+mismo miembro dan el mismo botín.
+
+**HUD.** Una línea nueva con todo lo de la ronda:
+
+```text
+botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
+```
+
+y la línea de la caída añade `botin: <ids>`: es lo que se cobraría si hubiera
+caja, pero **no hay caja**: `vendor money` no está en el volcado (§8), así que
+el valor (`value`, `price`) se calcula y se muestra, no se ingresa.
+
+**Límites (a propósito).**
+
+- **Sin inventario ni equipo:** el botín no se puede recoger, equipar ni
+  vender. No toca `fighter.gd` ni `equipment.gd`.
+- **Sin caja de tendero:** no hay monedas, ni `vendor money`, ni refresco.
+- **Sin tirada por golpe:** solo al caer; un golpe que deja vivo no suelta nada.
+- **Una vez por caída:** `unit.looted` lo impide aunque se llame dos veces.
+- **Sin grupos por facción:** el `loot group` de un `ITEM_PLACEMENT_GROUP`
+  concreto no se elige; se usa el pool del nivel.
+- **La escena no recoge:** los drops son datos de ronda, no objetos del mundo.
+
+Suite: `game/scripts/test_arena_loot.gd` (68 checks, suite 20 de `re game -Test`).
+
 ## 6. Qué falta de Ghidra
 
 1. **Cómo se combinan** los multiplicadores de `type_27` (¿se multiplican entre

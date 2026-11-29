@@ -44,6 +44,16 @@ extends Node3D
 ## pueden atacar/recibir a la vez (humanoides 1: el resto espera). Al caer el
 ## objetivo entra el siguiente; la ronda termina cuando no queda ninguno. No hay
 ## IA de movimiento: los que esperan no se mueven ni atacan.
+##
+## BOTIN: al caer un rival (KO o muerte) se tira su botin UNA vez con
+## `Economy.loot_for(tier, semilla)` (los pools y el RNG medidos estan en
+## `game/scripts/economy.gd`). El nivel sale del ROL de la escuadra
+## (`LOOT_TIER_BY_ROLE`, hipotesis: el FCS no liga faccion/rol a botin) y la
+## semilla es fija por rondas: mismo miembro y misma ronda dan el mismo botin,
+## y al reiniciar cambia la ronda (no se repiten los drops). Los drops viven
+## SOLO en la ronda (`loot_log`): no hay inventario ni caja de tendero
+## (`vendor money` no esta en el volcado) y el HUD los resume en la linea
+## `botin`.
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
@@ -52,6 +62,7 @@ const CS := preload("res://scripts/clip_selector.gd")
 const DMG := preload("res://scripts/damage.gd")
 const F := preload("res://scripts/fighter.gd")
 const AI := preload("res://scripts/ai_director.gd")
+const ECON := preload("res://scripts/economy.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -90,6 +101,25 @@ const MAX_SQUAD := 6
 const UNIT_SPACING := 0.9
 const WAIT_COLOR := Color(0.16, 0.38, 0.24)
 
+## BOTIN por ROL de escuadra. **HIPOTESIS de demo**: el FCS no trae un campo que
+## ligue faccion/rol a un nivel de botin; los niveles y sus pools SI son medidos
+## (`loot_tiers` / `loot_groups` de `economy.json`). El rol manda y un rol
+## desconocido cae a `low` (marcado en `loot_tier_source`).
+const LOOT_TIER_BY_ROLE := {
+	"default": "low",
+	"residents": "low",
+	"bar": "low",
+	"roaming": "mid",
+	"special": "high",
+}
+const LOOT_TIERS := ["low", "mid", "high"]
+const LOOT_FALLBACK_TIER := "low"
+## Base de la semilla del botin: miembro + ronda. Fija para que dos arenas den
+## el mismo botin con la misma ronda (el RNG es propio, ver `economy.gd`).
+const LOOT_SEED_BASE := 202
+const LOOT_SEED_STEP := 17
+const LOOT_SEED_ROUND := 101
+
 var techs: Array = []
 var selector
 var tl
@@ -121,6 +151,15 @@ var hit_index := 0
 var last_part_from_limb := false
 var last_limb := -1
 var status := ""
+## Nivel de botin de la escuadra (sale del rol, ver `loot_tier_for`).
+var loot_tier := LOOT_FALLBACK_TIER
+## De donde salio el nivel: `role:<rol>` o `fallback`.
+var loot_tier_source := ""
+## Ronda actual: cambia en cada `_reset_round()` y mueve la semilla del botin.
+var loot_round := 0
+## Drops de la RONDA en curso: [{unit, tier, seed, drops:[...], value, price}].
+## Vacio entre rondas: no hay inventario persistente.
+var loot_log: Array = []
 
 
 func _ready() -> void:
@@ -179,6 +218,13 @@ func _build_scene() -> void:
 func _build_enemy_squad(presets: Array) -> void:
 	squad = AI.squad_for(P2_FACTION, P2_ROLE, P2_SEED)
 	max_attackers = AI.attack_slots(P2_FACTION, p2_race, consts)
+	# Botin de la escuadra: nivel por rol (hipotesis) y semilla por ronda.
+	loot_tier = loot_tier_for(P2_ROLE)
+	loot_tier_source = "role:" + P2_ROLE if LOOT_TIER_BY_ROLE.has(P2_ROLE) else "fallback"
+	if not LOOT_TIERS.has(loot_tier):
+		loot_tier = LOOT_FALLBACK_TIER
+		loot_tier_source = "fallback"
+	loot_log.clear()
 	enemy_units = []
 	var size := clampi(int(squad.get("size", 0)), 1, MAX_SQUAD)
 	if int(squad.get("size", 0)) > MAX_SQUAD:
@@ -189,7 +235,8 @@ func _build_enemy_squad(presets: Array) -> void:
 				F.preset_values(P2_PRESET, presets), F.PROVISIONAL_MAX_HP, 202 + i)
 		fighter.equip_default_set()
 		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
-		enemy_units.append({"fighter": fighter, "visual": visual, "index": i})
+		enemy_units.append({"fighter": fighter, "visual": visual, "index": i,
+				"looted": false})
 	target_index = 0
 	_sync_target()
 	_layout_squad()
@@ -220,6 +267,69 @@ func _layout_squad() -> void:
 		else:
 			visual.root.position = Vector3(1.9, 0, UNIT_SPACING * (i - max_attackers + 1))
 		visual.root.rotation.y = PI / 2.0
+
+
+# --- Botin -------------------------------------------------------------------
+## Nivel de botin de un ROL de escuadra (`default/bar/residents/roaming/special`).
+## Desconocido -> `low` (el que llama lo marca en `loot_tier_source`). Los
+## niveles son medidos (`loot_tiers`); la asignacion rol -> nivel es HIPOTESIS.
+static func loot_tier_for(role: String) -> String:
+	return String(LOOT_TIER_BY_ROLE.get(role, LOOT_FALLBACK_TIER))
+
+
+## Semilla del botin de un miembro en la ronda actual. Determinista y sin
+## depender del orden de los golpes: mismo miembro + misma ronda = mismo botin.
+func loot_seed_for(index: int) -> int:
+	return LOOT_SEED_BASE + index * LOOT_SEED_STEP + loot_round * LOOT_SEED_ROUND
+
+
+## Tira el botin de la unidad `index` UNA vez (marca `looted`). Devuelve `{}` si
+## ya se tiro. No toca al luchador: esto no es equipo, es lo que suelta al caer.
+func _roll_loot(index: int) -> Dictionary:
+	if index < 0 or index >= enemy_units.size():
+		return {}
+	var unit: Dictionary = enemy_units[index]
+	if bool(unit.get("looted", false)):
+		return {}
+	var seed := loot_seed_for(index)
+	var drops: Array = ECON.loot_for(loot_tier, seed)
+	var value := 0
+	var price := 0
+	for drop in drops:
+		var qty := int(drop.get("qty", 0))
+		value += int(drop.get("value", 0)) * qty
+		price += int(drop.get("unit_price", 0)) * qty
+	var entry := {
+		"unit": String(unit.fighter.label),
+		"tier": loot_tier,
+		"seed": seed,
+		"drops": drops,
+		"value": value,
+		"price": price,
+	}
+	unit["looted"] = true
+	loot_log.append(entry)
+	return entry
+
+
+## Resumen de una tirada para el HUD / la linea de estado: `steel_bars×2 · meat×1`.
+static func drops_text(drops: Array) -> String:
+	var bits: Array = []
+	for drop in drops:
+		bits.append("%s×%d" % [String(drop.get("item_id", "")), int(drop.get("qty", 0))])
+	return " · ".join(bits)
+
+
+## Linea del HUD con TODO el botin de la ronda (`botin: id×n, ...`).
+func loot_text() -> String:
+	if loot_log.is_empty():
+		return "botin: -"
+	var bits: Array = []
+	for entry in loot_log:
+		var txt := String(drops_text(entry.get("drops", [])))
+		if txt != "":
+			bits.append("%s (%s)" % [txt, String(entry.get("unit", ""))])
+	return "botin (%s): %s" % [loot_tier, " · ".join(bits)]
 
 
 func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
@@ -585,13 +695,18 @@ func _target_down() -> void:
 	var visual: Dictionary = unit.visual
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
+	# Botin: se tira UNA vez al caer (KO o muerte), nunca por golpe.
+	var drop := _roll_loot(target_index)
+	var loot_bit := ""
+	if not drop.is_empty():
+		loot_bit = "  botin: " + drops_text(drop.get("drops", []))
 	var fallen := "%s %s" % [fighter.label, _down_label(fighter)]
 	var next := _next_alive_index()
 	if next < 0:
 		ko_timer = KO_RESET_DELAY
 		tl = null
-		status = "%s cae  -  escuadra P2 KO (0/%d en pie, KO real %.0f s)" % [
-			fallen, enemy_units.size(), f1.ko_duration()]
+		status = "%s cae  -  escuadra P2 KO (0/%d en pie, KO real %.0f s)%s" % [
+			fallen, enemy_units.size(), f1.ko_duration(), loot_bit]
 		_refresh_hud()
 		return
 	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
@@ -600,8 +715,9 @@ func _target_down() -> void:
 	target_index = next
 	_sync_target()
 	_layout_squad()
-	status = "%s cae  -  entra %s (%d/%d, slots %d)" % [
-		fallen, f2.label, alive_enemies(), enemy_units.size(), max_attackers]
+	status = "%s cae  -  entra %s (%d/%d, slots %d)%s" % [
+		fallen, f2.label, alive_enemies(), enemy_units.size(), max_attackers,
+		loot_bit]
 	_refresh_hud()
 
 
@@ -633,8 +749,13 @@ func _reset_round() -> void:
 	f1.reset()
 	for unit in enemy_units:
 		unit.fighter.reset()
+		unit.looted = false
 		unit.visual.model.rotation_degrees.z = 0.0
 		unit.visual.ap.play("idle")
+	# El botin no se repite: la ronda avanza (nueva semilla) y la ronda anterior
+	# se descarta (no hay inventario persistente).
+	loot_round += 1
+	loot_log.clear()
 	target_index = 0
 	_sync_target()
 	_layout_squad()
@@ -659,10 +780,10 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\n%s" % [
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\nP2 arm: %s\n%s\n%s" % [
 		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
 		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
-		f2.parts_text(), _squad_text(), f2.armor_set_text(), status]
+		f2.parts_text(), _squad_text(), f2.armor_set_text(), loot_text(), status]
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"
