@@ -103,6 +103,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 17:10 | AE | **integrado** en `main` (`1393c66`): simulador de combate (57 checks); balance medido y defectos detectados. |
 | 2026-11-29 17:25 | AC | **integrado** en `main` (`4db2eb3`): parser de mallas OGRE (554 mallas, 75 checks). |
 | 2026-11-29 17:30 | AH | **en curso**: katana del maniquí a 1.2 m / guarda 10 cm. |
+| 2026-11-29 17:45 | J++++ | **integrado** en `main` (`892b1c2`): stun de bloqueo, brazo inutilizado y KO por stun off; TTK 22 golpes. |
 
 ## Datos de trabajo en `lane-b`
 

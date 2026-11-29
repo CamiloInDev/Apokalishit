@@ -123,8 +123,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
   - [x] Armadura por piezas: 5 slots, una pieza por parte por cobertura (94 checks).
   - [x] Arena 1 vs N: escuadra del árbitro, slots y rotación al KO (51 checks).
-  - [x] Simulador de balance: TTK 10 golpes / 24 s; defectos de stun/bloqueo
-        detectados y en arreglo (`docs/m2-balance.md`).
+  - [x] Simulador de balance: TTK 22 golpes / 55 s; KO 42 % vida / 58 % parte
+        mortal / 0 % stun tras los arreglos (`docs/m2-balance.md`).
 
 ## M3 — Mundo propio
 
