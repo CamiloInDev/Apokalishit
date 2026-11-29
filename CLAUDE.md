@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 14 suites headless en verde (`re game -Test`).
+  con rig articulado. 15 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -33,6 +33,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Clip lateral propio**: `kiriharai` medido y recreado (13 tracks, arco
   lateral 0.75 m, 75 checks; `game/scripts/clip_lateral.gd`,
   `docs/m0-clip-lateral.md`). El selector por técnica está en AA.
+- **Selector de clip**: 14 técnicas laterales (2 base + 12 Nitoryu) usan
+  `ClipLateral`; arena y A/B anotan `clip` (`game/scripts/clip_selector.gd`,
+  `docs/m0-clips.md`, 89 checks).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
@@ -110,7 +113,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

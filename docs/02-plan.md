@@ -63,7 +63,7 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
       exactos); solo referencia, no se hornea (`docs/anim-retarget.md`)
 - [x] **Segundo clip propio** lateral (`kiriharai`) a partir de las medidas, sin
       copiar la animación del mod (carril W; 75 checks, arco 0.75 m)
-- [ ] **Selector de clip** por técnica en arena y A/B (carril AA)
+- [x] **Selector de clip** por técnica en arena y A/B: 14 laterales (AA, 89 checks)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial): falta el voto humano
 - [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)

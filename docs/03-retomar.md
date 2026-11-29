@@ -83,14 +83,15 @@ re game -Test
 Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==`, `== DANO OK ==`,
 `== LUCHADOR OK ==`, `== AMAGO OK ==`, `== INSTANCIAS OK ==`, `== MODS OK ==`,
-`== ZONAS OK ==`, `== FACCIONES OK ==`, `== ARMADURA OK ==` y
-`== IA ESCUADRA OK ==`, y exit 0. Cubre: hesitate, impacto, bloqueo,
-cancelación, combo, eventos, selector por pesos, remapeo temporal, recorte a
-`playback_s`, las 44 técnicas, el `.glb` (huesos, skin, katana en `hand.R`), el
-clip de hueso retimeado, la coreografía de la hoja, el esqueleto de daño
-(fórmula de Ghidra), el luchador (vida, bloqueo, KO), el amago, las instancias
-arma×grada, las 38 técnicas de mods, la vida por zona con stun, las
-facciones/escuadras, la armadura por piezas y el árbitro de IA.
+`== ZONAS OK ==`, `== FACCIONES OK ==`, `== ARMADURA OK ==`,
+`== IA ESCUADRA OK ==` y `== CLIP SELECTOR OK ==`, y exit 0. Cubre: hesitate,
+impacto, bloqueo, cancelación, combo, eventos, selector por pesos, remapeo
+temporal, recorte a `playback_s`, las 44 técnicas, el `.glb` (huesos, skin,
+katana en `hand.R`), el clip de hueso retimeado, la coreografía de la hoja, el
+esqueleto de daño (fórmula de Ghidra), el luchador (vida, bloqueo, KO), el
+amago, las instancias arma×grada, las 38 técnicas de mods, la vida por zona con
+stun, las facciones/escuadras, la armadura por piezas, el árbitro de IA y el
+selector de clip sagital/lateral.
 
 Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 
