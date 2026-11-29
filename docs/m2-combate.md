@@ -11,10 +11,14 @@
 > `FEINT`), y fuera de ella no aborta nada. Y hay **aturdimiento** (prototipo, el
 > sistema médico real no acumula): `cut into stun` de la pieza que cubre la zona
 > acumula stun, al pasar el umbral el rival queda `STUN` (no puede bloquear) y al
-> segundo umbral cae KO. El KO medido son **75 s**.
+> segundo umbral cae KO. El KO medido son **75 s**. Y P2 ya no es uno solo: es una
+> **escuadra** compuesta por el árbitro de IA (`AIDirector.squad_for`), con un
+> máximo de atacantes a la vez según los **slots** medidos de la raza y rotación
+> al caer cada rival (§1.5).
 > Lo que **no** está medido —la vida, el reparto por parte, cuánto absorbe un
-> bloqueo, la escala del tambaleo, el set por defecto, el apilado de capas y el
-> mapeo `limb`→parte— va marcado como provisional en el código y aquí (ver §4).
+> bloqueo, la escala del tambaleo, el set por defecto, el apilado de capas, el
+> mapeo `limb`→parte y la facción/semilla de la escuadra— va marcado como
+> provisional en el código y aquí (ver §4).
 
 ## 1. Qué se conectó
 
@@ -24,6 +28,7 @@
 | **Armadura por piezas** | `fighter.armor_by_slot` / `equip_set()` / `armor_for(part)` | `armors.json` (`slot`, `coverage_groups`, clase × material) |
 | **Vida por zona** | `fighter.part_max` / `part_damage` / `take_hit(dmg, part)` | `body_parts.json` (`type_16`) |
 | **Parte del golpe** | `arena_model._hit_part()` + `CombatData.limb_for_hit()` | `limb 1/2` de la técnica (`combat.json`), 4 = sin parte |
+| **Escuadra de P2 (1 vs N)** | `arena_model._build_enemy_squad()`, `max_attackers`, `_target_down()` | `AIDirector.squad_for()` + `attack_slots()` (`factions.json`/`squads.json`/`race_stats.json`) |
 | **Efectos de la parte** | `attack_skill_effective()`, `move_speed_factor()`, `is_dead()`, `is_severed()` | `affects skills`, `affects move speed`, `death`, `severance` |
 | **Aturdimiento** | `fighter.take_hit → stun_for()`, `tick()`, `is_staggered()` | `cut into stun`, `KO mult`, `knockout mult`, `stumble damage max`, `stun recovery rate` |
 | **Tambaleo (interrupción)** | `AttackTimeline.interrupt()` → estado `STAGGER` | `knockout time base` (escalado) |
@@ -288,6 +293,53 @@ zona). Sin armadura, 30. Por eso la vida provisional bajó de 500 a **150**: con
 la tabla clase × material un golpe ya no hace 45, y 500 daba 30–70 golpes por
 combate.
 
+### 1.5 1 vs N: la escuadra de P2 y los slots
+
+P2 **no es un luchador suelto**: al arrancar la arena pide la composición al
+árbitro de IA y monta una escuadra real.
+
+```
+squad        = AIDirector.squad_for("berserkers", "default", 2)   # determinista
+tamaño       = min(squad.size, MAX_SQUAD = 6)      # tope de la arena (demo)
+max_attackers= AIDirector.attack_slots(facción, raza, consts)
+               # humanoides = 1 (base 1 + 0 extra de raza)
+               # beak_thing = 3, leviathan = 4 (extra_attack_slots medido)
+```
+
+Con la semilla 2 la escuadra de `berserkers` son **4** miembros (`3 + líder`, de
+`berserker`; plantilla `berserker_squad`). Cada miembro es un `Fighter` propio
+(`P2-1`…`P2-4`) con el mismo preset `STATS` y el set de armadura por defecto.
+
+Colocación y turnos (sin IA de movimiento):
+
+- delante, en `x = 0.9`, el **objetivo** actual; detrás (z negativa) los demás
+  mientras queden huecos de slot; el resto espera más atrás (x = 1.9).
+- **solo el objetivo recibe daño y solo él bloquea**: un golpe no toca a la
+  escuadra; el resto está intacto hasta que le toca.
+- al caer el objetivo (`KO` o `MUERTO`) **entra el siguiente**: `f2`/`p2` pasan a
+  la unidad siguiente, la técnica en curso se corta y el HUD avisa
+  (`P2-1 KO cae  -  entra P2-2 (3/4, slots 1)`).
+- cuando **no queda nadie en pie**, la ronda termina
+  (`escuadra P2 KO (0/4 en pie, KO real 75 s)`) y a los 2 s `reset` levanta a
+  todos, vuelve al `#1` y recoloca la formación.
+
+Con `attack_slots = 1` (humanoides) el 1 contra N es una **cola**: pega uno, cae y
+entra el siguiente. Con una raza de más slots (`arena.p2_race = "beak_thing"`) se
+ponen 3 delante a la vez, que es lo que el dato mide; la arena lo soporta y la
+suite lo comprueba, aunque la demo use humanoides.
+
+Límites (documentados, no bugs):
+
+- **no hay IA**: los que esperan no se mueven, no atacan ni bloquean; tampoco
+  cambian de objetivo. La rotación solo la dispara un KO.
+- todos los miembros comparten `STATS` (`P2_PRESET`): la escuadra da ids de rol
+  (`berserker`), no plantillas de stats; falta el mapa rol → `STATS`.
+- `MAX_SQUAD = 6` recorta la escuadra de la demo si el árbitro da más (el tope
+  medido del motor es 10 por escuadra).
+- `squad_for` avisa `rol_sin_plantillas` en facciones sin rol `default`
+  (p. ej. `shek_kingdom` cae a `default_resident`); la arena usa `berserkers`,
+  que sí lo tiene.
+
 ## 2. Cómo se juega
 
 ```bat
@@ -301,26 +353,32 @@ re game -Play -Model
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `ESC` | salir |
 
-HUD (cuatro líneas):
+HUD (cinco líneas):
 
 ```
-P1 150/150     P2 134/150  STUN 0.6s
-P2: cab 18 · pecho 38 · est 38 · brI 18 · brD 18 · piI 19 · piD 19
+P1 150/150     P2 3/4  slots 1  STUN 0.6s
+P2 objetivo: P2-2
+P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
+esc: P2-1 KO · > P2-2 150/150 · P2-3 150/150 · P2-4 150/150
 P2 arm: armoured_hood · armoured_rags · drifter_s_leather_pants · drifter_s_boots · chain_shirt
-Cut left | IMPACTO cab [armoured_hood]  (ciclo)  -7.0  (P2 134/150)  t=0.688s
+Cut left [lateral] | IMPACTO pecho [chain_shirt]  (ciclo)  -16.0  (P2 134/150)  t=0.688s
 ma Double punch high | IMPACTO brI [armoured_rags]  (limb 0)  -7.1  (P2 127/150)  t=0.762s
 ```
 
-- Línea 1: vida total de los dos y, si toca, `STUN 0.6s` (aturdido) o
-  `stun 12/30` (acumulando).
-- Línea 2: vida por zona de P2 (`·sev` marca una parte amputada).
-- Línea 3: el **set de armadura** de P2 (una pieza por slot).
-- Línea 4: técnica, fase (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`),
-  **parte golpeada**, **pieza que la cubre** (`[armoured_hood]`) y **de dónde
-  sale la parte** (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback),
-  daño aplicado, vida resultante y la tirada de bloqueo (`bloqueo rival 33%`).
-  Al KO: `P2 KO  -  reinicio en 2 s (KO real 75 s)`; si una parte mortal se
-  destruyó: `P2 MUERTO  -  reinicio en 2 s (KO real 75 s)`.
+- Línea 1: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
+  vez) y el estado de aturdimiento (`STUN 0.6s` o `stun 12/30`).
+- Línea 2: el rival al que se está pegando (cambia con la rotación, §1.5).
+- Línea 3: vida por zona de ese rival (`·sev` marca una parte amputada).
+- Línea 4: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
+  `KO`/`MUERTO`).
+- Línea 5: el **set de armadura** del rival (una pieza por slot).
+- Línea 6: técnica (y clip `[sagital]`/`[lateral]`), fase
+  (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
+  **pieza que la cubre** (`[armoured_hood]`) y **de dónde sale la parte**
+  (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida
+  resultante y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el último:
+  `P2-2 MUERTO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y reinicio;
+  si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
 medido); con `limb = 4` (33 de las 44) cae al `PART_CYCLE = [chest, head,
@@ -431,8 +489,23 @@ Armadura por piezas (`test_armor_slots.gd`, 94 checks):
 | reset | `reset()` **no** toca el set ni la resolución por parte |
 | arena | P1/P2 llevan el set, el HUD lista el set y el status nombra la pieza del pecho; el daño del pecho coincide con `Damage.hit` de **esa** pieza |
 
+Escuadra 1 vs N (`test_squad_arena.gd`, 51 checks):
+
+| Invariante | Qué comprueba |
+|---|---|
+| composición | `squad_for(berserkers, default, 2)` da `ok`, tamaño 4 = suma de miembros, plantilla `berserker_squad` y respeta el tope medido (≤ 10) |
+| determinismo | misma facción/rol/semilla → misma composición; otra semilla cambia la tirada (1 → 8, 2 → 4); dos arenas → misma plantilla y tamaño |
+| slots | `max_attackers == attack_slots(facción, raza)`: humanoide 1 (sin extra), `beak_thing` 3, `leviathan` ≥ 4 (medido) |
+| instanciación | un `Fighter` por miembro, etiquetas `P2-1…P2-N` únicas, todos en pie al empezar |
+| formación | como mucho `slots+1` rivales delante; con 3 slots se colocan 3 delante |
+| un solo objetivo | un golpe baja **solo** la vida del objetivo; el resto de la escuadra queda intacto y nadie cae de un golpe |
+| rotación | al caer el objetivo entra otro (`target_index` cambia, `f2` cambia, el caído queda con la pose de KO), se corta la técnica y la ronda sigue |
+| fin de ronda | con la escuadra entera KO la ronda termina (`escuadra P2 KO`, temporizador) |
+| reset | levanta a todos, vuelve al `#1`, deja la formación y la vida llena |
+| HUD | `P2 vivos/total`, `slots N`, lista `esc:` con `>` en el objetivo y `P2 objetivo:` |
+
 ```bat
-re game -Test        :: 15 suites, exit 0
+re game -Test        :: 17 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -441,6 +514,8 @@ re game -Test        :: 15 suites, exit 0
   --headless --path game -s scripts/test_body_parts.gd  :: == ZONAS OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_armor_slots.gd :: == ARMADURA OK ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_squad_arena.gd :: == ESCUADRA OK ==
 ```
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
@@ -473,6 +548,9 @@ re game -Test        :: 15 suites, exit 0
 | **una capa por parte** | la pieza de mayor cobertura gana | Kenshi **apila** capas (camisa debajo del cuerpo) y suma/resiste por capas; aquí se elige una sola pieza por parte | Ghidra: cómo combina el motor varias piezas en la misma zona |
 | **set por defecto** | `DEFAULT_ARMOR_SET` (5 piezas) | elegir las piezas es decisión de demo; son reales y cubren las 7 zonas | equipo por facción/personaje (`CHARACTER` + `ARMOUR`) |
 | **calidad de la pieza** | la del `armors.json` (`level_bonus`, `quality` = 1,0) | la calidad de una **instancia** (Rusted Junk…Edgewalkers) no está aplicada; `Damage` usa `level_bonus × 0,01 + quality` | gradas de armadura (`WEAPON_MANUFACTURER` para armas ya está; para armaduras falta el equivalente) |
+| **escuadra de la demo** | `berserkers`/`default`/semilla 2 (4 miembros) | la facción y la semilla son decisión de demo (la composición es del árbitro); `MAX_SQUAD = 6` es un tope de pantalla, no del motor (el medido es 10) | un mapa rol → `STATS`/`CHARACTER` y el estado de mundo (`can_spawn`) |
+| **miembros con la misma plantilla** | `P2_PRESET` para todos | la escuadra da ids de rol (`berserker`), no plantillas de stats; no hay `CHARACTER` en `game/data` | exportar `CHARACTER` (stats por personaje) y ligarlo a los miembros |
+| **sin IA en la escuadra** | los que esperan no se mueven ni atacan | el carril Z hace composición y slots, no comportamiento; aquí la rotación la dispara un KO | IA de combate (movimiento, objetivo, ataque) — carril futuro |
 
 Lo que **sí** se usa tal cual y no se tocó: `game/scripts/damage.gd` (ni su API),
 `constants.json`, `weapons.json`, `armors.json`, `skills.json`,
@@ -533,10 +611,10 @@ resolutor de `limb` y la tabla de anatomía por raza.
 - Penalización real del amago (¿consume ventana? ¿retrasa la siguiente técnica?):
   no hay constante medida; ver §4.
 
-**Fuera de alcance a propósito:** IA que ataque (P2 solo defiende), esquivas
-(`is dodge`), derribos (`is prone`), heridas visuales/animaciones de dolor
-(`ref.injury anims` / `ref.pain anim` de `type_16`) y sangrado
-(`bleed rate`, sin fórmula).
+**Fuera de alcance a propósito:** IA que ataque (P2 solo defiende; los que esperan
+en la escuadra no actúan), esquivas (`is dodge`), derribos (`is prone`), heridas
+visuales/animaciones de dolor (`ref.injury anims` / `ref.pain anim` de `type_16`)
+y sangrado (`bleed rate`, sin fórmula).
 
 ## 6. Archivos
 
@@ -545,7 +623,7 @@ resolutor de `limb` y la tabla de anatomía por raza.
 | `game/scripts/fighter.gd` | vida por parte, efectos de `type_16`, aturdimiento (prototipo), `tick()`, **armadura por slots**, **`is_usable`/`is_collapsed` + KO de 75 s**, `take_hit(dmg, part)` |
 | `game/scripts/combat_data.gd` | **`limbs`**: `LIMB_PARTS` (mapa derivado), `limb_for_hit`, `part_for_limb`, `part_for_hit`, `NO_LIMB` |
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
-| `game/scripts/arena_model.gd` | partes por **`limb` de la técnica** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, set por defecto, HUD de zonas y STUN, KO real de 75 s |
+| `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
 | `game/data/combat_mods.json` | **`limbs`** (38; `[4,4]` con nota en `derived` porque el volcado del taller no está en este worktree) |
@@ -555,8 +633,9 @@ resolutor de `limb` y la tabla de anatomía por raza.
 | `scripts/export_body_parts.py` | exportador reproducible (`--dumps` para worktrees sin volcado) |
 | `game/scripts/test_body_parts.gd` | 144 checks de zonas, efectos, stun, **KO 75 s, piernas/brazos deshabilitados y `limb`** |
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
+| `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **sin tocar** (15 suites en esta rama) |
+| `scripts/game.ps1` | **`-Test` incluye `test_squad_arena.gd`** (17 suites) |
 | `docs/m2-combate.md` | este documento |

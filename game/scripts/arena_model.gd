@@ -37,6 +37,13 @@ extends Node3D
 ## (o cabeza/pecho destruidos) hay KO/muerte, pose de caida y reinicio a los
 ## ~2 s (el KO real medido son 75 s). Lo que sigue siendo provisional esta en
 ## `docs/m2-combate.md`.
+##
+## ESCUADRA (1 vs N): P2 no es un luchador suelto. Al arrancar se pide la
+## composicion a `AIDirector.squad_for(faccion, rol, semilla)` (determinista) y se
+## instancia un luchador por miembro; `AIDirector.attack_slots` fija cuantos
+## pueden atacar/recibir a la vez (humanoides 1: el resto espera). Al caer el
+## objetivo entra el siguiente; la ronda termina cuando no queda ninguno. No hay
+## IA de movimiento: los que esperan no se mueven ni atacan.
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
@@ -44,6 +51,7 @@ const SEL := preload("res://scripts/technique_selector.gd")
 const CS := preload("res://scripts/clip_selector.gd")
 const DMG := preload("res://scripts/damage.gd")
 const F := preload("res://scripts/fighter.gd")
+const AI := preload("res://scripts/ai_director.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -67,6 +75,21 @@ const P2_PRESET := "retired_soldier"
 const P1_WEAPON := "katana"
 const P2_WEAPON := "katana"
 
+## Escuadra de P2: faccion + rol REALES de `factions.json`/`squads.json`, tirada
+## con `AIDirector.squad_for(faccion, rol, semilla)` (determinista).
+## `berserkers`/`default`/semilla 2 = 4 miembros (3 + lider) de `berserker`.
+const P2_FACTION := "berserkers"
+const P2_ROLE := "default"
+const P2_SEED := 2
+## Raza de los miembros: decide cuantos atacan a la vez (`attack_slots`).
+## Humanoide = 1 (base 1 + 0 extra); las bestias traen extra (beak 3, leviathan 4).
+const P2_RACE := "human"
+## Tope de la arena (demo): no se instancian mas de los que caben en pantalla.
+const MAX_SQUAD := 6
+## Separacion entre miembros: los que esperan van detras (z) y a los lados.
+const UNIT_SPACING := 0.9
+const WAIT_COLOR := Color(0.16, 0.38, 0.24)
+
 var techs: Array = []
 var selector
 var tl
@@ -77,6 +100,15 @@ var p1: Dictionary
 var p2: Dictionary
 var f1
 var f2
+## Escuadra de P2: `AIDirector.squad_for(...)` tal cual (para el HUD y los tests).
+var squad: Dictionary = {}
+## Unidades de P2: [{fighter, visual, index}]. `p2`/`f2` apuntan a la actual.
+var enemy_units: Array = []
+## Cuantos rivales pueden atacar/recibir a la vez (= `attack_slots` de la raza).
+var max_attackers := 1
+var p2_race := P2_RACE
+## Indice en `enemy_units` del rival al que se pega ahora.
+var target_index := 0
 var consts: Dictionary
 var hud: Label
 var hit_stop := 0.0
@@ -121,18 +153,16 @@ func _build_scene() -> void:
 	cam.make_current()
 
 	p1 = _spawn_fighter(Color(0.85, 0.35, 0.25), Vector3(-0.9, 0, 0), -PI / 2.0)
-	p2 = _spawn_fighter(Color(0.25, 0.65, 0.35), Vector3(0.9, 0, 0), PI / 2.0)
 
 	var presets := F.load_presets()
 	f1 = F.new("P1", P1_WEAPON, "", F.preset_values(P1_PRESET, presets),
 			F.PROVISIONAL_MAX_HP, 101)
-	# el rival conserva su propio dado: la tirada de bloqueo es reproducible
-	f2 = F.new("P2", P2_WEAPON, "", F.preset_values(P2_PRESET, presets),
-			F.PROVISIONAL_MAX_HP, 202)
 	# armadura POR PIEZAS: set por defecto (head/body/legs/feet/shirt), 5 piezas
 	# reales de armors.json; cada parte usa la que la cubre (`armor_for`)
 	f1.equip_default_set()
-	f2.equip_default_set()
+
+	# P2 es una ESCUADRA del arbitro de IA, no un luchador suelto
+	_build_enemy_squad(presets)
 
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -141,6 +171,55 @@ func _build_scene() -> void:
 	hud.add_theme_font_size_override("font_size", 18)
 	layer.add_child(hud)
 	_refresh_hud()
+
+
+## Monta la escuadra de P2: pide la composicion a `AIDirector`, recorta al tope de
+## la arena y instancia un luchador por miembro. Solo `max_attackers` estan
+## "en liza" (los demas esperan detras); el primero es el objetivo actual.
+func _build_enemy_squad(presets: Array) -> void:
+	squad = AI.squad_for(P2_FACTION, P2_ROLE, P2_SEED)
+	max_attackers = AI.attack_slots(P2_FACTION, p2_race, consts)
+	enemy_units = []
+	var size := clampi(int(squad.get("size", 0)), 1, MAX_SQUAD)
+	if int(squad.get("size", 0)) > MAX_SQUAD:
+		push_warning("arena_model: escuadra de %d recortada a %d (tope de la arena)"
+				% [int(squad.get("size", 0)), MAX_SQUAD])
+	for i in size:
+		var fighter = F.new("P2-%d" % (i + 1), P2_WEAPON, "",
+				F.preset_values(P2_PRESET, presets), F.PROVISIONAL_MAX_HP, 202 + i)
+		fighter.equip_default_set()
+		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
+		enemy_units.append({"fighter": fighter, "visual": visual, "index": i})
+	target_index = 0
+	_sync_target()
+	_layout_squad()
+
+
+## Apunta `f2`/`p2` al objetivo actual (lo demas del codigo sigue igual: un solo
+## rival "activo" por golpe, como en el motor con `attack_slots`).
+func _sync_target() -> void:
+	var unit: Dictionary = enemy_units[clampi(target_index, 0, enemy_units.size() - 1)]
+	f2 = unit.fighter
+	p2 = unit.visual
+
+
+## Coloca la escuadra: los `max_attackers` primeros vivos delante y el resto
+## esperando detras (sin IA de movimiento: solo posicion).
+func _layout_squad() -> void:
+	var front := 0
+	for i in enemy_units.size():
+		var unit: Dictionary = enemy_units[i]
+		var visual: Dictionary = unit.visual
+		var fighter = unit.fighter
+		var down: bool = fighter.is_ko() or fighter.is_dead()
+		if i == target_index:
+			visual.root.position = Vector3(0.9, 0, 0)
+		elif not down and front < max_attackers:
+			front += 1
+			visual.root.position = Vector3(0.9, 0, -UNIT_SPACING * front)
+		else:
+			visual.root.position = Vector3(1.9, 0, UNIT_SPACING * (i - max_attackers + 1))
+		visual.root.rotation.y = PI / 2.0
 
 
 func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
@@ -348,7 +427,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED,
 			TL.State.STAGGER]):
 		p1.root.position.x = -0.9
-		p2.root.position.x = 0.9
+		_layout_squad()   # recoloca la escuadra (el objetivo delante)
 		_new_attack()
 
 
@@ -377,8 +456,11 @@ func try_feint() -> bool:
 
 func _process(delta: float) -> void:
 	# Aturdimiento y recuperacion corren siempre (tambien durante el hit-stop).
+	# Se tickea la escuadra entera: un aturdido que espera turno tambien se
+	# recupera (si no, entraria al combate con el stun congelado).
 	f1.tick(delta)
-	f2.tick(delta)
+	for unit in enemy_units:
+		unit.fighter.tick(delta)
 
 	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
 	if ko_timer > 0.0:
@@ -430,9 +512,19 @@ func _process(delta: float) -> void:
 		p1.ap.play("idle")
 
 
-## Hay pelea mientras nadie este KO ni muerto.
+## Hay pelea mientras P1 y el objetivo actual sigan en pie.
 func _round_live() -> bool:
 	return not f1.is_ko() and not f2.is_ko() and not f2.is_dead() and not f1.is_dead()
+
+
+## Unidades de la escuadra que siguen en pie.
+func alive_enemies() -> int:
+	var count := 0
+	for unit in enemy_units:
+		var fighter = unit.fighter
+		if not fighter.is_ko() and not fighter.is_dead():
+			count += 1
+	return count
 
 
 func _check_ko() -> void:
@@ -444,21 +536,70 @@ func _check_ko() -> void:
 		status += "  STUN %.1fs" % f2.stagger_timer
 		_refresh_hud()
 		return
-	var dead: bool = f1.is_dead() or f2.is_dead()
-	var loser = f2 if (f2.is_ko() or f2.is_dead()) else f1
-	var visual = p2 if (f2.is_ko() or f2.is_dead()) else p1
+	if f1.is_ko() or f1.is_dead():
+		_round_over("P1", f1.is_dead())
+		return
+	_target_down()
+
+
+## Cae el objetivo actual: si queda escuadra, entra el siguiente (rotacion); si
+## no, la ronda termina. No hay IA: el que entra tampoco se mueve ni ataca.
+func _target_down() -> void:
+	var unit: Dictionary = enemy_units[target_index]
+	var fighter = unit.fighter
+	var visual: Dictionary = unit.visual
+	visual.model.rotation_degrees.z = 75.0
+	visual.ap.play("idle")
+	var fallen := "%s %s" % [fighter.label, "MUERTO" if fighter.is_dead() else "KO"]
+	var next := _next_alive_index()
+	if next < 0:
+		ko_timer = KO_RESET_DELAY
+		tl = null
+		status = "%s cae  -  escuadra P2 KO (0/%d en pie, KO real %.0f s)" % [
+			fallen, enemy_units.size(), f1.ko_duration()]
+		_refresh_hud()
+		return
+	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
+	tl = null
+	p1.ap.play("idle")
+	target_index = next
+	_sync_target()
+	_layout_squad()
+	status = "%s cae  -  entra %s (%d/%d, slots %d)" % [
+		fallen, f2.label, alive_enemies(), enemy_units.size(), max_attackers]
+	_refresh_hud()
+
+
+## Siguiente unidad viva (sin contar la actual); -1 si no queda ninguna.
+func _next_alive_index() -> int:
+	for step in range(1, enemy_units.size() + 1):
+		var i := (target_index + step) % enemy_units.size()
+		var fighter = enemy_units[i].fighter
+		if not fighter.is_ko() and not fighter.is_dead():
+			return i
+	return -1
+
+
+func _round_over(winner: String, dead: bool) -> void:
 	ko_timer = KO_RESET_DELAY
 	tl = null
+	var visual = p1 if winner == "P1" else p2
 	visual.model.rotation_degrees.z = 75.0
 	visual.ap.play("idle")
 	status = "%s %s  -  reinicio en %.0f s (KO real %.0f s)" % [
-		loser.label, "MUERTO" if dead else "KO", KO_RESET_DELAY, loser.ko_duration()]
+		winner, "MUERTO" if dead else "KO", KO_RESET_DELAY, f1.ko_duration()]
 	_refresh_hud()
 
 
 func _reset_round() -> void:
 	f1.reset()
-	f2.reset()
+	for unit in enemy_units:
+		unit.fighter.reset()
+		unit.visual.model.rotation_degrees.z = 0.0
+		unit.visual.ap.play("idle")
+	target_index = 0
+	_sync_target()
+	_layout_squad()
 	tl = null
 	ko_timer = 0.0
 	feint_timer = 0.0
@@ -467,9 +608,7 @@ func _reset_round() -> void:
 	last_limb = -1
 	status = "reset  -  ESP para atacar"
 	p1.root.position.x = -0.9
-	p2.root.position.x = 0.9
 	p1.model.rotation_degrees.z = 0.0
-	p2.model.rotation_degrees.z = 0.0
 	p1.ap.play("idle")
 	_refresh_hud()
 
@@ -482,6 +621,21 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     %s %s%s\nP2: %s\nP2 arm: %s\n%s" % [
-		f1.label, f1.hp_text(), f2.label, f2.hp_text(), stun,
-		f2.parts_text(), f2.armor_set_text(), status]
+	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s\nP2: %s\n%s\nP2 arm: %s\n%s" % [
+		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
+		max_attackers, stun, f2.label, f2.parts_text(),
+		_squad_text(), f2.armor_set_text(), status]
+
+
+## Lista corta de la escuadra: `#1 47/150 · #2 150/150 · #3 KO`.
+func _squad_text() -> String:
+	var bits := []
+	for unit in enemy_units:
+		var fighter = unit.fighter
+		var txt := "%s %s" % [fighter.label, fighter.hp_text()]
+		if fighter.is_ko() or fighter.is_dead():
+			txt = "%s %s" % [fighter.label, "MUERTO" if fighter.is_dead() else "KO"]
+		elif unit.index == target_index:
+			txt = "> " + txt
+		bits.append(txt)
+	return "esc: " + " · ".join(bits)
