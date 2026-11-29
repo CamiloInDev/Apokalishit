@@ -504,6 +504,15 @@ func _scan(value, path: String) -> Array:
 			problems.append_array(_scan(value[i], "%s[%d]" % [path, i]))
 	elif value is String:
 		var text := String(value)
+		# `speech` es la frase PROPIA del pack (carril BH): larga a proposito.
+		# Se vigila que no traiga saltos ni placeholders sin rellenar, no su
+		# longitud; el resto de cadenas siguen limitadas a ids.
+		if path.ends_with(".speech"):
+			if text.find("\n") >= 0:
+				problems.append("%s tiene salto de linea" % path)
+			if text.find("{") >= 0 or text.find("}") >= 0:
+				problems.append("%s deja placeholders" % path)
+			return problems
 		if text.find("\n") >= 0:
 			problems.append("%s tiene salto de linea" % path)
 		if text.length() > NT.MAX_ID_LENGTH:

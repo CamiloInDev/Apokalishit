@@ -1,13 +1,17 @@
 # M3 — texto propio: pack de diálogo colombiano
 
-> Carril **BD** (texto colombiano, 2026-11-29). Este documento describe el
-> **guion propio** que viste el grafo medido de `dialogue.json`; **no** cambia
-> el grafo, **no** toca `game/scripts/` y **no** contiene texto de Kenshi.
+> Carril **BD** (texto, 2026-11-29) y carril **BH** (cableado al HUD,
+> 2026-11-30). Este documento describe el **guion propio** que viste el grafo
+> medido de `dialogue.json`; **no** cambia el grafo y **no** contiene texto de
+> Kenshi. Desde el carril BH el pack ya se pinta en el juego.
 >
 > | archivo | qué es |
 > |---|---|
 > | `game/data/world_text.json` | 12 facciones × 6 contextos × 7 líneas = **504 líneas** |
 > | `scripts/validate_text.py` | validador stdlib + **19 casos negativos** |
+> | `game/scripts/text_pack.gd` | **nuevo (BH)**: carga el pack y elige la línea determinista |
+> | `game/scripts/npc_talk.gd` | **BH**: `greeting.speech` y `summary` con la frase real |
+> | `game/scripts/test_text_pack.gd` | **nuevo (BH, suite 32)**: 144 checks del cableado |
 > | `docs/m3-texto.md` | este documento |
 >
 > ```bat
@@ -22,13 +26,17 @@ contexto. Cada línea es una frase completa que un PNJ puede decir en escena;
 los cuatro huecos (`{player}`, `{town}`, `{faction}`, `{item}`) se rellenan con
 el nombre del interlocutor, el pueblo, la facción rival y el objeto en mano.
 
+**Ya está cableado** (carril BH, §9): `TextPack` lee el JSON, `NpcTalk.greeting`
+devuelve la frase en `speech` y `NpcTalk.summary` la pinta con el id del nodo; la
+tecla `T` de la arena muestra la frase y las opciones.
+
 **No hay** (todavía):
 
-- cableado: `NpcTalk` sigue devolviendo ids, condiciones y conteos, y no lee este
-  archivo;
 - UI de opciones ni historia larga: el pack son **brotes de una línea**, no
-  conversaciones ramificadas;
-- variantes por pueblo, por PNJ concreto o por hora del día;
+  conversaciones ramificadas; la elección de respuesta no se puede pulsar;
+- contexto automático medido: hoy lo decide `NpcTalk.text_context` con una regla
+  declarada (relación y banderas del llamador), no las señales de `dialogue.json`;
+- variantes por pueblo, por rol, por PNJ concreto o por hora del día;
 - audio, voces ni localización a otro idioma.
 
 El pack no es una traducción ni una paráfrasis de Kenshi: la estructura del
@@ -167,19 +175,27 @@ Lo que cada facción **nombra** y **evita**:
 - **Llano**: nombra palabra, caballo, monta, res; evita el gobierno. Cobra por
   cuidar, no por mandar.
 
-## 5. Cómo se mapeará a `dialogue.json` (más adelante)
+## 5. Cómo se cablea a `dialogue.json`
 
 `dialogue.json` mide **1.904 diálogos, 22.828 líneas y 23.431 enlaces**, con
 `text: {pages, chars, hash}` y **sin la frase**. El pack no reemplaza ese
 archivo: le pone voz a los nodos.
 
-Propuesta de cableado (marcada como **no implementada** en
-`meta.mapping.status`):
+Lo que sigue es la propuesta del carril BD con el **estado del cableado (BH)**
+anotado en cada punto. `meta.mapping.status` del JSON sigue diciendo
+`propuesta_no_cableada` a propósito: el dato no se reescribe, el código nuevo
+está en `game/scripts/text_pack.gd` y `npc_talk.gd` (§9).
 
-1. **Llave estable.** `faccion + contexto + hash_corto(line_id) % 7` elige una
-   de las 7 líneas. El mismo nodo, con la misma facción, dice siempre lo mismo;
-   no hace falta guardar estado de conversación.
-2. **Contexto por señales medidas**, no por adivinanza:
+1. **Llave estable — implementado.** `TextPack` elige
+   `hash(faccion|contexto|semilla) % 7` (FNV-1a propio, no `String.hash()`): el
+   mismo PNJ con la misma semilla dice siempre lo mismo y no se guarda estado de
+   conversación. El hash del *nodo* concreto no se usa: la semilla del saludo ya
+   viene de `Dialogue.pick`, así que nodo y frase avanzan juntos.
+2. **Contexto por señales medidas — solo la parte declarada.** Hoy manda
+   `NpcTalk.text_context`: `opts.text_context` explícito, luego las banderas
+   `trade`/`rumor`/`surrender`/`taunt`, y si no `relation < 0` → `threat`, el
+   resto → `greeting`. Las señales automáticas de la tabla de abajo siguen
+   **propuestas**: no se leen de `dialogue.json` todavía (ver §8).
 
    | contexto | señal propuesta |
    |---|---|
@@ -190,14 +206,18 @@ Propuesta de cableado (marcada como **no implementada** en
    | `surrender` | efecto de rendición o retirada; también vida baja del que habla |
    | `taunt` | combate en curso, sin efectos |
 
-3. **Nombres de enums primero.** Antes de cablear hay que confirmar los nombres
-   de efectos y condiciones en `game/data/dialogue_enums.json`; el pack **no
-   afirma** ninguno (ver `meta.mapping.caveat`).
-4. **Capa de presentación.** `NpcTalk.greeting` seguirá devolviendo metadatos; un
-   `TextPack` (GDScript, carril futuro) sustituirá la línea por la frase y el
-   HUD la pintará. El grafo no se toca.
-5. **Pruebas.** Un test headless nuevo debería comprobar: llave estable, línea
-   dentro de longitud, contexto válido y cero placeholders sin rellenar.
+3. **Nombres de enums primero — pendiente.** Los nombres de efectos y
+   condiciones ya se leen de `game/data/dialogue_enums.json` en el HUD, pero el
+   pack **no afirma** ninguno (ver `meta.mapping.caveat`); el contexto no se
+   deriva de ellos.
+4. **Capa de presentación — implementado.** `NpcTalk.greeting` sigue devolviendo
+   los metadatos (`text` = `pages/chars/hash`) y **añade** `speech` (la frase),
+   `speech_context`, `speech_faction`, `speech_id` y `speech_note`. `summary` y
+   la tecla `T` de la arena la pintan con el id del nodo al lado. El grafo no se
+   toca.
+5. **Pruebas — implementado.** `game/scripts/test_text_pack.gd` (suite 32, 144
+   checks): llave estable, línea dentro de longitud, contexto válido, cero
+   placeholders sin rellenar y HUD con la frase real.
 
 Lo que **no** se hará: escribir en `dialogue.json`, inventar condiciones,
 traducir texto de Kenshi o usar el hash para reconstruir la frase original.
@@ -279,12 +299,14 @@ detectar un renombrado a medias.
 
 ## 8. Qué falta
 
-1. **Cableado real**: un `TextPack` en GDScript que lea el JSON y que
-   `NpcTalk`/HUD pidan la frase; hoy no existe.
-2. **Contexto automático**: las señales de §5 están propuestas, no medidas; hay
-   que confirmarlas contra `dialogue_enums.json` y el estado de mundo.
+1. **Cableado real — hecho (BH)**: `TextPack` lee el JSON, `NpcTalk` pide la
+   frase y el HUD la pinta (§9).
+2. **Contexto automático**: las señales de §5 están propuestas, no medidas; el
+   cableado solo usa relación + banderas del llamador. Hay que confirmarlas
+   contra `dialogue_enums.json` y el estado de mundo.
 3. **Conversaciones largas**: el pack es de una línea; los nodos con 3–5
-   intervenciones necesitan un guion por nodo, no por facción.
+   intervenciones necesitan un guion por nodo, no por facción. Tampoco hay UI
+   para **elegir** una de las opciones del grafo (hoy solo se listan).
 4. **Variantes**: por pueblo, por rol (`roles` está declarado pero sin uso), por
    hora y por relación (aliado/rival/enemigo).
 5. **Ocho facciones de la cartera**: `los_muelles_libres`, `las_parteras_del_camino`,
@@ -296,3 +318,67 @@ detectar un renombrado a medias.
    que esto sea contenido jugable.
 7. **Política de vulgaridad**: hoy no hay insultos ni blasfemias; si el juego
    las quiere, se decide aparte y se documenta.
+
+## 9. Cableado al HUD (carril BH)
+
+### 9.1 API de `TextPack`
+
+| función | devuelve |
+|---|---|
+| `line(faccion, contexto, semilla, ctx)` | `{ok, faction, faction_name, context, seed, index, id, template, text, missing, note}`; `ok = false` con nota si la facción o el contexto no existen |
+| `fill(plantilla, ctx)` | `{text, missing}`: sustituye los cuatro huecos y lista los tokens que quedaron |
+| `factions()` / `contexts()` | los 12 ids del pack y los 6 contextos del contrato |
+| `lines(faccion, contexto)` | las 7 plantillas crudas (copia) |
+| `resolve_faction(id_medido)` | facción del **tema** por el puente `FactionProfile.MEASURED_FACTION` (`dead_cat → arco_quemado`); `""` si no hay puente |
+| `totals()` | `{factions: 12, contexts: 6, lines: 504, per_faction: {...}}` |
+
+La elección es `index = FNV1a("faccion|contexto|semilla") % n`. FNV-1a es propio
+(no `String.hash()`) para que el valor no dependa de la versión ni del proceso:
+`_hash("") = 2166136261`, `_hash("a") = 3826002220`, comprobados en el test.
+
+### 9.2 Los cuatro huecos
+
+`{player}`, `{town}`, `{faction}`, `{item}` se rellenan desde `ctx`
+(`{"player": "Ana"}`) o desde los atajos de `greeting`: `player_name`, `town`,
+`rival_name`, `item`, `text_ctx`. Si falta uno se usa un relleno neutro
+(`DEFAULTS`: `forastero`, `un pueblo`, `la otra banda`, `lo que trae`) para que
+el HUD nunca pinte llaves. Un token desconocido (`{pueblo}`) **no** se toca y se
+informa en `missing`; el pack medido no trae ninguno.
+
+### 9.3 Contexto y facción de la voz
+
+- `NpcTalk.text_context(faccion, relacion, opts)`: `opts.text_context` manda;
+  luego las banderas `trade`/`rumor`/`surrender`/`taunt`; si no, `relacion < 0`
+  → `threat` y el resto → `greeting`.
+- La facción del pack es la del TEMA. Se resuelve con `opts.text_faction` o con
+  el puente medido→tema. `berserkers` (la escuadra de la demo) **no** tiene
+  puente declarado: la arena pone voz con `talk_text_faction = "arco_quemado"`
+  (La Banda del Sur), decisión de demo, no equivalencia medida. Sin facción del
+  tema no se inventa frase: `speech = ""` y `speech_note = "sin_faccion_del_tema"`.
+
+### 9.4 Qué se pinta
+
+`NpcTalk.greeting` añade a su diccionario `speech` (la frase), `speech_context`,
+`speech_faction`, `speech_id`, `speech_ok`, `speech_missing` y `speech_note`.
+`text` **sigue siendo** `{pages, chars, hash}`: la ley de la suite 28 (nada de
+frases en `text`) se mantiene, la frase va en `speech`.
+
+`summary` pinta la frase real y el id del nodo al lado, en una línea:
+
+```
+P2-1 [dead_cat]: «Vete de un pueblo antes de la tanda. Después ya no respondo por los muchachos.»  [linea 1532521 · 0 cajas · 0 condiciones] -> opciones: -
+```
+
+Sin frase (facción sin puente) cae al formato anterior de ids y el HUD no
+inventa comillas. En la arena, `T` deja esa línea al final del HUD; la línea de
+estado del combate no se pisa, la técnica en curso no se corta y `ESP/C/B/H/G/ESC`
+siguen igual. La etiqueta del HUD envuelve el texto (hasta 190 caracteres) en vez
+de salirse de pantalla.
+
+### 9.5 Verificación
+
+`game/scripts/test_text_pack.gd` (suite 32, **144 checks**): carga de las 504
+líneas, determinismo y cobertura del hash, los cuatro placeholders (incluido el
+token desconocido), facción/contexto desconocidos, puente medido→tema, frase real
+en el saludo y en el HUD, ley del texto propio y las 32 suites de `game.ps1`.
+

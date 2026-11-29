@@ -7,8 +7,9 @@ extends Node3D
 ##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
 ##   H : tratar a P1 (venda si sangra / botiquin en la parte mas danada)
 ##   G : recoger el botin pendiente (la recogida ya es automatica al caer)
-##   T : saludar al objetivo (M3, carril AW): elige un DIALOGUE medido y pinta
-##       ids, cajas y opciones. NO interrumpe nada y NO muestra texto del juego.
+##   T : saludar al objetivo (M3, carriles AW+BH): elige un DIALOGUE medido y
+##       pinta la FRASE propia del pack (`world_text.json`) con el id del nodo y
+##       las opciones. NO interrumpe nada y NO muestra texto del juego.
 ##   ESC : salir
 ##
 ## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
@@ -175,15 +176,23 @@ const LOOT_SEED_ROUND := 101
 const TREATMENT_BANDAGE_ID := "basic_first_aid_kit"
 const TREATMENT_MEDKIT_ID := "standard_first_aid_kit"
 
-## SALUDO (M3, carril AW). La escuadra de P2 actua como hostil (`relation < 0`
-## admite ademas los dialogos `for_enemies` de `dialogue.json`). **No hay faccion
-## de P1 modelada**, asi que la relacion NO se deriva de `factions.json`: se deja
-## clavada y marcada (`relation_source = "opts"`). El saludo es solo de datos: ids,
-## cajas, condiciones y opciones; el texto de Kenshi no se copia y el propio guion
-## colombiano todavia no existe (`docs/m3-dialogo.md` §8).
+## SALUDO (M3, carriles AW+BH). La escuadra de P2 actua como hostil (`relation <
+## 0` admite ademas los dialogos `for_enemies` de `dialogue.json`). **No hay
+## faccion de P1 modelada**, asi que la relacion NO se deriva de `factions.json`:
+## se deja clavada y marcada (`relation_source = "opts"`).
+##
+## `talk_faction` es la faccion MEDIDA del grafo (la escuadra de la demo); la
+## frase sale del pack propio, que esta indexado por faccion del TEMA. `berserkers`
+## no tiene puente declarado en `FactionProfile.MEASURED_FACTION`, asi que la
+## arena elige una faccion del tema para la VOZ de la demo (`TALK_TEXT_FACTION`,
+## decision de demo, no equivalencia medida). Con `talk_text_faction = ""` se
+## usaria solo el puente medido->tema.
 const TALK_FACTION := P2_FACTION
 const TALK_PLAYER_FACTION := ""
 const TALK_RELATION := -1
+## Voz del pack para la demo: La Banda del Sur (`arco_quemado`), tribuna y
+## territorio, la mas cercana al tono de una escuadra hostil de arena.
+const TALK_TEXT_FACTION := "arco_quemado"
 ## Semilla del saludo: fija + miembro + ronda (determinista dentro de la partida).
 const TALK_SEED := 7
 const TALK_SEED_MEMBER := 13
@@ -244,6 +253,8 @@ var enemy_ai_enabled := true
 var talk_faction := TALK_FACTION
 var talk_player_faction := TALK_PLAYER_FACTION
 var talk_relation := TALK_RELATION
+## Faccion del TEMA que pone la voz del pack ("" = solo el puente medido->tema).
+var talk_text_faction := TALK_TEXT_FACTION
 var talk_seed := TALK_SEED
 var talk_line := ""
 ## Ultimo saludo calculado (`NpcTalk.greeting`), para el HUD y los tests.
@@ -296,6 +307,10 @@ func _build_scene() -> void:
 	hud = Label.new()
 	hud.position = Vector2(16, 12)
 	hud.add_theme_font_size_override("font_size", 18)
+	# La frase del pack es larga (hasta 190 caracteres): se envuelve en vez de
+	# salirse de la pantalla. El id del nodo sigue al lado de la frase.
+	hud.size = Vector2(1180, 700)
+	hud.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layer.add_child(hud)
 	_refresh_hud()
 
@@ -1080,15 +1095,17 @@ func _treatment_text(res: Dictionary) -> String:
 		float(res.get("healed", 0.0)), f1.hp_text(), f1.blood_text(), charges, note]
 
 
-## Saludo del objetivo con `T` (carril AW). SOLO datos: pide un DIALOGUE a
-## `NpcTalk.greeting` (determinista por miembro y ronda), deja en el HUD los ids,
-## las cajas, las condiciones y las opciones, y no toca `tl`, la vida, la IA ni el
-## botin: la pelea sigue exactamente igual. El texto de Kenshi no se copia; el
-## guion propio todavia no existe (`docs/m3-dialogo.md` §8).
+## Saludo del objetivo con `T` (carriles AW+BH). Pide un DIALOGUE a
+## `NpcTalk.greeting` (determinista por miembro y ronda) y la FRASE al pack
+## propio; deja en el HUD la frase, el id del nodo, las cajas, las condiciones y
+## las opciones. No toca `tl`, la vida, la IA ni el botin: la pelea sigue
+## exactamente igual. El texto de Kenshi no se copia ni se guarda.
 func talk_to_target() -> Dictionary:
 	if f2 == null:
 		return {}
 	var opts := {"faction": talk_faction, "relation": talk_relation}
+	if talk_text_faction != "":
+		opts["text_faction"] = talk_text_faction
 	if talk_player_faction != "":
 		# la relacion sale del dato medido (`Faction.relation`), no de la constante
 		opts.erase("relation")

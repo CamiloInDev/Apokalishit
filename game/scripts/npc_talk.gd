@@ -7,8 +7,11 @@ extends RefCounted
 ##   NpcTalk.greeting(fighter, seed, opts) -> Dictionary
 ##       Elige un DIALOGUE activo con `Dialogue.pick` (determinista por PNJ,
 ##       faccion, relacion y semilla), toma su linea de entrada y devuelve los
-##       ids, los recuentos, los NOMBRES de los enums medidos y las opciones.
-##       NO devuelve texto.
+##       ids, los recuentos, los NOMBRES de los enums medidos, las opciones y la
+##       FRASE propia (`speech`, carril BH) que viste ese nodo.
+##   NpcTalk.text_context(faction, relation, opts) -> String
+##       El contexto del pack que toca: `greeting`/`threat` (por relacion) o
+##       `trade`/`rumor`/`surrender`/`taunt` si el llamador lo declara.
 ##   NpcTalk.choices(line_id, world_state) -> Array
 ##       Salidas del nodo: id, tipo del nodo, tipo de objetivo (`target is
 ##       type`), nombres de condiciones/efectos, recuentos y si pasarian
@@ -20,8 +23,10 @@ extends RefCounted
 ##       La via MEDIDA (`Dialogue.evaluate_node`): condiciones con cuerpo leido,
 ##       `compare by`, booleanas, `who`/`target` y `target is type`.
 ##   NpcTalk.summary(greeting) -> String
-##       La linea del HUD: `P2-1 [berserkers]: linea 6071 (2 cajas, 3
-##       condiciones) -> opciones: 13806 | cond: DC_..., DC_...`.
+##       La linea del HUD, con la frase REAL delante y el id del nodo al lado:
+##       `P2-1 [berserkers]: «Baje la voz…» [linea 6071 · 2 cajas · 3
+##       condiciones] -> opciones: 13806 | cond: DC_...`.
+##       Sin frase (faccion del tema sin puente) cae al formato de ids de antes.
 ##   NpcTalk.apply_choice(line_id, choice_id, ctx) -> Dictionary
 ##       Avanza con `Dialogue.next` y aplica los efectos del nodo elegido con
 ##       `DialogueEffects.apply_node` (transaccional). `ctx` = {fighter, world,
@@ -31,8 +36,12 @@ extends RefCounted
 ## --------------
 ##   * No pinta texto de Kenshi ni lo guarda: el JSON solo trae
 ##     `text: {pages, chars, hash}` y aqui se copia tal cual (ids y numeros).
+##     La frase que se muestra sale del pack PROPIO (`world_text.json`, carril
+##     BH): `speech` es la linea elegida y `text` sigue siendo solo metadatos.
 ##   * No inventa nombres de enum: los que no estan en `dialogue_enums.json`
 ##     quedan fuera de las listas ("" en `Dialogue.*_name`).
+##   * No traduce una faccion medida a una del tema por capricho: usa el puente
+##     declarado de `FactionProfile.MEASURED_FACTION` o `opts.text_faction`.
 ##   * No evalua condiciones sin cuerpo leido: `evaluate` las marca `sin_cuerpo`.
 ##   * No toca el combate: `arena_model.gd` solo lo llama al pulsar `T`.
 ##   * No aplica efectos: eso es `DialogueEffects` (`docs/m3-dialogo.md` §12);
@@ -49,6 +58,7 @@ extends RefCounted
 const DLG := preload("res://scripts/dialogue.gd")
 const FACTION := preload("res://scripts/faction.gd")
 const EFFECTS := preload("res://scripts/dialogue_effects.gd")
+const TEXT := preload("res://scripts/text_pack.gd")
 
 ## Claves que puede traer el nodo de texto: solo metadatos, nunca la frase.
 const TEXT_KEYS := ["pages", "chars", "hash"]
@@ -69,12 +79,21 @@ const MAX_NAMES_IN_HUD := 3
 ##   relation       entero explicito (manda sobre `player_faction`)
 ##   npc            id del PNJ para el hash (por defecto `fighter.label`)
 ##   world_state    dict de `Dialogue.available` (si no viene, se avisa)
+##   text_faction   faccion del TEMA para el pack (si no, puente medido->tema)
+##   text_context   fuerza el contexto del pack (greeting/threat/trade/...)
+##   trade          true -> contexto `trade` (vendedor, trueque)
+##   rumor          true -> contexto `rumor`; `surrender`/`taunt` igual
+##   player_name    relleno de `{player}` (defecto: "forastero")
+##   town           relleno de `{town}`; `rival_name` de `{faction}`; `item` de
+##                  `{item}`; `text_ctx` = dict extra con esos cuatro huecos
 ##
 ## Devuelve `{ok, npc, faction, relation, relation_source, seed, dialogue,
 ## line, speaker, speaker_name, text, conditions, condition_names, effects,
 ## effect_names, target_type, target_type_name, world_state_refs, choices,
-## available, candidates, weight, for_enemies, note}`. Los ids son los del
-## volcado (`strid-sufijo.mod`); `text` solo `{pages, chars, hash}` y los
+## available, candidates, weight, for_enemies, speech, speech_context,
+## speech_faction, speech_id, speech_ok, speech_missing, speech_note, note}`.
+## Los ids son los del volcado (`strid-sufijo.mod`); `text` solo
+## `{pages, chars, hash}`; `speech` es la frase PROPIA del pack y los
 ## `*_name` son los enums medidos (`Dialogue.condition_name` y compania).
 static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 	var options: Dictionary = opts if opts is Dictionary else {}
@@ -86,6 +105,9 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 		"target_type": 0, "target_type_name": "",
 		"world_state_refs": 0, "choices": [], "available": {},
 		"candidates": 0, "weight": 0.0, "for_enemies": false, "note": "",
+		"speech": "", "speech_context": "", "speech_faction": "",
+		"speech_id": "", "speech_ok": false, "speech_missing": [],
+		"speech_note": "",
 	}
 	if fighter == null:
 		out["note"] = "sin PNJ"
@@ -149,7 +171,70 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 	out["choices"] = DLG.choices(line_id).duplicate()
 	out["available"] = available(line_id, options.get("world_state", {}))
 	out["note"] = "saludo elegido por Dialogue.pick"
+	# La FRASE la pone el pack propio (carril BH): el nodo medido manda el id y
+	# el contexto de la relacion; aqui solo se elige la linea.
+	var speech := _speech(faction, relation, int(seed), options)
+	for key in speech:
+		out[String(key)] = speech[key]
 	return out
+
+
+## Contexto del pack que toca. Prioridad: `opts.text_context` explicito; luego
+## los interruptores `trade`/`rumor`/`surrender`/`taunt`; si no, por relacion:
+## `relation < 0` = `threat`, el resto = `greeting`. La regla es del contrato
+## (§5 de `docs/m3-texto.md`) y no adivina mas de lo que el llamador declara.
+static func text_context(faction: String, relation: int, opts := {}) -> String:
+	var options: Dictionary = opts if opts is Dictionary else {}
+	var forced := String(options.get("text_context", ""))
+	if forced != "":
+		return forced
+	for key in ["trade", "rumor", "surrender", "taunt"]:
+		if bool(options.get(key, false)):
+			return String(key)
+	return "threat" if int(relation) < 0 else "greeting"
+
+
+## Frase del pack para el saludo: `{speech, speech_context, speech_faction,
+## speech_id, speech_ok, speech_missing, speech_note}`. Sin faccion del tema
+## resuelta no se inventa texto: `speech` queda "" y la nota lo dice.
+static func _speech(faction: String, relation: int, seed: int,
+		options: Dictionary) -> Dictionary:
+	var out := {"speech": "", "speech_context": "", "speech_faction": "",
+			"speech_id": "", "speech_ok": false, "speech_missing": [],
+			"speech_note": ""}
+	var text_faction := String(options.get("text_faction", ""))
+	if text_faction == "":
+		text_faction = TEXT.resolve_faction(faction)
+	out["speech_faction"] = text_faction
+	if text_faction == "":
+		out["speech_note"] = "sin_faccion_del_tema"
+		return out
+	var context := text_context(faction, relation, options)
+	out["speech_context"] = context
+	var filled := TEXT.line(text_faction, context, seed, _text_ctx(options))
+	out["speech_ok"] = bool(filled.get("ok", false))
+	out["speech"] = String(filled.get("text", ""))
+	out["speech_id"] = String(filled.get("id", ""))
+	out["speech_missing"] = filled.get("missing", [])
+	out["speech_note"] = String(filled.get("note", ""))
+	return out
+
+
+## Relleno de los cuatro huecos: `opts.text_ctx` y los atajos `player_name`,
+## `town`, `rival_name`, `item`. TextPack pone los defectos neutros.
+static func _text_ctx(options: Dictionary) -> Dictionary:
+	var ctx := {}
+	var extra = options.get("text_ctx", {})
+	if extra is Dictionary:
+		for key in extra:
+			ctx[String(key)] = String(extra[key])
+	var shortcuts := {"player": "player_name", "town": "town",
+			"faction": "rival_name", "item": "item"}
+	for key in shortcuts:
+		var value := String(options.get(shortcuts[key], ""))
+		if value != "" and not ctx.has(String(key)):
+			ctx[String(key)] = value
+	return ctx
 
 
 # --- Opciones ----------------------------------------------------------------
@@ -368,14 +453,23 @@ static func summary(greeting_data) -> String:
 	for choice_id in greeting_data.get("choices", []):
 		choices_read.append(short_id(String(choice_id)))
 	var options_text := "-" if choices_read.is_empty() else ", ".join(choices_read)
-	var line := "%s [%s]: linea %s (%d cajas, %d condiciones) -> opciones: %s" % [
-		String(greeting_data.get("npc", "")),
-		String(greeting_data.get("faction", "")),
-		short_id(String(greeting_data.get("line", ""))),
-		int(text.get("pages", 0)),
-		int(greeting_data.get("conditions", 0)),
-		options_text,
-	]
+	var node_id := short_id(String(greeting_data.get("line", "")))
+	var speech := String(greeting_data.get("speech", ""))
+	var line := ""
+	if speech != "":
+		line = "%s [%s]: «%s»  [linea %s · %d cajas · %d condiciones] -> opciones: %s" % [
+			String(greeting_data.get("npc", "")),
+			String(greeting_data.get("faction", "")),
+			speech, node_id, int(text.get("pages", 0)),
+			int(greeting_data.get("conditions", 0)), options_text,
+		]
+	else:
+		line = "%s [%s]: linea %s (%d cajas, %d condiciones) -> opciones: %s" % [
+			String(greeting_data.get("npc", "")),
+			String(greeting_data.get("faction", "")),
+			node_id, int(text.get("pages", 0)),
+			int(greeting_data.get("conditions", 0)), options_text,
+		]
 	var named := []
 	var condition_names = greeting_data.get("condition_names", [])
 	if condition_names is Array and not condition_names.is_empty():

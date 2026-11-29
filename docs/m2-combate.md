@@ -737,25 +737,41 @@ rondas, piezas como `karuta_zukin`, que se pueden equipar con
 - **Una UI no existe**: equipar es API (`equip_from_inventory`); en la arena no
   hay tecla de equipar ni pantalla de inventario.
 
-### 1.11 Saludo del objetivo: `T` (carril AW)
+### 1.11 Saludo del objetivo: `T` (carriles AW + BH)
 
 La tecla `T` pide un saludo del rival actual al grafo de diálogo medido
-(`game/scripts/dialogue.gd`, `docs/m3-dialogo.md`) y lo pinta en el HUD. Es
-**solo lectura de datos**: no corta `tl`, no mueve a nadie, no tira dados de
-combate, no toca la vida ni el botín y no interrumpe la técnica en curso.
+(`game/scripts/dialogue.gd`, `docs/m3-dialogo.md`) y le pone la FRASE propia del
+pack colombiano (`game/scripts/text_pack.gd`, `docs/m3-texto.md`). Es **solo
+lectura**: no corta `tl`, no mueve a nadie, no tira dados de combate, no toca la
+vida ni el botín y no interrumpe la técnica en curso.
 
 ```
-P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675
+P2-1 [berserkers]: «Si vuelves con el casco de otra barra, vuelves sin casco.»  [linea 95674 · 1 cajas · 0 condiciones] -> opciones: 95675
 ```
 
 - `P2-1` = `Fighter.label` del objetivo; `[berserkers]` = `P2_FACTION` (la
   escuadra de la demo). Se pinta **una línea más** al final del HUD; la línea de
-  estado del combate (`status`) no se pisa a propósito.
+  estado del combate (`status`) no se pisa a propósito. El HUD envuelve el texto
+  (la frase puede llegar a 190 caracteres).
+- Entre comillas, la **frase real** del pack: `NpcTalk.greeting().speech`. Sale de
+  `game/data/world_text.json` (504 líneas propias), elegida de forma
+  determinista por facción + contexto + semilla; los cuatro huecos (`{player}`,
+  `{town}`, `{faction}`, `{item}`) se rellenan y el HUD nunca pinta llaves.
 - `linea N` = `strid` corto de la **línea de entrada** del `DIALOGUE` elegido por
-  `Dialogue.pick`; entre paréntesis, **cajas de texto** y **condiciones** de esa
-  línea (metadatos; el texto no existe en el repo).
+  `Dialogue.pick`, al lado de la frase; tras el punto, **cajas de texto** y
+  **condiciones** de esa línea (metadatos; la frase de Kenshi no existe en el
+  repo).
 - `opciones:` = ids cortos de las salidas (`Dialogue.choices`), en el orden del
-  FCS. Sin salidas: `opciones: -`.
+  FCS. Sin salidas: `opciones: -`. **No** se pueden pulsar todavía: se listan.
+- Contexto de la frase: `NpcTalk.text_context` → `opts.text_context`, luego
+  `trade`/`rumor`/`surrender`/`taunt`, y si no `relacion < 0` = `threat`, resto
+  = `greeting`. La arena va con relación `-1`, así que saluda con una amenaza.
+- Facción de la voz: la del TEMA. `talk_faction = "berserkers"` es la facción
+  MEDIDA del grafo y no tiene puente declarado a una facción del tema; la demo
+  pone voz con `talk_text_faction = "arco_quemado"` (La Banda del Sur, decisión
+  de demo). Con `talk_text_faction = ""` solo se usa el puente
+  `FactionProfile.MEASURED_FACTION`. Sin facción del tema no hay frase: el HUD
+  cae al formato de ids y no inventa comillas.
 - La elección es **determinista** por miembro: semilla `TALK_SEED` + índice del
   objetivo + ronda (`loot_round`), así que el mismo rival de la misma ronda
   saluda igual y al avanzar la ronda cambia. El saludo se **borra** cuando cae el
@@ -769,10 +785,11 @@ P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675
   base), `available` **avisa y deja pasar**: el HUD no finge que las condiciones
   se cumplen.
 
-Qué falta para que esto sea un diálogo jugable: **texto propio** (guion
-colombiano en otro fichero), **estado de mundo** y **UI de opciones** (elegir
-respuesta, avanzar por el grafo y aplicar efectos). Hoy solo se muestra el grafo
-medido; ver `docs/m3-dialogo.md` §8 y §10.
+Qué falta para que esto sea un diálogo jugable: **estado de mundo** (las
+condiciones avisan y dejan pasar), **UI de opciones** (elegir respuesta, avanzar
+por el grafo y aplicar efectos) y **conversaciones de varias líneas** (el pack
+son brotes de una). El texto propio **ya existe y está cableado** (§1.11,
+`docs/m3-texto.md` §9). Ver `docs/m3-dialogo.md` §8 y §10.
 
 ## 2. Cómo se juega
 
@@ -787,7 +804,7 @@ re game -Play -Model
 | `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
 | `H` | **tratar a P1**: venda si sangra, botiquín en la parte más dañada (§1.8) |
 | `G` | **recoger** el botín pendiente del suelo (§1.10); al caer ya se recoge solo |
-| `T` | **saludar** al objetivo: pinta su saludo medido (ids, cajas, condiciones y opciones; §1.11). No interrumpe el combate |
+| `T` | **saludar** al objetivo: pinta la frase propia del pack, el id del nodo y las opciones (§1.11). No interrumpe el combate |
 | `ESC` | salir |
 
 HUD (diez líneas; la última, el saludo de `T`, solo cuando se pide):
@@ -803,7 +820,7 @@ P1 inv: mercenary_leather_armour×2  (10.0 kg)
 botin (low): mercenary_leather_armour×2 (P2-1) · meat×1 (P2-2)
 Cut left [lateral] | IMPACTO pecho [chain_shirt@70]  (ciclo)  -16.0  (P2 134/150, sangre 138/150)  t=0.688s
 ma Double punch high | IMPACTO brI [armoured_rags@70]  (limb 0)  -7.1  (P2 127/150, sangre 134/150)  t=0.762s
-P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675   ← tras pulsar T (§1.11)
+P2-1 [berserkers]: «Si vuelves con el casco de otra barra, vuelves sin casco.»  [linea 95674 · 1 cajas · 0 condiciones] -> opciones: 95675   ← tras pulsar T (§1.11)
 ```
 
 - Línea 1: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
@@ -828,9 +845,10 @@ P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675   ←
 - Esa misma línea 9 es la de los **tratamientos de `H`** (§1.8) y la de la
   **recogida de `G`** (`RECOGIDO …` / `recoger: no hay botin pendiente`, §1.10):
   `VENDA … sangrado detenido` o `BOTIQUIN … +X vida`, con los cargos calculados.
-- Línea 10 (opcional): el **saludo de `T`** (§1.11), con ids cortos, cajas,
-  condiciones y opciones. Solo aparece después de pulsar `T`; el combate no se
-  entera.
+- Línea 10 (opcional): el **saludo de `T`** (§1.11), con la **frase real** del
+  pack entre comillas, el id corto del nodo, cajas, condiciones y opciones. Solo
+  aparece después de pulsar `T`; el combate no se entera y el texto se envuelve
+  si no cabe.
 
 **Qué parte se golpea**: manda el `limb` de la variante de la técnica (§1.4,
 medido); con `limb = 4` (33 de las 44) cae al `PART_CYCLE = [chest, head,
@@ -1038,7 +1056,7 @@ Equipo instanciado en el luchador (`test_fighter_equipment.gd`, 124 checks, suit
 | arena | P1 y los 4 miembros llevan la grada/calidad de demo; el impacto aplica el número de la instancia y **no** el de la katana del catálogo |
 
 ```bat
-re game -Test        :: 27 suites, exit 0
+re game -Test        :: 32 suites, exit 0
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_fighter.gd     :: == LUCHADOR OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
@@ -1061,6 +1079,8 @@ re game -Test        :: 27 suites, exit 0
   --headless --path game -s scripts/test_enemy_ai.gd    :: == IA ENEMIGA OK ==
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_npc_talk.gd    :: == SALUDO OK (130 checks) ==
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game -s scripts/test_text_pack.gd   :: == TEXTO OK (144 checks) ==
 ```
 
 Inventario (`test_inventory.gd`, suite 25):
@@ -1086,6 +1106,19 @@ Saludo del objetivo (`test_npc_talk.gd`, suite 28, 130 checks):
 | ley | `text` solo `pages`/`chars`/`hash` (12 hex); ni `name` ni `string.*`; ningún string largo fuera de nuestros avisos; el HUD usa ids cortos |
 | desconocidos | PNJ nulo/sin `label`, `choices("")`, `available("no-existe")` → `{}`/`ok=false`, sin reventar |
 | arena (`T`) | existe `talk_npc` en 84 y ESP/C/B/H/G siguen en 32/67/66/72/71; `T` pinta la línea del HUD, no toca `tl` ni su reloj, ni la vida, ni `status`, ni la ronda; 60 frames después la pelea sigue; al rotar el rival y en `reset` se borra |
+
+Pack de texto propio (`test_text_pack.gd`, suite 32, 144 checks):
+
+| Invariante | Qué comprueba |
+|---|---|
+| carga | 12 facciones × 6 contextos × 7 = 504 líneas; cada contexto 6–8; las 12 facciones son las del tema, con nombre y región |
+| determinismo | misma facción+contexto+semilla → misma línea; 64 semillas cubren las 7 líneas de cada contexto; FNV-1a con valores fijos (`_hash("")`, `_hash("a")`) |
+| placeholders | las 504 quedan sin llaves con `ctx` y sin `ctx` (relleno neutro); un token desconocido se deja y se informa; `{player}` se usa 55 veces |
+| desconocidos | facción/contexto/ids vacíos → `ok=false` con nota y sin texto; el puente medido→tema cubre las 12 (`dead_cat → arco_quemado`, `berserkers → ""`) |
+| saludo | `greeting.speech` trae la frase del pack, `speech_context` = threat/greeting/trade/rumor, `speech_id` cuadra con `TextPack.line`, `{player}` se rellena; sin puente no inventa frase |
+| HUD | `summary` pinta la frase y el id del nodo en una línea, sin llaves; la arena con `T` la deja en el HUD sin tocar vida, `status`, ronda ni `tl`; `reset` la borra |
+| ley | 504 frases de 20–190 caracteres, sin dobles espacios, sin marcas ni palabras vetadas, sin duplicados |
+| suites | `game.ps1` lista 32 suites, sin repetidas, y cada fichero existe |
 
 > **Si `damage.gd` cambia**: los invariantes de vida/daño siguen valiendo sin
 > tocar nada (comparan contra `Damage.hit().total`, no contra números). Lo único
@@ -1204,10 +1237,11 @@ resolutor de `limb` y la tabla de anatomía por raza.
   pendiente (hoy la demo clava 70 y Ancient/Refitted Blade).
 - Carril G: un selector de plantilla por personaje/facción en vez de dos ids
   fijos en `arena_model.gd`.
-- Carril AW: el **saludo del objetivo** ya se pinta con `T` (§1.11), pero es solo
-  lectura del grafo medido. Falta **texto propio** (guion colombiano), **estado de
-  mundo** para las condiciones y **UI de opciones** (elegir respuesta, avanzar y
-  aplicar efectos); ver `docs/m3-dialogo.md` §10.
+- Carriles AW + BH: el **saludo del objetivo** ya se pinta con `T` (§1.11) y
+  lleva la **frase propia** del pack colombiano (`TextPack`, `docs/m3-texto.md`
+  §9). Sigue faltando **estado de mundo** para las condiciones y **UI de
+  opciones** (elegir respuesta, avanzar y aplicar efectos); ver
+  `docs/m3-dialogo.md` §10.
 
 **Pendiente del amago (lo que hoy no existe):**
 - **Castigar el amago**: la mecánica de Kenshi es que el rival *reacciona* al
@@ -1234,7 +1268,10 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/attack_timeline.gd` | estado `STAGGER` + `interrupt()` (además de `FEINT`/`CANCELLED`) |
 | `game/scripts/arena_model.gd` | **escuadra de P2** (`_build_enemy_squad`, `max_attackers`, rotación al KO, HUD de escuadra), **`p1_can_attack()`** (brazo inutilizado = sin ataque), partes por **`limb`** con `PART_CYCLE` de respaldo, pieza de la parte en el HUD, KO real de 75 s, **botín al caer** (`_roll_loot`, tier por rol, semilla por miembro+ronda, línea `botin` en el HUD), **recogida en el inventario de P1** (`auto_pickup`, `pick_up_loot`, `try_pick_up`/`G`, `picked` por entrada, línea `P1 inv:` y `recogido:` en el estado), **tratamiento con `H`** (`try_treatment`, prioridad venda→botiquín, `_treatment_text`), **equipo de demo determinista** (`DEMO_*`, `_equip_demo`, `demo_armor_set`: katana Ancient/Refitted Blade y calidad 70; línea `P1:` en el HUD), **IA de escuadra** (`_process_enemy_ai`, `_start_enemy_attack`, `_on_enemy_impact`/`_on_enemy_clash`, movimiento y anillo de espera, `_ai_text`, `enemy_ai_enabled`) |
 | `game/scripts/enemy_ai.gd` | **nuevo (carril AV)**: `EnemyAI.decide()` con approach/attack/block/retreat/idle, cooldown por unidad, retirada con histeresis, sin mutar `Fighter` |
-| `game/scripts/npc_talk.gd` | **nuevo (carril AW)**: `greeting`/`choices`/`available`/`summary` sobre `dialogue.gd`; ids y recuentos, sin texto |
+| `game/scripts/npc_talk.gd` | **nuevo (carril AW)**: `greeting`/`choices`/`available`/`summary` sobre `dialogue.gd`; ids y recuentos. **BH**: `speech` (frase del pack), `text_context()`, `summary` con la frase real |
+| `game/scripts/text_pack.gd` | **nuevo (carril BH)**: `TextPack.line/fill/factions/contexts/lines/resolve_faction/totals` sobre `world_text.json` (504 líneas, 4 placeholders, hash FNV-1a determinista) |
+| `game/scripts/test_text_pack.gd` | **nuevo (carril BH, suite 32)**: **144 checks** de carga, determinismo, placeholders, desconocidos, puente medido→tema, frase real en saludo/HUD, ley y suites |
+| `game/scripts/arena_model.gd` | **BH**: `talk_text_faction` (voz del pack), `talk_to_target` la pasa, HUD con autowrap y la frase de `T` |
 | `game/project.godot` | acciones **`treat_p1`** (`H`), **`pick_up`** (`G`) y **`talk_npc`** (`T`); las teclas existentes no cambian |
 | `game/data/body_parts.json` | partes y constantes de stun medidas (`type_16` + `type_27`) |
 | `game/data/combat.json` | **`limbs: [limb 1, limb 2]`** por técnica (44) |
@@ -1247,7 +1284,7 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_armor_slots.gd` | 94 checks de set, resolución por parte, slot 8 y stun por pieza |
 | `game/scripts/test_squad_arena.gd` | **nuevo**: 51 checks de escuadra, slots, rotación, daño a un solo objetivo y HUD |
 | `game/scripts/test_enemy_ai.gd` | **nuevo (carril AV, suite 27)**: decisiones, cooldown, bloqueo, retirada, determinismo, no mutación, ataque real a P1, slots y humo de 240 frames |
-| `game/scripts/test_npc_talk.gd` | **nuevo (carril AW, suite 28)**: 130 checks del saludo (determinismo, relación, línea con condición, opciones, ley, desconocidos y `T` en la arena) |
+| `game/scripts/test_npc_talk.gd` | **nuevo (carril AW, suite 28)**: 130 checks del saludo (determinismo, relación, línea con condición, opciones, ley, desconocidos y `T` en la arena); **BH** añade `speech` a la ley sin romper el formato sin frase |
 | `game/scripts/test_arena_loot.gd` | **nuevo (carril AK)**: 68 checks de botín (tier por rol, determinismo, solo al caer, una vez, HUD, reset sin repetición, sin NaN) |
 | `game/scripts/test_treatment.gd` | **nuevo (carril AM)**: 121 checks de venda/botiquín (sangrado, curación por parte, cargos por `medic`, no revivir, errores, sin NaN, items sin mutar, `H` en la arena) |
 | `game/scripts/test_fighter_equipment.gd` | **nuevo (carril AO)**: 124 checks de equipo instanciado (set con calidad, arma por grada, camino base, ids malos, catálogo sin mutar, HUD y arena) |
@@ -1255,5 +1292,5 @@ tiempo** con skill médica/XP (la venda y el botiquín ya existen, §1.8).
 | `game/scripts/test_fighter.gd` | 48 checks (KO por total pegando a extremidades para no caer por `death`) |
 | `game/scripts/test_feint.gd` | 51 checks del amago (ventana, estados, 0 daño, integración con la arena) |
 | `game/scripts/*.uid` | generados con `--headless --editor --quit` (como el resto) |
-| `scripts/game.ps1` | **`-Test` incluye `test_inventory.gd`, `test_enemy_ai.gd` y `test_npc_talk.gd`** (28 suites) |
+| `scripts/game.ps1` | **`-Test` incluye 32 suites** (`test_text_pack.gd` es la última, carril BH) |
 | `docs/m2-combate.md` | este documento |
