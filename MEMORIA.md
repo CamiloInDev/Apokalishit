@@ -29,8 +29,9 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
-| Clip de hueso real | ✅ tracks `ROTATION_3D` sobre hombro/codo/muñeca + retiming, 33 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
-| Coreografía de la hoja | ✅ sube +0.44 m en el amago y golpea al frente (y=0.96) | `bone_clip.gd` (`WRIST`) |
+| Clip de hueso real | ✅ 9 tracks `ROTATION_3D` (brazo, torso y piernas) + retiming, 47 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
+| Coreografía de la hoja | ✅ sube en el amago y golpea al pecho (y=1.0, z=-1.6) | `bone_clip.gd` (`WRIST`) |
+| Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ katanas por defecto, control con las MISMAS poses, `--auto`/`--trials`/`--all`, CSV con diagnóstico | `game/scenes/ab_test.tscn`, `ab_test.gd` |
 | Test A/B ciego | ⚠️ arnés listo, falta que un humano vote (`re game -Play -AB`) | — |
@@ -272,10 +273,11 @@ Reglas para agentes:
 reales, selector por pesos, bloqueo con clash, combo, hit-stop, tests; retiming
 funcional (mapa de tiempos + clip recortado a `playback_s`); modelo low-poly
 propio con 20 huesos, katana empuñada; poses de brazo en plano sagital medidas y
-testeadas (`bone_pose.gd` + `test_arm.gd`); **clip de hueso real** con tracks
-`ROTATION_3D` sobre hombro/codo/muñeca, retimeado a los tiempos medidos y con la
-hoja subiendo en el amago (`bone_clip.gd` + `test_bone_clip.gd`); y la arena con
-modelo ya animada por `AnimationPlayer` (sin `ARM_SIGN`/`ELBOW_SIGN`).
+testeadas (`bone_pose.gd` + `test_arm.gd`); **clip de hueso real** con 9 tracks
+`ROTATION_3D` (brazo, torso y piernas), retimeado a los tiempos medidos, con la
+hoja subiendo en el amago y el cuerpo acompañando el golpe (`bone_clip.gd` +
+`test_bone_clip.gd`); y la arena con modelo ya animada por `AnimationPlayer`
+(sin `ARM_SIGN`/`ELBOW_SIGN`).
 Falta, en orden:
 1. **Pasar el test A/B ciego** (arnés listo, necesita ojos): `re game -Play -AB`.
    Si `uniform` no pierde contra `measured`, el feel no es Kenshi y se corrige
@@ -284,8 +286,9 @@ Falta, en orden:
    MISMAS poses en el mismo número de marcas, así que solo cambia el tiempo.
    `Cut left` y `Cut left static` tienen un mapa de tiempos ya uniforme: el par
    es idéntico y el CSV lo marca (`same_timing=1`); esos empates no miden feel.
-2. **Ampliar el clip**: hoy solo anima el brazo derecho; faltan piernas, cadera
-   y torso (paso de avance / golpe con peso). El retiming ya no cambia.
+2. **Segunda pasada del clip**: la hoja aún apunta abajo-adelante (el puño no
+   permite más) y el paso no tiene IK; si el A/B no convence, se ataca primero
+   el tiempo (datos) y después la pose.
 3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
    y alimentar `BoneClip.source_animation()`; el retiming y los tests valen igual.
 
@@ -322,6 +325,7 @@ Falta, en orden:
 | 2026-11-29 | **Bug del retimer corregido**: `track_set_key_time` reordena y corrompía impactos > 1 s; ahora se reconstruye el `Animation` (regresión en `test_retiming.gd`) |
 | 2026-11-29 | **Arnés del test A/B ciego** (`scenes/ab_test.tscn`): measured vs uniform, orden al azar, CSV; verificado en modo `--auto` |
 | 2026-11-29 | **A/B afinado**: solo katanas por defecto (`--all` para las 44), control con el mismo número de poses (no compara contenido), `R` repite el mismo orden, CSV con `hesitate_frac`/`impact_frac`/`same_timing` |
+| 2026-11-29 | **Clip de cuerpo**: 9 tracks (brazo + torso + piernas); el torso se inclina y la pierna derecha avanza en el impacto, pies a <2 cm del suelo; 47 checks |
 
 ## 13. Handoff — cerrar y retomar
 
@@ -352,9 +356,9 @@ Falta, en orden:
 
 1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`.
    Es a ojo y con teclado; el arnés ya está verificado.
-2. **Ampliar el clip** a piernas/cadera/torso: hoy solo se mueve el brazo derecho.
-3. **Autoría en Blender** (opcional): sustituir `BoneClip.source_animation()`
-   por un clip hecho en `m0.blend`; el retiming y los tests no cambian.
+2. **Segunda pasada del clip** (si el A/B no convence): la hoja apunta
+   abajo-adelante por el agarre y el paso no tiene IK.
+3. **M1 (carril B, en paralelo)**: armas/armaduras a JSON y fórmula de daño.
 
 ### Qué sobrevive al cerrar
 

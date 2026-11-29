@@ -26,6 +26,13 @@ extends RefCounted
 ## Ademas del hombro y el codo se anima la MUNECA (`hand.R`): sin ella la hoja
 ## cuelga hacia abajo en el amago y no hay golpe que se lea.
 ##
+## El cuerpo acompana (torso + piernas): en el amago se hunde y echa atras el
+## peso; en el impacto inclina el torso y adelanta la pierna derecha. Solo giros
+## sagitales (no hay IK): los pies se despegan como mucho ~2 cm y se tolera.
+## Ojo con el signo: los huesos que apuntan hacia arriba (`spine`, `chest`)
+## inclinan hacia ADELANTE con angulo NEGATIVO; los que apuntan hacia abajo
+## (brazos, piernas) van adelante con angulo POSITIVO. Ver `_sagittal_axis`.
+##
 ## `Retimer` estira/comprime los tramos para que `raised` caiga en `hesitate_s`
 ## y `struck` en `impact_s`; si el clip medido termina en el golpe, la
 ## recuperacion se recorta.
@@ -40,11 +47,35 @@ const BONE_ELBOW := "forearm.R"
 const BONE_WRIST := "hand.R"
 
 ## Angulos (radianes) por pose: rest, raised, struck, rest.
-const SHOULDER := [-0.35, -1.85, 0.95, -0.35]
+const SHOULDER := [-0.35, -2.05, 1.25, -0.35]
 const ELBOW := [0.50, 0.90, 0.15, 0.50]
 ## Muneca: en el amago sube la hoja (+), en el impacto la adelanta (-).
 ## Calibrado midiendo la punta de la katana (ver test_bone_clip.gd).
 const WRIST := [0.0, 1.15, -0.35, 0.0]
+
+## Torso y piernas. `spine`/`chest` apuntan hacia arriba -> su angulo positivo
+## inclina hacia atras; en el impacto van negativos (adelante). Las piernas
+## apuntan hacia abajo -> positivo las adelanta; la rodilla dobla con `shin`
+## negativo (el pie va hacia atras respecto a la pierna).
+const SPINE := [0.0, 0.14, -0.18, 0.0]
+const CHEST := [0.0, 0.07, -0.10, 0.0]
+const THIGH_R := [0.0, 0.10, 0.30, 0.0]
+const SHIN_R := [0.0, -0.35, -0.18, 0.0]
+const THIGH_L := [0.0, 0.10, -0.20, 0.0]
+const SHIN_L := [0.0, -0.35, -0.05, 0.0]
+
+## Hueso -> angulos. El orden del diccionario fija el de los tracks.
+const ANGLES := {
+	BONE_SHOULDER: SHOULDER,
+	BONE_ELBOW: ELBOW,
+	BONE_WRIST: WRIST,
+	"spine": SPINE,
+	"chest": CHEST,
+	"thigh.R": THIGH_R,
+	"shin.R": SHIN_R,
+	"thigh.L": THIGH_L,
+	"shin.L": SHIN_L,
+}
 
 
 ## `skeleton_path` es la ruta del Skeleton3D RELATIVA a la raiz del
@@ -55,9 +86,8 @@ static func source_animation(sk: Skeleton3D, skeleton_path: String) -> Animation
 	if sk == null:
 		push_error("BoneClip: skeleton nulo")
 		return anim
-	_add_bone_track(anim, sk, skeleton_path, BONE_SHOULDER, SHOULDER)
-	_add_bone_track(anim, sk, skeleton_path, BONE_ELBOW, ELBOW)
-	_add_bone_track(anim, sk, skeleton_path, BONE_WRIST, WRIST)
+	for bone_name in ANGLES:
+		_add_bone_track(anim, sk, skeleton_path, String(bone_name), ANGLES[bone_name])
 	return anim
 
 
@@ -90,17 +120,13 @@ static func rest_animation(sk: Skeleton3D, skeleton_path: String) -> Animation:
 	if sk == null:
 		return anim
 	var p := source_pose(0)
-	for spec in [
-		[BONE_SHOULDER, p.shoulder],
-		[BONE_ELBOW, p.elbow],
-		[BONE_WRIST, p.wrist],
-	]:
-		var bone := sk.find_bone(String(spec[0]))
+	for bone_name in ANGLES:
+		var bone := sk.find_bone(String(bone_name))
 		if bone < 0:
 			continue
 		var ti := anim.add_track(Animation.TYPE_ROTATION_3D)
-		anim.track_set_path(ti, NodePath("%s:%s" % [skeleton_path, spec[0]]))
-		anim.track_insert_key(ti, 0.0, _local_rotation(sk, bone, float(spec[1])))
+		anim.track_set_path(ti, NodePath("%s:%s" % [skeleton_path, bone_name]))
+		anim.track_insert_key(ti, 0.0, _local_rotation(sk, bone, float(p[bone_name])))
 	return anim
 
 
@@ -122,13 +148,13 @@ static func build(sk: Skeleton3D, skeleton_path: String, tech: Dictionary) -> Di
 
 ## Angulos de una pose del clip de origen (sin retimear), por si otra herramienta
 ## necesita los mismos numeros sin pasar por el AnimationPlayer.
+## Devuelve {nombre_de_hueso: angulo}.
 static func source_pose(index: int) -> Dictionary:
 	var i := clampi(index, 0, SRC_MARKS.size() - 1)
-	return {
-		"shoulder": float(SHOULDER[i]),
-		"elbow": float(ELBOW[i]),
-		"wrist": float(WRIST[i]),
-	}
+	var out := {}
+	for bone_name in ANGLES:
+		out[bone_name] = float(ANGLES[bone_name][i])
+	return out
 
 
 ## Control del test A/B ciego: LAS MISMAS POSES, en el MISMO numero de marcas,

@@ -19,9 +19,9 @@ tiempos y fórmulas, y se reimplementa.
   con rig articulado. 5 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
-- **Clip de hueso real**: 3 tracks `ROTATION_3D` (hombro, codo, muñeca) sobre el
-  `Skeleton3D`, retimeados por técnica; la hoja sube en el amago
-  (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
+- **Clip de hueso real**: 9 tracks `ROTATION_3D` (brazo, torso y piernas) sobre
+  el `Skeleton3D`, retimeados por técnica; la hoja sube en el amago y el cuerpo
+  acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform, orden
   al azar, votos a `game/data/ab_results.csv`). Falta el voto humano.
 - **Modelo low-poly propio**: maniquí de 204 tris, 20 huesos y katana en
@@ -133,10 +133,10 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
 1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`. El arnés
    está verificado; falta que un humano vote. Si `uniform` no pierde, se corrige
    con datos, no a ojo.
-2. **Ampliar el clip** (`bone_clip.gd`): hoy solo se mueve el brazo derecho;
-   faltan piernas, cadera y torso.
-3. **Autoría en Blender** (opcional): sustituir `BoneClip.source_animation()`
-   por un clip de `m0.blend`; el retiming y los tests valen igual.
+2. **Segunda pasada del clip** (solo si el A/B no convence): la hoja apunta
+   abajo-adelante por el agarre y el paso no tiene IK; primero se toca el tiempo
+   (datos), después la pose.
+3. **M1 (carril B, en paralelo)**: armas/armaduras a JSON y fórmula de daño.
 
 ## Idiomas
 

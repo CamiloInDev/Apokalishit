@@ -69,7 +69,7 @@ func _run() -> void:
 func _test_tracks() -> void:
 	print("\n-- tracks --")
 	var src := BC.source_animation(sk, skel_path)
-	_check(src.get_track_count() == 3, "3 tracks (hombro, codo, muneca): %d"
+	_check(src.get_track_count() == 9, "9 tracks (brazo 3 + torso 2 + piernas 4): %d"
 			% src.get_track_count())
 	var paths: Array[String] = []
 	for ti in src.get_track_count():
@@ -78,6 +78,9 @@ func _test_tracks() -> void:
 			"track del hombro apunta al hueso real (%s)" % "; ".join(paths))
 	_check(paths.has("%s:%s" % [skel_path, BC.BONE_WRIST]),
 			"track de la muneca apunta al hueso real")
+	_check(paths.has("%s:%s" % [skel_path, "spine"]), "track del torso (spine)")
+	_check(paths.has("%s:%s" % [skel_path, "thigh.R"]), "track de la pierna derecha")
+	_check(paths.has("%s:%s" % [skel_path, "shin.L"]), "track de la pantorrilla izquierda")
 	_check(src.length > 0.99 and src.length < 1.01, "clip de origen de 1 s (%.3f)" % src.length)
 
 	# el value de la clave incluye el rest: su desviacion respecto al rest debe
@@ -95,21 +98,16 @@ func _test_tracks() -> void:
 
 func _test_source_poses() -> void:
 	print("\n-- poses del clip de origen --")
-	# referencia con el setter ya verificado en test_arm.gd (BonePose)
+	# referencia con el setter ya verificado en test_arm.gd (BonePose), sobre
+	# TODOS los huesos que anima el clip (cuerpo completo)
 	ap.stop()
-	BP.reset_bone(sk, upper)
-	BP.reset_bone(sk, fore)
-	BP.reset_bone(sk, hand)
-	await process_frame
-	var p0 := BC.source_pose(0)
-	BP.rotate_bone(sk, upper, float(p0.shoulder))
-	BP.rotate_bone(sk, fore, float(p0.elbow))
-	BP.rotate_bone(sk, hand, float(p0.wrist))
+	_pose_with_bonepose(2)
 	await process_frame
 	var ref_hand := _hand_pos()
-	BP.reset_bone(sk, upper)
-	BP.reset_bone(sk, fore)
-	BP.reset_bone(sk, hand)
+	var ref_chest := _bone_pos("chest")
+	var ref_foot_r := _bone_pos("foot.R")
+	var ref_foot_l := _bone_pos("foot.L")
+	_reset_all()
 
 	var src := BC.source_animation(sk, skel_path)
 	_install("src", src)
@@ -118,28 +116,58 @@ func _test_source_poses() -> void:
 	await _seek(0.0, "rest")
 	var shoulder := sk.get_bone_global_pose(upper).origin
 	var h0 := _hand_pos()
-	_check(h0.distance_to(ref_hand) < TOL,
-			"la clave de hueso y BonePose dan la MISMA pose (d=%.3f m)"
-			% h0.distance_to(ref_hand))
+	var foot0 := _bone_pos("foot.R")
+	_check(h0.distance_to(ref_hand) > 0.01, "la pose de impacto difiere del reposo")
 	_check(h0.y < shoulder.y - 0.2, "reposo: la mano cuelga (dy=%+.2f)" % (h0.y - shoulder.y))
 	_check(absf(h0.z - shoulder.z) < 0.1, "reposo: brazo en el plano del cuerpo (dz=%+.2f)"
 			% (h0.z - shoulder.z))
+	_check(absf(_bone_pos("chest").z) < 0.01, "reposo: torso derecho")
 
 	await _seek(0.40, "raised")
 	var h_up := _hand_pos()
 	_check(h_up.y > shoulder.y - 0.12, "amago: mano a la altura del hombro o mas arriba (dy=%+.2f)"
 			% (h_up.y - shoulder.y))
 	_check(h_up.z > shoulder.z, "amago: mano atras (+Z) (dz=%+.2f)" % (h_up.z - shoulder.z))
+	_check(_bone_pos("chest").z > 0.015, "amago: el torso va atras (dz=%+.2f)"
+			% _bone_pos("chest").z)
+	var foot_up_r := _bone_pos("foot.R")
+	_check(foot_up_r.y < 0.16, "amago: el pie no se despega (y=%.2f)" % foot_up_r.y)
 
 	await _seek(0.65, "struck")
 	var h_hit := _hand_pos()
 	_check(h_hit.z < shoulder.z - 0.15, "impacto: mano adelante (dz=%+.2f)"
 			% (h_hit.z - shoulder.z))
 	_check(h_hit.y < shoulder.y, "impacto: mano baja (dy=%+.2f)" % (h_hit.y - shoulder.y))
+	var chest := _bone_pos("chest")
+	_check(chest.z < -0.03, "impacto: el torso se inclina adelante (dz=%+.2f)" % chest.z)
+	var foot_r := _bone_pos("foot.R")
+	var foot_l := _bone_pos("foot.L")
+	_check(foot_r.z < foot0.z - 0.08, "impacto: el pie derecho avanza (dz=%+.2f)"
+			% (foot_r.z - foot0.z))
+	_check(foot_l.z > foot0.z + 0.04, "impacto: el pie izquierdo queda atras (dz=%+.2f)"
+			% (foot_l.z - foot0.z))
+	_check(foot_r.y < 0.16 and foot_l.y < 0.16, "impacto: los pies no se despegan (y=%.2f / %.2f)"
+			% [foot_r.y, foot_l.y])
 
-	# rigidez: el codo no se despega
+	# el clip de hueso y BonePose dan la MISMA pose de cuerpo completo
+	_check(h_hit.distance_to(ref_hand) < TOL,
+			"clave de hueso y BonePose coinciden en la mano (d=%.3f m)"
+			% h_hit.distance_to(ref_hand))
+	_check(chest.distance_to(ref_chest) < TOL,
+			"clave de hueso y BonePose coinciden en el pecho (d=%.3f m)"
+			% chest.distance_to(ref_chest))
+	_check(foot_r.distance_to(ref_foot_r) < TOL,
+			"clave de hueso y BonePose coinciden en el pie derecho (d=%.3f m)"
+			% foot_r.distance_to(ref_foot_r))
+	_check(foot_l.distance_to(ref_foot_l) < TOL,
+			"clave de hueso y BonePose coinciden en el pie izquierdo (d=%.3f m)"
+			% foot_l.distance_to(ref_foot_l))
+
+	# rigidez: el brazo no se estira. Se mide contra el hombro EN LA MISMA POSE
+	# (con el torso inclinado el hombro ya no esta donde estaba en reposo).
+	var shoulder_hit := sk.get_bone_global_pose(upper).origin
 	var r0 := h0.distance_to(shoulder)
-	var r2 := h_hit.distance_to(shoulder)
+	var r2 := h_hit.distance_to(shoulder_hit)
 	_check(absf(r2 - r0) < TOL, "el brazo no se estira (r: %.3f / %.3f)" % [r0, r2])
 
 
@@ -180,7 +208,7 @@ func _test_retime() -> void:
 	var anim: Animation = clip.anim
 	_check(absf(anim.length - float(clip.duration)) < 0.002,
 			"duracion del clip == playback medido (%.3f vs %.3f)" % [anim.length, clip.duration])
-	_check(anim.get_track_count() == 3, "el retimeado conserva los 3 tracks de hueso")
+	_check(anim.get_track_count() == 9, "el retimeado conserva los 9 tracks de hueso")
 
 	_install("ret", anim)
 	ap.play("ret")
@@ -292,6 +320,27 @@ func _punta(box: AABB, ref: Vector3) -> Vector3:
 
 func _hand_pos() -> Vector3:
 	return sk.get_bone_global_pose(hand).origin
+
+
+func _bone_pos(bone_name: String) -> Vector3:
+	var b := sk.find_bone(bone_name)
+	return sk.get_bone_global_pose(b).origin if b >= 0 else Vector3.ZERO
+
+
+## Aplica una pose del clip con el setter de referencia (BonePose), hueso a hueso.
+func _pose_with_bonepose(index: int) -> void:
+	var p := BC.source_pose(index)
+	for bone_name in p:
+		var b := sk.find_bone(String(bone_name))
+		if b >= 0:
+			BP.rotate_bone(sk, b, float(p[bone_name]))
+
+
+func _reset_all() -> void:
+	for bone_name in BC.ANGLES:
+		var b := sk.find_bone(String(bone_name))
+		if b >= 0:
+			BP.reset_bone(sk, b)
 
 
 func _check(cond: bool, label: String) -> void:
