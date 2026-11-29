@@ -37,7 +37,8 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Economía M2 | ✅ 541 items, 159 listas de vendedor, 327 tiendas, 21 grupos de loot; 113 checks | `game/data/economy.json`, `game/scripts/economy.gd`, `docs/m2-economia.md` |
 | Limb/KO medidos | ✅ `limb` 0..4 por técnica (11 de 44) y KO de 75 s; 144 checks | `game/scripts/fighter.gd`, `game/data/combat.json`, `docs/m2-combate.md` |
 | Arena 1 vs N | ✅ escuadra del árbitro, slots y rotación al KO; 51 checks | `game/scripts/arena_model.gd`, `docs/m2-combate.md` |
-| Simulador de combate | ✅ TTK 22 golpes / 55 s; KO 42 % vida / 58 % parte mortal / 0 % stun | `game/scripts/sim_combat.gd`, `docs/m2-balance.md` |
+| Simulador de combate | ✅ TTK 17 golpes / 45 s; KO 56 % sangre / 40 % órgano / 4 % vida / 0 % stun | `game/scripts/sim_combat.gd`, `docs/m2-balance.md` |
+| KO por sangre | ✅ 150 humano, umbral −25, 75 s + heridas, `bleed_mult` (katana 1.2 vs maza 0.3) | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Mallas de referencia | ✅ 554 mallas OGRE parseadas, 75 checks; katana 1.18–1.27 m, guarda 10–11 cm | `scripts/ogre_mesh.py`, `docs/anim-mesh.md` |
 | Pueblos M3 | ✅ 348 pueblos, 151 con guarnición, 293 con población; 139 checks | `game/data/towns.json`, `game/scripts/world_map.gd`, `docs/m3-mundo.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
@@ -397,6 +398,7 @@ el juego.
 | 2026-11-29 | **Arreglos de balance** (carril J++++): stun de bloqueo al 25 %, brazo destruido no ataca, KO por stun apagado; TTK 22 golpes / 55 s y KO 42 % vida / 58 % parte / 0 % stun |
 | 2026-11-29 | **Katana real** (carril AH): 1.246 m total, hoja 0.968 m, guarda 0.110 m, 152 tris; `.glb` 181 KB; sin tocar rig ni tests |
 | 2026-11-29 | **Tercer clip** (carril AF): descendente `zangeki1` (90 checks); selector 26 descendente / 14 lateral / 42 sagital de 82 |
+| 2026-11-29 | **KO por sangre** (carril J+++++): 150 de sangre, −25, 75 s + heridas, `bleed_mult`; sim 56 % sangre / 40 % órgano / 4 % vida / 0 % stun |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -93,9 +93,9 @@ tiempos y fórmulas, y se reimplementa.
   `docs/m2-combate.md`, 144 checks).
 - **Arena 1 vs N**: escuadra del árbitro, máximo de atacantes por `attack_slots`
   y rotación al KO (`game/scripts/arena_model.gd`, 51 checks).
-- **Balance medido**: simulador de duelos con el motor real; tras los arreglos,
-  TTK 22 golpes / 55 s y KO 42 % por vida, 58 % por parte mortal, 0 % por stun
-  (`docs/m2-balance.md`, `game/scripts/sim_combat.gd`, 57 checks).
+- **Balance medido**: simulador de duelos con el motor real; TTK 17 golpes /
+  45 s y KO 56 % por sangre, 40 % por órgano, 4 % por vida, 0 % por stun
+  (`docs/m2-balance.md`, `game/scripts/sim_combat.gd`, 59 checks).
 - **Mallas de referencia**: parser OGRE propio (554 mallas, 75 checks): katana
   1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm; 0.1 m/unidad confirmado
   (`scripts/ogre_mesh.py`, `docs/anim-mesh.md`).
