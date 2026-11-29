@@ -97,7 +97,8 @@ var idle := CS.idle_animation(sk, skel_path) # reposo
   clip** (el selector decide una vez por intento); la etiqueta A/B y el orden
   siguen siendo aleatorios e independientes. El CSV conserva sus columnas y
   añade **`clip` al final**, así que `scripts/ab_summary.py` sigue funcionando
-  y los votos se pueden separar por plano de golpe.
+  y ahora **desglosa el resultado por clip**. `--mods` suma las 38 técnicas de
+  Nitoryu (6 laterales votables); sin el flag la cola es solo la base.
 - **Reposo**: `idle_animation()` usa el clip lateral como idle **para los dos**
   porque es un superconjunto (13 tracks: los 12 del sagital + la clavícula). El
   `AnimationPlayer` no toca los tracks que la animación no trae; con un idle de
@@ -121,7 +122,8 @@ Referencia de las poses y las medidas: `docs/m0-clip-lateral.md` §2–§3.
 | límite | por qué | cuánto se nota |
 |---|---|---|
 | **2 laterales en la base** | solo `Cut left` y `Cut left static` usan `chop left` en `combat.json` | jugando con katanas de la base, el barrido sale poco; los otros 12 están en los mods (Nitoryu) |
-| **el A/B por defecto no ve laterales** | `ab_test.gd` excluye los pares de tiempo ya uniforme y `Cut left` termina en el impacto (`hesitate = 50 %`), así que cae en ese filtro | sin `--controls` la cola es toda sagital. Para votar el lateral: `re game -Play -AB` **con `--controls`**, o cargar técnicas de mods en una pasada futura |
+| **el A/B por defecto no ve laterales** | `ab_test.gd` excluye los pares de tiempo ya uniforme y `Cut left` termina en el impacto (`hesitate = 50 %`), así que cae en ese filtro | sin `--mods` la cola es solo la base (6 técnicas, 0 laterales votables). Con `--mods` entran 6 laterales de 38: las otras 6 de Nitoryu son `chop left` y quedan fuera como pares idénticos. Cómo votar: `docs/m0-ab-protocolo.md` §4 |
+| **no hay filtro “solo laterales”** | el arnés está pre-registrado y no se cambia a mitad de ronda | para una muestra grande de barridos hay que votar `--mods` con varias rondas (~1/6 de los intentos) o añadir el filtro en una pasada futura |
 | **un clip por técnica, no por frame** | el clip se elige antes de atacar | una técnica no mezcla planos; si se quisiera un combo lateral→descendente haría falta encadenar dos clips |
 | **sin IK y sin paso (lateral)** | decisión del M0, igual que el clip sagital | los pies se quedan plantados y la hoja no está calibrada contra el mod |
 | **`clip` no va en `BoneClip.build`** | el selector lo añade al diccionario | quien llame a `BoneClip` directo y use `ClipSelector.uniform_variant()` se trata como sagital (compatible) |
@@ -129,16 +131,19 @@ Referencia de las poses y las medidas: `docs/m0-clip-lateral.md` §2–§3.
 ## 7. Verificación
 
 ```bat
-re.cmd game -Test        :: 13 suites; la 13 es test_clip_selector.gd
+re.cmd game -Test        :: 15 suites; la 15 es test_clip_selector.gd
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
-  --headless --path game scenes/ab_test.tscn -- --auto --trials=2
+  --headless --path game scenes/ab_test.tscn -- --auto --mods --trials=2
+python scripts\ab_summary.py
 ```
 
 La suite comprueba: la regla contra los dos JSON (0 mal clasificadas), las 82
 técnicas construyen clip válido del tipo correcto y con la duración medida,
 `build` conserva las claves de `BoneClip.build` más `clip`, el uniforme
 despacha al módulo correcto (13 vs 12 tracks) y conserva las poses, el reposo
-resetea la clavícula, `arena_model.tscn` ataca con el clip que dice la regla y
-`ab_test.tscn` escribe el CSV con la columna `clip` (el archivo que hubiera se
-restaura al terminar). El A/B escribe `game/data/ab_results.csv` (ignorado por
+resetea la clavícula, `arena_model.tscn` ataca con el clip que dice la regla,
+`--mods` mezcla las 38 de Nitoryu sin duplicar (12 laterales) y `ab_test.tscn`
+escribe el CSV con la columna `clip` (el archivo que hubiera se restaura al
+terminar). La comprobación de la regla se hace con los datos versionados, no
+con una copia a mano. El A/B escribe `game/data/ab_results.csv` (ignorado por
 git).

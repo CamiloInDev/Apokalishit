@@ -6,11 +6,16 @@ intento: `winner` vale `measured`, `uniform` o vacio (empate). Las filas con
 `same_timing=1` son pares IDENTICOS (el retime medido ya es uniforme): sus
 empates no dicen nada del feel y se excluyen del test.
 
+Si el CSV trae la columna `clip` (`sagital`/`lateral`) se reporta, ademas del
+total, un desglose **por clip**: cada plano de golpe es una muestra distinta y
+mezclarlos en un solo p-valor puede ocultar que uno gane y el otro no.
+
 Uso:
     python scripts/ab_summary.py [ruta.csv] [--strict]
 
 `--strict` sale con 1 si `measured` no gana de forma significativa (p < 0.05),
-util para cerrar M0 en CI cuando haya votos.
+util para cerrar M0 en CI cuando haya votos. Evalua el TOTAL; con dos clips
+mira el desglose por clip antes de decidir.
 """
 from __future__ import annotations
 
@@ -50,6 +55,42 @@ def selftest() -> int:
     return 0 if failures == 0 else 1
 
 
+def stats_of(rows: list[dict]) -> dict:
+    """Cuenta measured/uniform/empates, sesgo de posicion y p-valor de un grupo."""
+    counts = Counter(r.get("winner", "") for r in rows)
+    measured = counts.get("measured", 0)
+    uniform = counts.get("uniform", 0)
+    ties = counts.get("", 0)
+    sides = Counter(r.get("chose_side", "") for r in rows)
+    first = sides.get("primero", 0)
+    second = sides.get("segundo", 0)
+    decided = measured + uniform
+    bias = (max(first, second) / decided) if decided else 0.0
+    if decided:
+        p = binom_two_sided(measured, decided)
+        if bias >= 0.8:
+            verdict = "sesgo de posicion: no concluyente"
+        elif p < 0.05:
+            verdict = "measured gana" if measured > uniform else "uniform gana"
+        else:
+            verdict = "sin evidencia suficiente"
+    else:
+        p = 1.0
+        verdict = "sin votos decididos"
+    return {
+        "valid": len(rows),
+        "measured": measured,
+        "uniform": uniform,
+        "ties": ties,
+        "decided": decided,
+        "first": first,
+        "second": second,
+        "bias": bias,
+        "p": p,
+        "verdict": verdict,
+    }
+
+
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     strict = "--strict" in sys.argv[1:]
@@ -67,6 +108,7 @@ def main() -> int:
         fields = set(reader.fieldnames or [])
         has_same = "same_timing" in fields
         has_perceived = "same_perceived" in fields
+        has_clip = "clip" in fields
         for row in reader:
             rows.append(row)
     if not rows:
@@ -83,41 +125,50 @@ def main() -> int:
     valid = [r for r in rows if not excluded(r)]
     excluded_n = len(rows) - len(valid)
     same_perceived = sum(1 for r in rows if r.get("same_perceived") == "1")
-    counts = Counter(r.get("winner", "") for r in valid)
-    measured = counts.get("measured", 0)
-    uniform = counts.get("uniform", 0)
-    ties = counts.get("", 0)
-    sides = Counter(r.get("chose_side", "") for r in valid)
-    first = sides.get("primero", 0)
-    second = sides.get("segundo", 0)
-    decided = measured + uniform
-    bias = (max(first, second) / decided) if decided else 0.0
+    total = stats_of(valid)
 
     print("== resumen A/B ciego ==")
     print(f"archivo: {path}")
     print(f"intentos: {len(rows)}  (validos: {len(valid)}, excluidos: {excluded_n}, "
           f"percibidos iguales: {same_perceived})")
-    print(f"  measured: {measured}   uniform: {uniform}   empates: {ties}")
-    if first + second:
-        print(f"  eligio primero/segundo: {first}/{second}"
-              + ("  <-- SESGO DE POSICION" if bias >= 0.8 else ""))
+    print(f"  measured: {total['measured']}   uniform: {total['uniform']}   "
+          f"empates: {total['ties']}")
+    if total["first"] + total["second"]:
+        print(f"  eligio primero/segundo: {total['first']}/{total['second']}"
+              + ("  <-- SESGO DE POSICION" if total["bias"] >= 0.8 else ""))
 
-    if decided:
-        p = binom_two_sided(measured, decided)
-        print(f"  decididos: {decided}  measured = {measured}/{decided} = "
-              f"{100.0 * measured / decided:.1f}%")
-        print(f"  p binomial bilateral (H0: 50/50): {p:.4f}")
-        if bias >= 0.8:
-            verdict = "sesgo de posicion: no concluyente"
-        elif p < 0.05:
-            verdict = "measured gana" if measured > uniform else "uniform gana"
-        else:
-            verdict = "sin evidencia suficiente"
-        print(f"  veredicto: {verdict}")
+    if total["decided"]:
+        print(f"  decididos: {total['decided']}  measured = {total['measured']}/"
+              f"{total['decided']} = {100.0 * total['measured'] / total['decided']:.1f}%")
+        print(f"  p binomial bilateral (H0: 50/50): {total['p']:.4f}")
+        print(f"  veredicto: {total['verdict']}")
     else:
-        p = 1.0
-        verdict = "sin votos decididos"
         print("  veredicto: sin votos decididos (todo empates o iguales)")
+
+    # Desglose por clip: cada plano de golpe tiene su propia muestra. Mezclar
+    # sagital y lateral en el p-valor total puede ocultar que uno gana y el otro
+    # no; por eso el protocolo pide decidir por la fila del clip que se vota.
+    groups: dict[str, list[dict]] = {}
+    if has_clip:
+        for r in valid:
+            key = (r.get("clip") or "(sin clip)").strip() or "(sin clip)"
+            groups.setdefault(key, []).append(r)
+        print("\npor clip (validos; un p-valor por clip):")
+        order = ["sagital", "lateral"]
+        order += sorted(k for k in groups if k not in order)
+        for clip in order:
+            if clip not in groups:
+                continue
+            g = stats_of(groups[clip])
+            bias = "  SESGO %d/%d" % (g["first"], g["second"]) if g["bias"] >= 0.8 else ""
+            print(f"  {clip:11s} n={g['valid']:2d}  measured={g['measured']}  "
+                  f"uniform={g['uniform']}  empates={g['ties']}  "
+                  f"p={g['p']:.4f}  {g['verdict']}{bias}")
+        if len(groups) > 1:
+            print("  OJO: el total de arriba mezcla clips; no lo uses como un solo")
+            print("  p-valor. Decide por la fila del clip que se estaba votando.")
+        else:
+            print("  un solo clip en el CSV: el total y esta fila coinciden")
 
     by_tech: dict[str, Counter] = {}
     for r in valid:
@@ -129,7 +180,10 @@ def main() -> int:
                   f"uniform={c.get('uniform', 0)} empates={c.get('', 0)}")
 
     if strict:
-        return 0 if (p < 0.05 and measured > uniform and bias < 0.8) else 1
+        if len(groups) > 1:
+            print("\n(--strict evalua el TOTAL; con dos clips usa el desglose por clip)")
+        return 0 if (total["p"] < 0.05 and total["measured"] > total["uniform"]
+                     and total["bias"] < 0.8) else 1
     return 0
 
 

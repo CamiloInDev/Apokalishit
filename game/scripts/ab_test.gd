@@ -27,6 +27,8 @@ extends Node3D
 ##    analisis.
 ## 4. `--rounds=N` repite la lista N veces (cada ronda barajada) para tener
 ##    potencia estadistica sin aburrir con la misma tecnica seguida.
+## 5. `--mods` suma las tecnicas de `combat_mods.json` (38 de Nitoryu, 12 de
+##    ellas laterales). Sin el flag la cola es solo la base, como siempre.
 ##
 ## El orden real queda en el CSV, nunca en pantalla. Si `measured` no gana, el
 ## feel no es Kenshi y hay que ajustar con datos, no a ojo.
@@ -39,6 +41,7 @@ const CS := preload("res://scripts/clip_selector.gd")
 const RT := preload("res://scripts/retiming.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
+const MODS_PATH := "res://data/combat_mods.json"
 const OUT_PATH := "res://data/ab_results.csv"
 const START_DELAY := 0.5
 const GAP := 0.45
@@ -46,12 +49,13 @@ const GAP := 0.45
 ## `--auto` elige al azar sin teclas (verifica el arnes en headless).
 ## `--trials=N` limita los intentos; `--rounds=N` repite la lista.
 ## `--all` incluye tecnicas de cualquier arma; `--controls` incluye los pares
-## identicos (por defecto se excluyen).
+## identicos (por defecto se excluyen); `--mods` suma `combat_mods.json`.
 var auto := false
 var max_trials := 0
 var rounds := 1
 var all_weapons := false
 var include_controls := false
+var include_mods := false
 
 enum State { START, PLAY_FIRST, GAP, PLAY_SECOND, WAIT, DONE }
 
@@ -86,6 +90,7 @@ func _ready() -> void:
 	auto = OS.get_cmdline_user_args().has("--auto")
 	all_weapons = OS.get_cmdline_user_args().has("--all")
 	include_controls = OS.get_cmdline_user_args().has("--controls")
+	include_mods = OS.get_cmdline_user_args().has("--mods")
 	for a in OS.get_cmdline_user_args():
 		var arg := String(a)
 		if arg.begins_with("--trials="):
@@ -93,10 +98,10 @@ func _ready() -> void:
 		elif arg.begins_with("--rounds="):
 			rounds = maxi(1, int(arg.split("=", true, 1)[1]))
 	_build_scene()
-	var all := DATA.attacks(DATA.load_all())
-	var base := all.filter(_wanted)
+	var base := _collect_attacks(include_mods).filter(_wanted)
 	if base.is_empty():
-		push_error("ab_test: no hay tecnicas validas en combat.json")
+		push_error("ab_test: no hay tecnicas validas en combat.json" \
+				+ (" + combat_mods.json" if include_mods else ""))
 		get_tree().quit(1)
 		return
 	queue = []
@@ -106,13 +111,37 @@ func _ready() -> void:
 		queue.append_array(one)
 	if max_trials > 0 and queue.size() > max_trials:
 		queue = queue.slice(0, max_trials)
-	print("[ab] %d intentos (%d tecnicas x %d rondas)%s%s%s" % [
+	print("[ab] %d intentos (%d tecnicas x %d rondas)%s%s%s%s" % [
 		queue.size(), base.size(), rounds,
 		"" if all_weapons else " (katanas)",
 		"" if include_controls else " (sin pares identicos)",
 		"" if max_trials == 0 else " (limite %d)" % max_trials,
+		"" if not include_mods else " (+mods)",
 	])
+	var lat := 0
+	for t in queue:
+		if CS.is_lateral(t):
+			lat += 1
+	print("[ab] clips en la cola: %d sagital / %d lateral" % [queue.size() - lat, lat])
 	_begin_trial()
+
+
+## Tecnicas candidatas: ataques con fases y duracion. Con `--mods` se suman las
+## de `combat_mods.json` (38 de Nitoryu) sin duplicar ids; sin el flag es
+## exactamente la base de siempre.
+func _collect_attacks(with_mods: bool) -> Array:
+	var all: Array = DATA.attacks(DATA.load_all())
+	if with_mods:
+		all.append_array(DATA.attacks(DATA.load_all(MODS_PATH)))
+	var seen := {}
+	var out := []
+	for t in all:
+		var id := String(t.get("id", ""))
+		if seen.has(id):
+			continue
+		seen[id] = true
+		out.append(t)
+	return out
 
 
 ## Tecnicas que el clip de hueso puede representar: ataque, con fases y

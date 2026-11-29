@@ -349,6 +349,38 @@ func _test_ab_scene() -> void:
 		if CS.is_lateral(t):
 			lat += 1
 	_check(mixed_ok, "cada intento de la cola usa el clip que dice la regla")
+	var mods_in_default := 0
+	for t in ab.queue:
+		if String(t.get("id", "")).begins_with("nitoryu_"):
+			mods_in_default += 1
+	_check(mods_in_default == 0, "sin --mods la cola no trae Nitoryu (%d)" % mods_in_default)
+
+	# `--mods`: misma funcion que usa `_ready` al arrancar con el flag
+	var base_only: Array = ab._collect_attacks(false)
+	var with_mods: Array = ab._collect_attacks(true)
+	_check(base_only.size() == 34,
+			"sin --mods: 34 ataques de la base (%d)" % base_only.size())
+	_check(with_mods.size() == 72,
+			"con --mods: 72 ataques (base 34 + Nitoryu 38) (%d)" % with_mods.size())
+	var by_id := {}
+	var nitoryu := 0
+	for t in with_mods:
+		var id := String(t.get("id", ""))
+		by_id[id] = t
+		if id.begins_with("nitoryu_"):
+			nitoryu += 1
+	_check(nitoryu == 38, "con --mods entran las 38 de Nitoryu (%d)" % nitoryu)
+	_check(by_id.size() == with_mods.size(),
+			"sin ids duplicados al mezclar (%d unicos)" % by_id.size())
+	var missing := []
+	for id in MODS_LATERAL:
+		if not by_id.has(id):
+			missing.append(id)
+		elif CS.kind_of(by_id[id]) != CS.CLIP_LATERAL:
+			missing.append(id)
+	_check(missing.is_empty(),
+			"las %d laterales de Nitoryu entran y el selector las marca lateral (%s)"
+			% [MODS_LATERAL.size(), str(missing)])
 	# sin `--controls` el filtro de pares identicos deja fuera `Cut left` y
 	# `Cut left static`, que son los DOS laterales de la base: la cola por
 	# defecto es toda sagital. Por eso el lateral se prueba forzandolo abajo.
