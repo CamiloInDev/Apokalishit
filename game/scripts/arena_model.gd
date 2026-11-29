@@ -7,6 +7,8 @@ extends Node3D
 ##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
 ##   H : tratar a P1 (venda si sangra / botiquin en la parte mas danada)
 ##   G : recoger el botin pendiente (la recogida ya es automatica al caer)
+##   T : saludar al objetivo (M3, carril AW): elige un DIALOGUE medido y pinta
+##       ids, cajas y opciones. NO interrumpe nada y NO muestra texto del juego.
 ##   ESC : salir
 ##
 ## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
@@ -81,6 +83,7 @@ const F := preload("res://scripts/fighter.gd")
 const AI := preload("res://scripts/ai_director.gd")
 const EAI := preload("res://scripts/enemy_ai.gd")
 const ECON := preload("res://scripts/economy.gd")
+const TALK := preload("res://scripts/npc_talk.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -172,6 +175,20 @@ const LOOT_SEED_ROUND := 101
 const TREATMENT_BANDAGE_ID := "basic_first_aid_kit"
 const TREATMENT_MEDKIT_ID := "standard_first_aid_kit"
 
+## SALUDO (M3, carril AW). La escuadra de P2 actua como hostil (`relation < 0`
+## admite ademas los dialogos `for_enemies` de `dialogue.json`). **No hay faccion
+## de P1 modelada**, asi que la relacion NO se deriva de `factions.json`: se deja
+## clavada y marcada (`relation_source = "opts"`). El saludo es solo de datos: ids,
+## cajas, condiciones y opciones; el texto de Kenshi no se copia y el propio guion
+## colombiano todavia no existe (`docs/m3-dialogo.md` §8).
+const TALK_FACTION := P2_FACTION
+const TALK_PLAYER_FACTION := ""
+const TALK_RELATION := -1
+## Semilla del saludo: fija + miembro + ronda (determinista dentro de la partida).
+const TALK_SEED := 7
+const TALK_SEED_MEMBER := 13
+const TALK_SEED_ROUND := 101
+
 var techs: Array = []
 var selector
 var tl
@@ -221,6 +238,16 @@ var last_pickup: Dictionary = {}
 ## Interruptor de la IA de la escuadra (por defecto encendida). Los tests que
 ## miden cajas ajenas a la IA pueden apagarla sin tocar el comportamiento normal.
 var enemy_ai_enabled := true
+## SALUDO (`T`): faccion/relacion con las que se pide el dialogo del objetivo,
+## la semilla base y la ultima linea pintada en el HUD. Se pueden cambiar por
+## instancia (tests) sin tocar el combate.
+var talk_faction := TALK_FACTION
+var talk_player_faction := TALK_PLAYER_FACTION
+var talk_relation := TALK_RELATION
+var talk_seed := TALK_SEED
+var talk_line := ""
+## Ultimo saludo calculado (`NpcTalk.greeting`), para el HUD y los tests.
+var last_greeting: Dictionary = {}
 
 
 func _ready() -> void:
@@ -309,6 +336,9 @@ func _build_enemy_squad(presets: Array) -> void:
 	target_index = 0
 	_sync_target()
 	_layout_squad()
+	# escuadra nueva: el saludo anterior no vale (era de otro rival)
+	talk_line = ""
+	last_greeting = {}
 
 
 ## Equipo determinista de la demo (ver `DEMO_*`): arma instanciada y las 5
@@ -1050,6 +1080,27 @@ func _treatment_text(res: Dictionary) -> String:
 		float(res.get("healed", 0.0)), f1.hp_text(), f1.blood_text(), charges, note]
 
 
+## Saludo del objetivo con `T` (carril AW). SOLO datos: pide un DIALOGUE a
+## `NpcTalk.greeting` (determinista por miembro y ronda), deja en el HUD los ids,
+## las cajas, las condiciones y las opciones, y no toca `tl`, la vida, la IA ni el
+## botin: la pelea sigue exactamente igual. El texto de Kenshi no se copia; el
+## guion propio todavia no existe (`docs/m3-dialogo.md` §8).
+func talk_to_target() -> Dictionary:
+	if f2 == null:
+		return {}
+	var opts := {"faction": talk_faction, "relation": talk_relation}
+	if talk_player_faction != "":
+		# la relacion sale del dato medido (`Faction.relation`), no de la constante
+		opts.erase("relation")
+		opts["player_faction"] = talk_player_faction
+	var seed_value := talk_seed + target_index * TALK_SEED_MEMBER \
+			+ loot_round * TALK_SEED_ROUND
+	last_greeting = TALK.greeting(f2, seed_value, opts)
+	talk_line = TALK.summary(last_greeting)
+	_refresh_hud()
+	return last_greeting
+
+
 ## Recogida manual con `G` (la automatica ya lo hace al caer). Idempotente: lo
 ## que ya esta en el inventario no se suma dos veces. Deja el resultado en la
 ## linea de estado y lo devuelve.
@@ -1080,6 +1131,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		try_treatment()
 	elif event.is_action_pressed("pick_up"):
 		try_pick_up()
+	elif event.is_action_pressed("talk_npc"):
+		# T = saludar al objetivo (M3). Solo lee el grafo de dialogo: no toca el
+		# combate, el botin ni la IA, y no interrumpe la tecnica en curso.
+		talk_to_target()
 	elif event.is_action_pressed("cancel_p1"):
 		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
 		try_feint()
@@ -1260,6 +1315,8 @@ func _target_down() -> void:
 	target_index = next
 	_sync_target()
 	_layout_squad()
+	# el saludo era del rival que cayo: no se arrastra al siguiente
+	talk_line = ""
 	status = "%s cae  -  entra %s (%d/%d, slots %d)%s%s" % [
 		fallen, f2.label, alive_enemies(), enemy_units.size(), max_attackers,
 		loot_bit, pick_bit]
@@ -1319,6 +1376,8 @@ func _reset_round() -> void:
 	hit_index = 0
 	last_part_from_limb = false
 	last_limb = -1
+	talk_line = ""
+	last_greeting = {}
 	status = "reset  -  ESP para atacar"
 	p1.root.position.x = -0.9
 	p1.model.rotation_degrees.z = 0.0
@@ -1339,6 +1398,8 @@ func _refresh_hud() -> void:
 		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
 		f2.parts_text(), _squad_text(), _ai_text(), f2.armor_set_text(),
 		f1.weapon_text(), inventory_hud_text(), loot_text(), status]
+	if talk_line != "":
+		hud.text += "\n" + talk_line
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"

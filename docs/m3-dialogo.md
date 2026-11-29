@@ -22,6 +22,10 @@ python scripts\validate_dialogue.py
 :: invariantes de la API en Godot (headless; suite propia, NO va en game.ps1)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_dialogue.gd
+
+:: saludo de PNJ + tecla T de la arena (headless; suite 28, SI va en game.ps1)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_npc_talk.gd
 ```
 
 Salida esperada:
@@ -31,6 +35,7 @@ Salida esperada:
 | exportador | `dialogos 1904`, `lineas 22828`, `acciones 21179`, `paquetes 293`, `word_swaps 292`, `world_states 152`; grafo `23431 enlaces, 20940 alcanzables, 67 ciclos` |
 | validador | `== DIALOGO OK == (12 negativos, 0 errores)`, exit 0 |
 | test Godot | `135 checks`, `== DIALOGO OK ==`, exit 0 |
+| test del saludo | `130 checks`, `== SALUDO OK ==`, exit 0 |
 
 Salidas: `game/data/dialogue.json` (6,2 MB, compacto) y
 `game/scripts/dialogue.gd`.
@@ -236,8 +241,9 @@ Ejemplos reales del JSON (solo ids y números):
 4. **Campañas** (tc 93): `trigger campaign` queda como strid crudo.
 5. **Texto propio**: cuando el juego tenga guion colombiano, irá en otro fichero
    (`Dialogue.text` no lo pone aquí a propósito).
-6. **Integración**: `dialogue.gd` no toca la arena ni `ai_director.gd`; falta que
-   un PNJ pida `pick` al saludar y que la UI pinte `text` (que aún no existe).
+6. **Integración**: `dialogue.gd` no toca la arena ni `ai_director.gd`. El
+   **saludo** ya está conectado (`npc_talk.gd` + tecla `T`, §10), pero sin texto,
+   sin estado de mundo y sin UI de opciones.
 
 ## 9. Regenerar y validar
 
@@ -252,4 +258,80 @@ y externas, la coherencia `kind`↔campos, el grafo recalculado (enlaces,
 alcanzables, ciclos, bucles), `meta.counts`, `meta.unresolved`, la ley (nada de
 texto ni `name`) y ejecuta **12 casos negativos** (cada mutación tiene que
 fallar). `test_dialogue.gd` hace **135 checks** y **no** está en
-`scripts/game.ps1`: es la suite del carril AI.
+`scripts/game.ps1`: es la suite del carril AI. `test_npc_talk.gd` (suite 28, 129
+checks) sí va en `re game -Test` desde el carril AW: cubre el saludo y la tecla
+`T` de la arena.
+
+## 10. Saludo de PNJ: `npc_talk.gd` y la tecla `T` (carril AW)
+
+`game/scripts/npc_talk.gd` es la capa que une un PNJ con el grafo medido. No
+añade datos: elige, cuenta y presenta. **Cero texto de Kenshi**: devuelve ids,
+recuentos y las condiciones crudas que ya viajan en `dialogue.json`.
+
+```gdscript
+NpcTalk.greeting(fighter, seed, opts)   # saludo completo (dict)
+NpcTalk.choices(line_id, world_state)   # salidas con ids/condiciones (sin texto)
+NpcTalk.available(line_id, world_state) # Dialogue.available + aviso explícito
+NpcTalk.summary(greeting)               # la línea del HUD
+NpcTalk.short_id("6071-Dialogue.mod")   # -> "6071"
+```
+
+`greeting` acepta un `Fighter` (usa `label`) o un `Dictionary` con `label` y,
+opcional, `faction`. `opts`:
+
+| clave | efecto |
+|---|---|
+| `faction` | id de `factions.json` del PNJ (`""` = solo universales) |
+| `player_faction` | facción del jugador: la relación sale de `Faction.relation` (medido) |
+| `relation` | entero explícito; manda sobre `player_faction`. `< 0` = hostil (admite `for_enemies`) |
+| `npc` | id para el hash (por defecto `label`) |
+| `world_state` | el dict de `Dialogue.available` (`flags`, `world_states`, `strict`) |
+
+Devuelve `{ok, npc, faction, relation, relation_source, seed, dialogue, line,
+speaker, text{pages,chars,hash}, conditions, effects, world_state_refs, choices,
+available, candidates, weight, for_enemies, note}`. Un PNJ nulo, sin `label` o un
+id desconocido dan `ok = false` con `note`; nunca revientan.
+
+Ejemplo real (ids y números, sin texto):
+
+```
+greeting(P2-1, seed 7, {faction: berserkers, relation: -1})
+  dialogue 95673-__Mourn.mod, line 95674-__Mourn.mod, speaker 0
+  text {pages: 1, chars: 20, hash: a286d62d4f92}, 0 condiciones, 1 salida
+  -> summary: "P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675"
+```
+
+`choices` devuelve por salida `{id, kind, exists, chance, conditions, effects,
+pages, chars, world_state_refs, available_ok, warning}`. Las condiciones son
+**recuentos**; el valor crudo de cada una se pide a
+`Dialogue.resolved_conditions(id)` (aquí no se interpreta ningún enum).
+
+`available` sin `flags`/`world_states` devuelve `ok = true`,
+`world_state_present = false`, `advised = true` y el aviso
+`world_state_ausente` (el `WORLD_EVENT_STATE` del juego base sigue con 0
+registros). Es la postura honesta: **no finge** que las condiciones se cumplen.
+
+En la arena (`arena_model.gd`, tecla `T` = acción `talk_npc`, 84) el saludo del
+objetivo se pinta en una línea extra del HUD y **no interrumpe nada**: no toca
+`tl` ni su reloj, ni la vida, ni la IA, ni el botín, ni la línea de estado del
+combate. La semilla es `TALK_SEED + índice del rival + ronda`, así que el mismo
+rival de la misma ronda saluda igual; al caer el rival y en `reset` la línea se
+borra. `talk_faction`, `talk_relation`, `talk_player_faction` y `talk_seed` son
+variables de instancia (los tests las cambian sin tocar el combate). Detalle del
+HUD: `docs/m2-combate.md` §1.11.
+
+**Qué falta para un diálogo jugable** (nada de esto se simula):
+
+1. **Texto propio**: guion colombiano en otro fichero; `NpcTalk` seguirá
+   devolviendo metadatos y será esa capa la que ponga la frase.
+2. **Estado de mundo**: sin `WORLD_EVENT_STATE` del juego base (0 registros), las
+   condiciones solo se evalúan si el llamador trae `flags`; falta el estado real
+   del mundo propio y la tabla de enums de condición/acción.
+3. **UI de opciones**: elegir respuesta, avanzar con `Dialogue.next`/`walk`,
+   aplicar `effects` y cerrar el hilo. Hoy `T` solo **muestra** el grafo.
+4. **Vínculo por personaje y pueblo**: `is_character`/`in_town_of` viven en las
+   líneas, no en `DIALOGUE`; `pick` no puede atar una conversación a un PNJ
+   concreto (lo dice en `note`).
+5. **Relación jugador-facción**: no hay facción de P1 modelada; la demo usa
+   `relation = -1` (hostil) y lo marca. Con `player_faction` la relación sí sale
+   del dato medido.
