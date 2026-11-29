@@ -48,7 +48,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Guardado | ✅ v2 con equipo, inventario, mundo y estado de combate (vida por parte, sangre, stun, KO); 351 checks | `game/scripts/game_state.gd`, `docs/m2-guardado.md` |
 | IA enemiga | ✅ approach/attack/block/retreat con alcance medido y slots; 94 checks | `game/scripts/enemy_ai.gd`, `docs/m2-ia.md` |
 | Saludo NPC | ✅ línea del grafo por facción/relación, tecla `T`, sin texto de Kenshi; 130 checks | `game/scripts/npc_talk.gd`, `docs/m3-dialogo.md` |
-| Enums de diálogo | ✅ 81 condiciones, 60 acciones y 8 hablantes; 151/151 valores con nombre | `game/data/dialogue_enums.json`, `docs/m3-dialogo-ghidra.md` |
+| Enums de diálogo | ✅ 81 condiciones, 60 acciones y 8 hablantes; 49/81 condiciones evaluadas con nombre | `game/data/dialogue_enums.json`, `docs/m3-dialogo-ghidra.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Comparación de clips | ✅ 78 checks; sagital 1.39 marcas / 4.53 curva; 6 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Equipo instanciado | ✅ arma `katana@ancient/refitted_blade` y armadura a calidad 70; 124 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
@@ -426,6 +426,7 @@ el juego.
 | 2026-11-29 | **IA enemiga** (carril AV): approach/attack/block/retreat con alcance y slots medidos; la escuadra P2 pelea y bloquea; 94 checks |
 | 2026-11-29 | **Saludo NPC** (carril AW): elige línea del grafo por facción/relación, opciones en HUD con `T`, sin texto de Kenshi; 130 checks |
 | 2026-11-29 | **Enums de diálogo** (carril AX): 81 condiciones, 60 acciones, 8 hablantes y comparadores; 151/151 valores con nombre |
+| 2026-11-29 | **Enums cableados** (carril AX+): 49/81 condiciones evaluables (`==/< />`, booleanas, `who`, `target`), 31 con `sin_cuerpo`; 3.089 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

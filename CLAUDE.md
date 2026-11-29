@@ -133,8 +133,9 @@ tiempos y fórmulas, y se reimplementa.
   con `T`, sin texto de Kenshi (`game/scripts/npc_talk.gd`,
   `docs/m3-dialogo.md`, 130 checks).
 - **Enums de diálogo**: 81 condiciones, 60 acciones, 8 hablantes y comparadores;
-  151/151 valores con nombre (`game/data/dialogue_enums.json`,
-  `docs/m3-dialogo-ghidra.md`). falta cablearlos en la evaluación.
+  151/151 valores con nombre y **49/81 condiciones evaluables** con
+  `world_state` (`game/data/dialogue_enums.json`, `docs/m3-dialogo-ghidra.md`);
+  faltan los efectos y 31 condiciones sin cuerpo.
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

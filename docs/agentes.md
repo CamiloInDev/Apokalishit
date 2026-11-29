@@ -124,6 +124,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 22:15 | AV | **integrado** en `main` (`2b2d14f`): IA de enemigo (94 checks), suite 27. |
 | 2026-11-29 22:30 | AW | **integrado** en `main` (`75dcd6e`): saludo NPC (130 checks), suite 28. |
 | 2026-11-29 22:45 | AX | **integrado** en `main` (`3e96435`): enums de diálogo (151/151 valores). |
+| 2026-11-29 23:00 | AX+ | **integrado** en `main` (`625bb7c`): 49/81 condiciones evaluables; 3.089 checks. |
 
 ## Datos de trabajo en `lane-b`
 
