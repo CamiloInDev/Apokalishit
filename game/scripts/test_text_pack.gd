@@ -21,7 +21,8 @@ extends SceneTree
 ##      teclas ESP/C/B/H/G/ESC no cambian;
 ##   7. ley: el texto es propio (sin marcas de Kenshi ni las palabras vetadas),
 ##      de 20 a 190 caracteres, sin llaves ni dobles espacios;
-##   8. las 32 suites estan en `scripts/game.ps1` y sus ficheros existen.
+##   8. todas las suites de `game.ps1` existen, no se repiten y ninguna de las
+##      suites de `scripts/` (salvo las standalone declaradas) falta de la lista.
 
 const TEXT := preload("res://scripts/text_pack.gd")
 const NT := preload("res://scripts/npc_talk.gd")
@@ -37,7 +38,10 @@ const PER_CONTEXT_MIN := 6
 const PER_CONTEXT_MAX := 8
 const LENGTH_MIN := 20
 const LENGTH_MAX := 190
-const SUITES := 32
+## Suites que viven en `scripts/` y NO van en `game.ps1` (se corren a mano):
+## comparadores y volcados de referencia, no forman parte de la bateria.
+const STANDALONE := ["test_clip_lateral.gd", "test_compare_clips.gd",
+		"test_reference_clip.gd", "test_sim_combat.gd"]
 
 ## Palabras vetadas (mismo espiritu que `scripts/validate_text.py`; no se
 ## pretende duplicar el validador, solo cerrar la puerta en el runtime).
@@ -451,8 +455,26 @@ func _test_suites() -> void:
 			break
 		listed.append(source.substr(open + 1, close - open - 1))
 		start = close + 1
-	_check(listed.size() == SUITES, "game.ps1 lista %d suites (%d)" % [
-			SUITES, listed.size()])
+	var expected := []
+	var dir := DirAccess.open(project.path_join("scripts"))
+	if dir != null:
+		dir.list_dir_begin()
+		var entry := dir.get_next()
+		while entry != "":
+			if entry.begins_with("test_") and entry.ends_with(".gd") \
+					and not STANDALONE.has(entry):
+				expected.append(entry)
+			entry = dir.get_next()
+		dir.list_dir_end()
+	_check(expected.size() >= 32 and listed.size() == expected.size(),
+			"game.ps1 lista todas las suites (%d de %d)" % [
+			listed.size(), expected.size()])
+	var not_listed := []
+	for suite in expected:
+		if not listed.has(suite):
+			not_listed.append(String(suite))
+	_check(not_listed.is_empty(), "ninguna suite queda fuera de game.ps1 (%s)" % [
+			", ".join(not_listed) if not not_listed.is_empty() else "todas"])
 	_check(listed.has("test_text_pack.gd"), "test_text_pack.gd esta en game.ps1")
 	var missing := []
 	for suite in listed:

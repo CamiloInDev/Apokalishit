@@ -138,6 +138,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-30 00:45 | BB | **integrado** en `main` (`8d0b5ce`): 348 topónimos + 34 reserva; validador único 20 OK. |
 | 2026-11-30 01:00 | BE | **integrado** en `main` (`bff94c6`): clip `bigchop` (122 checks). |
 | 2026-11-30 01:15 | BG | **integrado** en `main` (`f180c7d`): clip combo de dos tiempos (130 checks), suite 34. |
+| 2026-11-30 01:35 | BH | **integrado** en `main` (`aa55aa0`): texto en el saludo (`TextPack`), 144 checks, suite 35. Resuelto el choque de `game.ps1`; la suite ya no cuenta a mano. |
 
 ## Datos de trabajo en `lane-b`
 

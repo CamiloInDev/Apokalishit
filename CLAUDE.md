@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 34 suites headless en verde (`re game -Test`).
+  con rig articulado. 35 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -156,7 +156,8 @@ tiempos y fórmulas, y se reimplementa.
   + 103 derivados) y 624 zonas asignados (`game/data/world_regions.json`,
   `town_regions.json`, `docs/m3-regiones.md`).
 - **Texto colombiano**: 504 líneas originales por facción y contexto
-  (`game/data/world_text.json`, `docs/m3-texto.md`); falta cablearlo al HUD.
+  (`game/data/world_text.json`, `docs/m3-texto.md`); `TextPack` y la tecla `T`
+  ya muestran la línea real (`game/scripts/text_pack.gd`, suite 35).
 - **Topónimos**: 348/348 pueblos con nombre colombiano + 34 en reserva
   (`game/data/world_names.json`, `docs/m3-nombres.md`); falta consumirlos en el
   juego.
