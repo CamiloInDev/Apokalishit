@@ -22,7 +22,7 @@ tiempos y fórmulas, y se reimplementa.
   contundente por fuerza, armadura 0..0.9/0..0.8, perforante multiplica, stun);
   107 checks (`game/scripts/damage.gd`, `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 11 suites headless en verde (`re game -Test`).
+  con rig articulado. 12 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -62,6 +62,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Retarget de referencia**: clip de MCA a nuestro rig (19/20 huesos, arcos y
   tiempos exactos; 37 checks). Solo referencia: no se hornea en el juego
   (`scripts/retarget_mca.py`, `docs/anim-retarget.md`).
+- **Facciones/IA M2**: 103 facciones, 967 escuadras y 220 paquetes de IA con
+  202 relaciones (`game/data/factions.json`, `squads.json`, `ai_packages.json`,
+  `docs/m2-facciones.md`); falta la tabla de enums de `AI_TASK` y el estado de
+  mundo.
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
@@ -94,7 +98,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

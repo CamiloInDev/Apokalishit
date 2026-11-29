@@ -87,6 +87,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 14:00 | U | **integrado** en `main` (`30c0475`): retarget de MCA (19/20 huesos, 37 checks, solo referencia). |
 | 2026-11-29 14:05 | V | **en curso**: tabla de armadura y `reach` en `damage.gd` v3. |
 | 2026-11-29 14:05 | W | **en curso**: segundo clip propio lateral (`kiriharai`) a partir de las medidas. |
+| 2026-11-29 14:20 | T | **integrado** en `main` (`cbf9d91`): 103 facciones, 967 escuadras, 220 paquetes de IA; 87 checks, suite 12. |
 
 ## Datos de trabajo en `lane-b`
 

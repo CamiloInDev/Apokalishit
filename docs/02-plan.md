@@ -108,8 +108,12 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 ## M2 — Simulación sandbox
 
 - Facciones, relaciones, escuadras (`factions.csv`, `AI_TASK`, `AI_PACKAGE`)
+  - [x] Volcado completo: 103 facciones, 967 escuadras, 220 paquetes y 202
+        relaciones, con validador y modelo `faction.gd` (`docs/m2-facciones.md`).
+  - [ ] Tabla de enums de `AI_TASK`, estado de mundo y árbitro de ataque.
 - Economía y comercio (`VENDOR_LIST`, precios)
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)
+  - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
 
 ## M3 — Mundo propio
 
