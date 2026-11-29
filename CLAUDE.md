@@ -18,17 +18,17 @@ tiempos y fórmulas, y se reimplementa.
 - **Equipo M1**: 48 armas (36 jugables) + 144 armaduras con mods, con exportador
   reproducible y validador (`game/data/weapons.json`, `armors.json`,
   `docs/m1-equipo.md`).
-- **Daño M1**: estructura confirmada en Ghidra (topes efectivos 15/75, corte
-  por skill, contundente por fuerza, armadura 0..0.9/0..0.8, perforante
-  multiplica); modelo v2 en curso (`game/scripts/damage.gd`,
-  `docs/m1-formula-ghidra.md`).
+- **Daño M1**: fórmula de Ghidra implementada (topes 15/75, corte por skill,
+  contundente por fuerza, armadura 0..0.9/0..0.8, perforante multiplica, stun);
+  107 checks (`game/scripts/damage.gd`, `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 7 suites headless en verde (`re game -Test`).
+  con rig articulado. 8 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
-- **Clip de hueso real**: 9 tracks `ROTATION_3D` (brazo, torso y piernas) sobre
-  el `Skeleton3D`, retimeados por técnica; la hoja sube en el amago y el cuerpo
-  acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
+- **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
+  de pecho y cadera), retimeados por técnica; la hoja sube en el amago y el
+  cuerpo acompaña el golpe (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`,
+  78 checks).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
@@ -47,6 +47,11 @@ tiempos y fórmulas, y se reimplementa.
 - **Skills/atributos M1**: 33 skills (13 familias), 51 plantillas `STATS`, 54 razas
   y 647 personajes en JSON (`game/data/skills.json`, `stat_presets.json`,
   `race_stats.json`, `docs/m1-skills.md`). El juego aún no los consume.
+- **Mods del workshop**: 74 `.mod` extraídos (`docs/mods-fcs.md`): 288 técnicas
+  nuevas, 287 animaciones, 42 armas y 6.309 armaduras; índice en
+  `game/data/mods_index.json`. Nitoryu aporta 38 técnicas usables ya.
+- **Gradas de arma**: 10 fabricantes y 29 modelos/materiales con mods de precio,
+  peso y daño (`game/data/weapon_grades.json`, `docs/m1-grades.md`).
 
 ## Reglas duras
 
@@ -76,7 +81,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

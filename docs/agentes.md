@@ -72,6 +72,13 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 11:40 | F | **integrado** en `main` (`14dcd83`): fórmula de daño/armadura confirmada en Ghidra; helpers en `scripts/ghidra/` |
 | 2026-11-29 11:40 | L | **en curso**: `damage.gd` v2 con la fórmula de F (topes 15/75, corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8). Sin commits. |
 | 2026-11-29 12:00 | J | **integrado** en `main` (`9e5d265`): `fighter.gd` (HP, skills, bloqueo) + arena con daño, KO y HUD; 7 suites verdes. Seguimiento: amago/cancelación. |
+| 2026-11-29 12:20 | J | **integrado** en `main` (`29248ea`): amago con ventana `[0, hesitate_s)` (`FEINT`/`CANCELLED`), 51 checks, 8 suites. Siguiente: daño por zona y stun. |
+| 2026-11-29 12:40 | K | **integrado** en `main` (`baf21ca`): FCS de los 74 `.mod`; 288 técnicas, 42 armas, 6.309 armaduras. |
+| 2026-11-29 12:40 | M | **integrado** en `main` (`e807390`): 10 fabricantes y 29 modelos de grada; validador con 13 negativos. |
+| 2026-11-29 13:00 | L | **integrado** en `main` (`6b87403`): `damage.gd` v2 con la fórmula de Ghidra, 107 checks. |
+| 2026-11-29 13:00 | I | **integrado** en `main` (`25560ad`): clip v2 de 5 poses, 12 tracks, 78 checks. |
+| 2026-11-29 13:05 | O | **en curso**: 38 técnicas Nitoryu a `combat_mods.json` + suite 9ª. |
+| 2026-11-29 13:05 | Q | **en curso**: instancias arma×grada (`equipment.gd`) + suite 10ª. |
 
 ## Datos de trabajo en `lane-b`
 

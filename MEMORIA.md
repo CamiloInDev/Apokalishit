@@ -23,20 +23,22 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Equipo M1 | ✅ 48 armas (36 jugables) + 144 armaduras con mods, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
-| Daño M1 | ⏳ modelo v2 en curso (carril L) con la estructura confirmada en Ghidra | `game/scripts/damage.gd`, `docs/m1-dano.md` |
+| Daño M1 | ✅ modelo v2 con la fórmula de Ghidra (katana 15/30/45, mazo 18.6/33/75), 107 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
 | Fórmula de daño (Ghidra) | ✅ estructura confirmada: 0.75 al cargar (topes 15/75), corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8; tabla clase×material pendiente | `docs/m1-formula-ghidra.md`, `scripts/ghidra/` |
 | Skills/atributos M1 | ✅ 33 skills, 51 plantillas, 54 razas y 647 personajes (con mods) | `game/data/skills.json`, `stat_presets.json`, `race_stats.json`, `docs/m1-skills.md` |
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
-| Combate jugable M2 | ⏳ HP, bloqueo automático y daño en la arena; amago en curso | `game/scripts/fighter.gd`, `arena_model.gd`, `docs/m2-combate.md` |
+| Combate jugable M2 | ⏳ HP, bloqueo automático, daño, KO y amago (`FEINT`/`CANCELLED`); daño por zona en curso | `game/scripts/fighter.gd`, `arena_model.gd`, `attack_timeline.gd`, `docs/m2-combate.md` |
+| Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
+| Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 7 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 8 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, katana y ropa por placas | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
-| Clip de hueso real | ✅ 9 tracks `ROTATION_3D` (brazo, torso y piernas) + retiming, 47 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
-| Coreografía de la hoja | ✅ sube en el amago y golpea al pecho (y=1.0, z=-1.6) | `bone_clip.gd` (`WRIST`) |
+| Clip de hueso real | ✅ 12 tracks (5 poses, pico al 55 % del hesitate, yaw y cadera), 78 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
+| Coreografía de la hoja | ✅ amago con la punta a y=1.55 y golpe a y=1.19, z=-1.47; barrido lateral 0.75 m | `bone_clip.gd` (`WRIST`, yaw) |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -257,7 +259,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 7 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador)
+re game -Test       :: 8 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -352,6 +354,11 @@ el juego.
 | 2026-11-29 | **Referencia medida** (carril E): parser de keyframes OGRE verificado (564 animaciones, 997k keyframes); nuestro clip desvía 69° en el amago, 34° en el torso y 50° en la rodilla |
 | 2026-11-29 | **A/B v2**: etiqueta A/B y orden de presentación independientes; tecla 4 "eran iguales"; pares idénticos excluidos; `--rounds=N`; el analizador detecta sesgo de posición |
 | 2026-11-29 | **Combate con consecuencias** (carril J): `fighter.gd` con HP/skills/bloqueo, daño y KO en la arena, HUD; 7 suites (48 checks de luchador); HP y absorción de bloqueo provisionales |
+| 2026-11-29 | **Amago medido** (carril J): ventana `[0, hesitate_s)` con estados `FEINT`/`CANCELLED`; 51 checks; 8 suites. `cancel_after_s` es la salida de la cola, no la renuncia |
+| 2026-11-29 | **Mods del workshop** (carril K): 74 `.mod` extraídos; 288 técnicas nuevas (Nitoryu 38 usables ya), 42 armas, 6.309 armaduras; artefacto `Human→Greenlander` en 17 mods |
+| 2026-11-29 | **Clip v2** (carril I): 5 poses con pico al 55 % del hesitate, yaw de pecho, cadera −0.145 m y pies plantados; desvíos 69→2.4° (amago), 34.5→5.3° (torso), 50→9.5° (rodilla); 78 checks |
+| 2026-11-29 | **Daño v2** (carril L): fórmula de Ghidra aplicada (topes 15/75, corte por skill, contundente por fuerza, perforante con suelo +10, armadura 0..0.9/0..0.8, stun); 107 checks |
+| 2026-11-29 | **Gradas de arma** (carril M): 10 fabricantes y 29 modelos, merge base+mods; `level`, `price/weight/cut/blunt` mods; validador con 13 negativos |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -364,7 +371,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (7 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (8 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
@@ -373,7 +380,7 @@ el juego.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK.
 2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect

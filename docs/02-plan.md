@@ -52,14 +52,14 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
       katana y ropa, en `BoneAttachment3D` (`blender/make_m0_mannequin.py` → `.glb`)
 - [x] Arena con el modelo (`arena_model.gd`, `re game -Play -Model`)
 - [x] Ajuste visual del modelo en pantalla (ejes/signos resueltos; `test_arm.gd`)
-- [x] **Clip de hueso propio** (9 tracks: brazo, torso y piernas) retimeado a los
-      tiempos medidos (`bone_clip.gd`); autoría en Blender queda como opción
+- [x] **Clip de hueso propio** (12 tracks: brazo, torso, piernas, yaw y cadera)
+      retimeado, con pico de amago al 55 % del hesitate y pies plantados
+      (`bone_clip.gd`, 78 checks); autoría en Blender queda como opción
 - [x] **Referencia medida**: 564 animaciones / 997k keyframes de Kenshi
       (`ogre_keyframes.py`), 14 clips de katana volcados y comparados
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial): falta el voto humano
-- [ ] Pasar el test A/B ciego y corregir el clip con la referencia (amago 69°,
-      torso 34°, rodilla 50° de desvío; ver `docs/referencia-kenshi.md`)
+- [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)
 
 ### Criterio de salida
 
@@ -77,6 +77,10 @@ Lo que falta extraer, por orden de valor:
    - [x] Estructura confirmada en Ghidra (`docs/m1-formula-ghidra.md`): 0.75 al
          cargar (topes 15/75), corte por skill, contundente por fuerza,
          armadura 0..0.9/0..0.8, perforante multiplica.
+   - [x] Gradas de arma: 10 fabricantes y 29 modelos/materiales con mods de
+         precio, peso y daño (`game/data/weapon_grades.json`).
+   - [x] Mods del workshop: 74 `.mod`, 288 técnicas, 42 armas y 6.309 armaduras
+         extraídas (`docs/mods-fcs.md`); Nitoryu aporta 38 técnicas usables ya.
    - [ ] Tabla clase × material → resistencia (Ghidra, segunda pasada), escala
          de `reach` y `weapon_base`/`mul_char` medidos.
 2. **Bloqueo**: probabilidad y quién retrocede (hoy `damage.gd` tiene una
