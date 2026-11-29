@@ -23,6 +23,13 @@ con tapas), manos con pulgar, pies con forma, cabeza con nariz/menton/orejas,
 gorra con visera, cuero (cinturon, braceras, botas, faldon de placas) y
 armadura de placas (peto, hombreras, rodilleras). Katana con filo, guarda
 octogonal y empunadura.
+
+v2.1 (2026-11-29): katana a la escala MEDIDA en `docs/anim-mesh.md` §4
+(554 mallas OGRE, 20 katanas): largo total 1.246 m (medido 1.18-1.27), hoja
+0.968 m de la guarda a la punta (0.91-1.13), ancho de hoja 4.5 cm (4.3-4.7 en
+las `_bare`), guarda 0.110 m (10.1-11.6 cm), mango 0.260 m con pomo, curvatura
+(sori) 3 cm y kissaki. Mismo hueso `hand.R`, mismo pivote y misma orientacion
+que la v2.
 """
 
 import math
@@ -477,6 +484,26 @@ def crear_cuerpo(arm_obj):
 # katana
 
 
+# --- medidas de la katana (docs/anim-mesh.md §4, 20 katanas de Kenshi) -----
+# Largo total 1.18-1.27 m; hoja 0.91-1.13 m; ancho de hoja 4.3-4.7 cm (hasta
+# 5.5 con mods); grosor ~0.6 cm; guarda 10.1-11.6 cm; 1 u = 0.1 m (cruce con
+# `reach` 21 -> 1.05 m). El mango se queda en ~0.25 m y el pivote de la mano
+# NO cambia: el clip y test_arm.gd dependen de el.
+KATANA = {
+    "pomo_z": -0.086,           # fondo del pomo (local)
+    "mango_z": 0.176,           # el mango entra 2 mm en la guarda
+    "guarda_z0": 0.174,
+    "guarda_espesor": 0.018,
+    "guarda_ancho": 0.110,      # 11 cm, medido 10.1-11.6
+    "guarda_fondo": 0.094,
+    "hoja_z0": 0.190,           # arranca dentro de la guarda: sin hueco
+    "hoja_largo": 0.970,        # pedido 0.95-1.05; medido 0.91-1.13
+    "hoja_ancho": 0.045,        # 4.5 cm en la base
+    "hoja_semigrosor": 0.0034,  # 6.8 mm de grosor total
+    "sori": 0.0315,             # curvatura hacia el lomo (3 cm en la punta)
+}
+
+
 def seccion_hoja(w, t, cy):
     """Seccion de la hoja: filo en +Y, lomo en -Y, rombo aplanado."""
     return [
@@ -490,32 +517,46 @@ def seccion_hoja(w, t, cy):
 
 
 def crear_katana(arm_obj):
-    """Katana propia (hoja con filo + guarda + empunadura) en el hueso hand.R.
+    """Katana propia a escala medida, colgada del hueso hand.R.
 
     Se modela con la hoja hacia +Z (mango en z~0) y luego se aplica la MISMA
     matriz de mundo de la v1: giro de -140 grados en X y traslacion para que el
     mango caiga DENTRO de la mano (el clip y test_arm.gd dependen de eso).
     """
     m = mats(("steel", "edge", "grip"))
+    palo = KATANA
+    z0 = palo["hoja_z0"]
+    z1 = z0 + palo["hoja_largo"]                 # 1.160 -> total 1.246 m
+    sori = palo["sori"]
     piezas = []
-    # hoja: 4 anillos hexagonales, con curvatura ligera hacia el lomo
+    # hoja: 6 anillos (base, tres tramos, yokote y punta) con curvatura ligera
+    # hacia el lomo. 5 bandas x 6 = 60 tris + 2 tapas hexagonales = 68.
+    hoja = [
+        (z0, 0.0450, palo["hoja_semigrosor"], 0.0000),
+        (0.505, 0.0445, 0.0032, -0.0080),
+        (0.790, 0.0430, 0.0029, -0.0180),
+        (0.975, 0.0410, 0.0024, -0.0260),
+        (1.075, 0.0330, 0.0018, -0.0300),        # yokote: empieza el kissaki
+        (z1, 0.0090, 0.0008, -sori),             # punta
+    ]
     piezas.append(pieza("hoja", [
-        [(x, y, 0.196) for x, y in seccion_hoja(0.030, 0.0046, 0.000)],
-        [(x, y, 0.520) for x, y in seccion_hoja(0.030, 0.0042, -0.007)],
-        [(x, y, 0.840) for x, y in seccion_hoja(0.027, 0.0036, -0.017)],
-        [(x, y, 1.098) for x, y in seccion_hoja(0.009, 0.0014, -0.027)],
+        [(x, y, z) for x, y in seccion_hoja(w, t, cy)] for z, w, t, cy in hoja
     ], m["edge"], "katana"))
-    # guarda (tsuba) hexagonal
+    # guarda (tsuba) octogonal: 11 cm de ancho, 1.8 cm de grosor
     piezas.append(pieza("tsuba", [
-        anillo(perfil_eli(6, 0.050, 0.043), 0.150),
-        anillo(perfil_eli(6, 0.050, 0.043), 0.170),
+        anillo(perfil_rect(palo["guarda_ancho"] * 0.5,
+                           palo["guarda_fondo"] * 0.5, 0.014), palo["guarda_z0"]),
+        anillo(perfil_rect(palo["guarda_ancho"] * 0.5,
+                           palo["guarda_fondo"] * 0.5, 0.014),
+               palo["guarda_z0"] + palo["guarda_espesor"]),
     ], m["steel"], "katana"))
-    # empunadura (tsuka) con pomo: baja hasta z=-0.055 para que el AABB cubra
-    # con holgura el origen del hueso hand.R (y=0.95) que verifica test_arm.gd
+    # empunadura (tsuka) con pomo y cuello, hasta dentro de la guarda: 26 cm
     piezas.append(pieza("tsuka", [
-        anillo(perfil_eli(6, 0.019, 0.015), -0.055),
-        anillo(perfil_eli(6, 0.021, 0.016), 0.055),
-        anillo(perfil_eli(6, 0.019, 0.015), 0.152),
+        anillo(perfil_eli(6, 0.0215, 0.0170), palo["pomo_z"]),
+        anillo(perfil_eli(6, 0.0235, 0.0185), palo["pomo_z"] + 0.010),   # pomo
+        anillo(perfil_eli(6, 0.0195, 0.0155), palo["pomo_z"] + 0.028),   # cuello
+        anillo(perfil_eli(6, 0.0205, 0.0160), 0.055),
+        anillo(perfil_eli(6, 0.0188, 0.0148), palo["mango_z"]),
     ], m["grip"], "katana"))
 
     bpy.ops.object.select_all(action="DESELECT")
@@ -543,6 +584,21 @@ def crear_katana(arm_obj):
     katana.matrix_parent_inverse.identity()
     katana.matrix_world = destino
     return katana
+
+
+def medidas_katana(katana):
+    """Medidas del arma en su espacio local, sacadas de los vertices."""
+    zs = [v.co.z for v in katana.data.vertices]
+    xs = [v.co.x for v in katana.data.vertices]
+    guarda_alto = KATANA["guarda_z0"] + KATANA["guarda_espesor"]
+    return {
+        "largo_m": max(zs) - min(zs),
+        "hoja_m": max(zs) - guarda_alto,
+        "guarda_m": max(xs) - min(xs),
+        "mango_m": KATANA["guarda_z0"] - min(zs),
+        "ancho_hoja_m": KATANA["hoja_ancho"],
+        "sori_m": KATANA["sori"],
+    }
 
 
 # --------------------------------------------------------------------------
@@ -665,6 +721,99 @@ def render_vistas(alto=1.79):
     return motor
 
 
+def render_katana(katana):
+    """Dos vistas ortograficas del arma SOLA (perfil y frente).
+
+    `perfil`: de lado a la hoja (se ve la silueta, la curvatura y el kissaki).
+    `frente`: de cara al filo (se ve el grosor y la guarda de frente).
+    """
+    os.makedirs(RENDERS, exist_ok=True)
+    escena = bpy.context.scene
+    motor = _motor(escena)
+    escena.render.resolution_x = 440
+    escena.render.resolution_y = 1240
+    escena.render.resolution_percentage = 100
+    escena.render.film_transparent = False
+    escena.render.image_settings.file_format = "PNG"
+    escena.render.image_settings.color_mode = "RGB"
+    try:
+        escena.view_settings.view_transform = "AgX"
+        escena.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+
+    mundo = bpy.data.worlds.new("KATANA_World")
+    mundo.use_nodes = True
+    fondo = next(n for n in mundo.node_tree.nodes if n.type == "BACKGROUND")
+    fondo.inputs[0].default_value = (0.26, 0.28, 0.31, 1.0)
+    fondo.inputs[1].default_value = 0.3
+    escena.world = mundo
+
+    # solo el arma en el encuadre
+    for o in escena.objects:
+        if o.type == "MESH" and o is not katana:
+            o.hide_render = True
+
+    mw = katana.matrix_world
+    esquinas = [mw @ Vector(c) for c in katana.bound_box]
+    centro = sum(esquinas, Vector()) / 8.0
+    eje_x = (mw.to_3x3() @ Vector((1.0, 0.0, 0.0))).normalized()   # grosor
+    eje_y = (mw.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()   # ancho
+    eje_z = (mw.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()   # hoja
+
+    if motor == "BLENDER_WORKBENCH":
+        sombreado = escena.display.shading
+        sombreado.light = "STUDIO"
+        sombreado.color_type = "MATERIAL"
+        sombreado.show_cavity = True
+        sombreado.cavity_type = "BOTH"
+        sombreado.show_shadows = True
+    else:
+        try:
+            escena.eevee.taa_render_samples = 48
+        except AttributeError:
+            pass
+        for nombre, desvio, energia, tam in (
+            ("key", eje_x * 1.5 + eje_z * 0.5, 38.0, 2.0),
+            ("fill", eje_y * 1.5 + eje_z * 0.4, 24.0, 2.4),
+            ("rim", -eje_x * 1.2 - eje_y * 0.9 + eje_z * 0.9, 30.0, 1.8),
+        ):
+            luz = bpy.data.lights.new("K_" + nombre, "AREA")
+            luz.energy = energia
+            luz.size = tam
+            obj = bpy.data.objects.new("K_" + nombre, luz)
+            obj.location = centro + desvio
+            bpy.context.collection.objects.link(obj)
+            _mirar(obj, centro)
+
+    cam_data = bpy.data.cameras.new("cam_katana")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = 1.38
+    cam = bpy.data.objects.new("cam_katana", cam_data)
+    bpy.context.collection.objects.link(cam)
+    escena.camera = cam
+
+    vistas = (
+        ("perfil", eje_x, eje_z),    # de lado a la hoja: silueta completa
+        ("frente", eje_y, eje_z),    # de cara al filo: grosor y guarda
+    )
+    for nombre, normal, arriba in vistas:
+        pos = centro + normal * 3.0
+        zdir = (pos - centro).normalized()          # la camara mira por -Z
+        xdir = arriba.cross(zdir).normalized()
+        ydir = zdir.cross(xdir).normalized()
+        cam.matrix_world = Matrix((
+            (xdir.x, ydir.x, zdir.x, pos.x),
+            (xdir.y, ydir.y, zdir.y, pos.y),
+            (xdir.z, ydir.z, zdir.z, pos.z),
+            (0.0, 0.0, 0.0, 1.0),
+        ))
+        escena.render.filepath = os.path.join(RENDERS, "katana_%s.png" % nombre)
+        bpy.ops.render.render(write_still=True)
+        print("RENDER %s" % escena.render.filepath)
+    return motor
+
+
 def main():
     limpiar()
     arm_obj = crear_armature()
@@ -688,15 +837,23 @@ def main():
     tris = tri_count(cuerpo)
     tris_k = tri_count(katana)
     alto = max(v.co.z for v in cuerpo.data.vertices)
+    mk = medidas_katana(katana)
     print("M0 v2 OK  cuerpo=%d verts/%d tris  katana=%d verts/%d tris  total=%d"
           % (len(cuerpo.data.vertices), tris, len(katana.data.vertices), tris_k,
              tris + tris_k))
     print("ALTURA   %.3f m   (huesos=%d)" % (alto, len(arm_obj.data.bones)))
+    print("KATANA   largo=%.3f m  hoja=%.3f m  guarda=%.3f m  mango=%.3f m  "
+          "ancho_hoja=%.3f m  sori=%.3f m"
+          % (mk["largo_m"], mk["hoja_m"], mk["guarda_m"], mk["mango_m"],
+             mk["ancho_hoja_m"], mk["sori_m"]))
     print("BLEND  %s" % BLEND_OUT)
     print("GLB    %s (%d bytes)" % (GLB_OUT, os.path.getsize(GLB_OUT)))
 
     if "--renders" in sys.argv:
         print("MOTOR  %s" % render_vistas(alto))
+        print("RENDERS  %s" % RENDERS)
+    if "--katana" in sys.argv:
+        print("MOTOR  %s" % render_katana(katana))
         print("RENDERS  %s" % RENDERS)
 
 
