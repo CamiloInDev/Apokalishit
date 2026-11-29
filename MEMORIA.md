@@ -29,6 +29,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
 | Combate jugable M2 | ⏳ HP, bloqueo automático, daño, KO y amago (`FEINT`/`CANCELLED`); daño por zona en curso | `game/scripts/fighter.gd`, `arena_model.gd`, `attack_timeline.gd`, `docs/m2-combate.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
+| Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
 | Godot M0 (feel) | ✅ máquina de estados + selector + arena + 8 suites de test | `game/` |
@@ -359,6 +360,7 @@ el juego.
 | 2026-11-29 | **Clip v2** (carril I): 5 poses con pico al 55 % del hesitate, yaw de pecho, cadera −0.145 m y pies plantados; desvíos 69→2.4° (amago), 34.5→5.3° (torso), 50→9.5° (rodilla); 78 checks |
 | 2026-11-29 | **Daño v2** (carril L): fórmula de Ghidra aplicada (topes 15/75, corte por skill, contundente por fuerza, perforante con suelo +10, armadura 0..0.9/0..0.8, stun); 107 checks |
 | 2026-11-29 | **Gradas de arma** (carril M): 10 fabricantes y 29 modelos, merge base+mods; `level`, `price/weight/cut/blunt` mods; validador con 13 negativos |
+| 2026-11-29 | **Animaciones de mods** (carril H): 42 esqueletos, 2.579 filas, 821 nombres nuevos; cero solape con las espadas vanilla; el impacto real cae al 47–63 %, no al 77 % del FCS |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

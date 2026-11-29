@@ -52,6 +52,9 @@ tiempos y fórmulas, y se reimplementa.
   `game/data/mods_index.json`. Nitoryu aporta 38 técnicas usables ya.
 - **Gradas de arma**: 10 fabricantes y 29 modelos/materiales con mods de precio,
   peso y daño (`game/data/weapon_grades.json`, `docs/m1-grades.md`).
+- **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
+  nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
+  visual cae al 47–63 %, no al 77 % del FCS.
 
 ## Reglas duras
 

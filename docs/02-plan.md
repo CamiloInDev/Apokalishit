@@ -57,6 +57,8 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
       (`bone_clip.gd`, 78 checks); autoría en Blender queda como opción
 - [x] **Referencia medida**: 564 animaciones / 997k keyframes de Kenshi
       (`ogre_keyframes.py`), 14 clips de katana volcados y comparados
+- [x] **Mods de animación**: 42 esqueletos, 2.579 filas, 821 nombres nuevos; el
+      impacto visual real cae al 47–63 %, no al 77 % del FCS (`docs/anim-mods.md`)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial): falta el voto humano
 - [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)

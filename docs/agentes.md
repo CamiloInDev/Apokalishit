@@ -79,6 +79,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 13:00 | I | **integrado** en `main` (`25560ad`): clip v2 de 5 poses, 12 tracks, 78 checks. |
 | 2026-11-29 13:05 | O | **en curso**: 38 técnicas Nitoryu a `combat_mods.json` + suite 9ª. |
 | 2026-11-29 13:05 | Q | **en curso**: instancias arma×grada (`equipment.gd`) + suite 10ª. |
+| 2026-11-29 13:20 | H | **integrado** en `main` (`7e72411`): 42 esqueletos de mods, 821 nombres nuevos, top 3 de katana. |
+| 2026-11-29 13:20 | U | **en curso**: spike de retarget de `katana_zangeki1` (MCA) a nuestro rig; sin tocar el juego. |
 
 ## Datos de trabajo en `lane-b`
 
