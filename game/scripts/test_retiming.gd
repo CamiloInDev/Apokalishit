@@ -30,6 +30,7 @@ func _initialize() -> void:
 	test_clamping()
 	test_invalid_marks()
 	test_retime_animation_basic()
+	test_retime_keeps_order_when_dst_exceeds_src()
 	test_retime_animation_truncates()
 	test_technique_with_recovery()
 	test_all_techniques()
@@ -139,6 +140,22 @@ func test_retime_animation_basic() -> void:
 	var orig := _key_times(src)
 	_check("original intacto (clave 2)", float(orig[2]), 0.65)
 	_check("original intacto (length)", src.length, 0.65)
+
+
+func test_retime_keeps_order_when_dst_exceeds_src() -> void:
+	print("\n-- regresion: destino posterior a la clave siguiente --")
+	# Impacto medido de 1.133 s sobre un clip de origen de 1 s: la clave del
+	# impacto (0.65 -> 1.133) queda DESPUES de la clave de recuperacion sin
+	# remapear (1.0). `track_set_key_time` reordena el track y corrompia el clip
+	# (quedaba 0 / 0.013 / 1.0 / 1.5). Debe quedar 0 / 0.013 / 1.133 / 1.5.
+	var src := _anim_with_keys([0.0, 0.4, 0.65, 1.0])
+	var r := RT.new([0.0, 0.4, 0.65, 1.0], [0.0, 0.013, 1.133, 1.5])
+	var out := r.retime_animation(src)
+	var times := _key_times(out)
+	_check_true("4 claves conservadas (%d)" % times.size(), times.size() == 4)
+	_check("clave impacto", float(times[2]), 1.133)
+	_check("clave recuperacion", float(times[3]), 1.5)
+	_check("length = playback", out.length, 1.5)
 
 
 func test_retime_animation_truncates() -> void:

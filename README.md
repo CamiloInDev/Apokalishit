@@ -95,20 +95,24 @@ piratear o redistribuir contenido. El proyecto **no** cubre: crackear, evadir
 anti-cheat, ni publicar assets/código extraídos. Ver
 [`docs/01-marco-legal.md`](docs/01-marco-legal.md).
 
-## MCP de Ghidra (headless)
+## MCP de Ghidra (servidor compartido)
 
-`pyghidra-mcp` está registrado como servidor `ghidra` en
-`~/.config/opencode/opencode.json` y apunta a **Kenshi**:
+`pyghidra-mcp` corre **una sola vez** como servidor HTTP en
+`http://127.0.0.1:8765/mcp` sobre el proyecto de **Kenshi**; los clientes
+(OpenCode, Claude Code) se conectan a esa URL. No se lanza uno por sesión: el
+proyecto usa lock exclusivo y dos procesos se mataban entre sí.
 
 | | |
 |---|---|
 | Binario | `C:\Program Files (x86)\Steam\steamapps\common\Kenshi\kenshi_x64.exe` |
 | Proyecto | `%USERPROFILE%\rea-tools\ghidra-projects\kenshi` |
+| Endpoint | `http://127.0.0.1:8765/mcp` |
+| Arranque | `re ghidra-up` (y solo al iniciar sesión: `Startup\ghidra-mcp.vbs`) |
 | Herramientas | `decompile_function`, `search_strings`, `list_imports`, `gen_callgraph`, `disassemble`, `import_binary`… |
 
 Con eso el agente decompila y busca dentro del juego sin abrir la GUI.
-Cambiar de binario = editar el `command` del servidor, borrar el proyecto y
-recargar. Verificar con `opencode mcp list` → `✓ ghidra connected`.
+Cambiar de binario = `import_binary` sobre el servidor vivo (o borrar el
+proyecto y reiniciar). Verificar con `re ghidra-status`.
 
 ## Estado
 

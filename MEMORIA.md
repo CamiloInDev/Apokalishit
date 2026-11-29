@@ -23,13 +23,17 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 4 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 5 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí de 20 huesos + katana, generado por script | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
-| Test A/B ciego | ❌ falta (criterio de salida de M0) | — |
+| Clip de hueso real | ✅ tracks `ROTATION_3D` sobre hombro/codo/muñeca + retiming, 29 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
+| Coreografía de la hoja | ✅ sube +0.44 m en el amago y golpea al frente (y=0.96) | `bone_clip.gd` (`WRIST`) |
+| Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
+| Arnés del test A/B ciego | ✅ escena + CSV + modo `--auto` verificado | `game/scenes/ab_test.tscn`, `ab_test.gd` |
+| Test A/B ciego | ⚠️ arnés listo, falta que un humano vote (`re game -Play -AB`) | — |
 
 ## 3. Decisiones cerradas
 
@@ -113,11 +117,15 @@ Campos clave: `anim hesitate point` (amago), `anim stop frame` (impacto),
    regenerar con `--headless --editor --quit`. En scripts headless usar `preload()`
    y evitar anotar tipos con `class_name`.
 5. Los `.mod` de Kenshi guardan **solo campos cambiados** → merge campo a campo.
-6. **Cada sesión deja procesos `pyghidra-mcp` huérfanos** que retienen
-   `ghidra-projects\kenshi.lock`; el MCP nuevo muere con `LockException`.
-   Arreglo: `re ghidra-fix` (mata huérfanos + borra locks; `-Verify` prueba el
-   arranque). Si el MCP `ghidra` no aparece en la sesión, reinicia el cliente
-   después de `re ghidra-fix`.
+6. **El MCP de Ghidra ya no se lanza por sesión.** Antes cada cliente abría su
+   propio `pyghidra-mcp` con lock exclusivo del proyecto: al abrir una segunda
+   sesión, el lanzador mataba el servidor de la primera
+   (`Connection closed: MCP server process exited with code 255`) y el lock
+   quedaba huérfano. Ahora es **un único servidor persistente** por HTTP
+   (`http://127.0.0.1:8765/mcp`) que arranca solo al iniciar sesión
+   (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\ghidra-mcp.vbs`).
+   El lanzador stdio `ghidra-mcp.cmd` queda como plan B y **no mata procesos**.
+   `re ghidra-fix` es alias de `re ghidra-restart`.
 7. **`Skeleton3D.set_bone_pose_rotation()` rompe la jerarquía** en Godot 4.7.2
    con huesos cuyo `rest` local no es identidad (todos los que cambian de
    dirección respecto a su padre en un glTF: hombros, caderas…). Medido: pasar
@@ -128,15 +136,35 @@ Campos clave: `anim hesitate point` (amago), `anim stop frame` (impacto),
    (el modo script no escanea imports). Hay que borrar
    `game/.godot/imported/<archivo>-*` y correr
    `godot --headless --editor --path game --quit`.
+9. **`Animation.track_set_key_time()` reordena el track**, y `track_clear_keys()`
+   no existe en 4.7. Retimear en el sitio corrompía el clip cuando el impacto
+   medido pasaba de 1 s (`ma badpunch`: quedaba `0 / 0.013 / 1.0 / 1.5` en vez
+   de `0 / 0.013 / 1.133 / 1.5`). `Retimer.retime_animation()` construye ahora
+   un `Animation` **nuevo** y reinserta las claves ya ordenadas. Regresión en
+   `test_retiming.gd` (`test_retime_keeps_order_when_dst_exceeds_src`).
 
 ## 7. MCPs activos (verificados)
 
 | MCP | Arranque | Requisito | Estado |
 |---|---|---|---|
-| `ghidra` | `pyghidra-mcp -t stdio` | ninguno | ✅ conectado, 20 tools; si falla, `re ghidra-fix` |
+| `ghidra` | **servidor único compartido**, `-t streamable-http` en `127.0.0.1:8765` | ninguno | ✅ conectado, 20 tools; `re ghidra-up` / `re ghidra-status` |
 | `blender` | `uvx mcp-for-blender` | **Blender abierto** + addon `Connect` | ✅ conectado, 10 tools |
 | `godot` | `uvx godot-editor-mcp` | **Godot abierto** + addon `godot_mcp` | ✅ conectado, 208 tools; puente verificado |
 | `cloudflare` | remoto | — | ✅ (no usado en este proyecto) |
+
+**MCP de Ghidra (servidor compartido, `pyghidra-mcp` 0.3.0):**
+- Un solo proceso persistente: `pyghidra-mcp -t streamable-http -p 8765`
+  sobre el proyecto `ghidra-projects\kenshi`; endpoint `http://127.0.0.1:8765/mcp`.
+- Clientes: OpenCode (`"type": "remote"`) y Claude Code (`.mcp.json`,
+  `"type": "http"`). Ninguno lanza el server, así que **ninguno mata al otro**.
+- Arranque al iniciar sesión: `ghidra-mcp.vbs` en la carpeta Startup del usuario
+  → `rea-tools\ghidra-server.ps1 -Action up`. Log: `rea-tools\ghidra-mcp.log`.
+- Implementación: `rea-tools\ghidra-server.ps1` (ruta ASCII; `schtasks` no traga
+  la `ñ`). El `scripts\ghidra-server.ps1` del repo es un delegador.
+- Binario dentro del proyecto: `/kenshi_x64.exe-009699`.
+- Al arrancar construye en segundo plano el índice Chroma del código
+  (decompila todo el binario una vez); `code_indexed` pasa a `true` cuando
+  termina. No bloquea la conexión ni las tools.
 
 **MCP de Godot (Godot Editor MCP, `hybridindie/godot-mcp`):**
 - Addon en `game/addons/godot_mcp`, habilitado en `project.godot`
@@ -219,9 +247,14 @@ re env              :: entorno (JAVA_HOME, PATH, venv)
 re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
-re game -Test       :: 3 suites headless (combate + retiming + modelo)
+re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
+re game -Test       :: 5 suites headless (combate + retiming + modelo + brazo + clip)
 re blender          :: Blender (addon MCP)
-re ghidra-fix       :: desbloquea el proyecto Ghidra del MCP (locks huérfanos)
+re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
+re ghidra-down      :: lo para
+re ghidra-status    :: estado + log del MCP de Ghidra
+re ghidra-restart   :: reinicia el servidor MCP de Ghidra
+re ghidra-fix       :: alias de ghidra-restart (legado)
 re detect "RUTA"    :: triage de binarios
 ```
 
@@ -238,14 +271,19 @@ Reglas para agentes:
 **M0 — feel del combate (en curso).** Ya están: máquina de estados con tiempos
 reales, selector por pesos, bloqueo con clash, combo, hit-stop, tests; retiming
 funcional (mapa de tiempos + clip recortado a `playback_s`); modelo low-poly
-propio con 20 huesos, katana empuñada, y poses de brazo en plano sagital
-medidas y testeadas (`bone_pose.gd` + `test_arm.gd`).
+propio con 20 huesos, katana empuñada; poses de brazo en plano sagital medidas y
+testeadas (`bone_pose.gd` + `test_arm.gd`); **clip de hueso real** con tracks
+`ROTATION_3D` sobre hombro/codo/muñeca, retimeado a los tiempos medidos y con la
+hoja subiendo en el amago (`bone_clip.gd` + `test_bone_clip.gd`); y la arena con
+modelo ya animada por `AnimationPlayer` (sin `ARM_SIGN`/`ELBOW_SIGN`).
 Falta, en orden:
-1. **Clip de hueso real**: llevar el arco a keyframes de hueso en Blender
-   (`m0.blend`) y retimear ese clip; hoy el arco se muestrea y se aplica a huesos.
-   De paso, la hoja queda colgando en el amago: la coreografía de la katana
-   (muñeca) pertenece a este paso.
-2. **Test A/B ciego**. Si no se siente Kenshi, se ajusta con datos, no a ojo.
+1. **Pasar el test A/B ciego** (arnés listo, necesita ojos): `re game -Play -AB`.
+   Si `uniform` no pierde contra `measured`, el feel no es Kenshi y se corrige
+   con datos. Los votos quedan en `game/data/ab_results.csv`.
+2. **Ampliar el clip**: hoy solo anima el brazo derecho; faltan piernas, cadera
+   y torso (paso de avance / golpe con peso). El retiming ya no cambia.
+3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
+   y alimentar `BoneClip.source_animation()`; el retiming y los tests valen igual.
 
 **M1 — fórmulas**: daño/armadura/bloqueo/escalado vía Ghidra o caja negra.
 **M2 — sandbox**: facciones, IA de escuadras, economía (datos ya extraídos).
@@ -274,37 +312,44 @@ Falta, en orden:
 | 2026-11-29 | **repo git inicializado** (primer commit) + `re ghidra-fix` para el lock huérfano |
 | 2026-11-29 | **Retiming** implementado y testeado (40 checks, las 44 técnicas) |
 | 2026-11-29 | **Maniquí low-poly propio** generado por script (204 tris, 20 huesos, katana en `hand.R`) |
+| 2026-11-28 | **MCP de Ghidra pasa a servidor único por HTTP** (8765): fin del lock por sesión y del `code 255` al abrir otra sesión; venv de `pyghidra-mcp` reinstalado limpio |
 | 2026-11-29 | **Rig del brazo corregido**: la katana va empuñada (antes flotaba a 1.5 m) y las poses giran en el plano sagital; `set_bone_pose_rotation` se descarta por romper la jerarquía (ver trampa 7) |
+| 2026-11-29 | **Clip de hueso real** (`bone_clip.gd`): 3 tracks `ROTATION_3D` (hombro/codo/muñeca) retimeados; la hoja sube +0.44 m en el amago; 5ª suite `test_bone_clip.gd` |
+| 2026-11-29 | **Bug del retimer corregido**: `track_set_key_time` reordena y corrompía impactos > 1 s; ahora se reconstruye el `Animation` (regresión en `test_retiming.gd`) |
+| 2026-11-29 | **Arnés del test A/B ciego** (`scenes/ab_test.tscn`): measured vs uniform, orden al azar, CSV; verificado en modo `--auto` |
 
 ## 13. Handoff — cerrar y retomar
 
 **Estado al cerrar:** 2026-11-29. Base verde: `re game -Test` → `== TODO OK ==`,
-`== RETIMING OK ==`, `== MODELO OK ==`, `== BRAZO OK ==` (exit 0). Todo está
-persistido en archivos; no hay estado solo en la sesión.
+`== RETIMING OK ==`, `== MODELO OK ==`, `== BRAZO OK ==`, `== CLIP HUESO OK ==`
+(exit 0). Todo está persistido en archivos; no hay estado solo en la sesión.
 
 ### Qué pegarle a la sesión nueva
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (4 suites: TODO OK / RETIMING OK / MODELO OK / BRAZO OK).
-> Siguiente tarea: clip de hueso real en Blender (`m0.blend`) + retimearlo.
-> MCPs: `ghidra`, `blender`, `godot`; el de Godot necesita el editor abierto
-> y `godot_enable_toolset("animation,scene_edit,scripts,runtime,project,scene_3d")`.
-> Si `ghidra` no conecta: `re ghidra-fix`.
+> Verifica con `re game -Test` (5 suites, todas `OK`, exit 0).
+> Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
+> `game/data/ab_results.csv` (measured debe ganar a uniform).
+> MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
+> el de Godot necesita el editor abierto y
+> `godot_enable_toolset("animation,scene_edit,scripts,runtime,project,scene_3d")`.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK.
-2. `opencode mcp list` (o `/mcp` en Claude Code) → los tres `connected`.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK.
+2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect
    (también se puede generar el modelo sin GUI con `blender -b -P ...`).
 
 ### Pendiente exacto (en orden)
 
-1. **Clip de hueso real** en Blender y retimearlo (`Retimer` ya lo soporta:
-   `retime_animation()` remapea cualquier `Animation`, incluidas las de esqueleto).
-2. **Test A/B ciego** (criterio de salida de M0).
+1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`.
+   Es a ojo y con teclado; el arnés ya está verificado.
+2. **Ampliar el clip** a piernas/cadera/torso: hoy solo se mueve el brazo derecho.
+3. **Autoría en Blender** (opcional): sustituir `BoneClip.source_animation()`
+   por un clip hecho en `m0.blend`; el retiming y los tests no cambian.
 
 ### Qué sobrevive al cerrar
 

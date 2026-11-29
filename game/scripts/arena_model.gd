@@ -5,25 +5,23 @@ extends Node3D
 ##
 ##   ESP : atacar (tecnica por pesos)    C : cancelar    B : bloquear
 ##
-## Diferencia con arena.gd: en vez del rig procedural de cajas, se instancia el
-## .glb con Skeleton3D y la katana cuelga de hand.R via BoneAttachment3D. La
-## animacion sigue saliendo del clip RETIMEADO a los tiempos medidos.
+## La pose sale de un CLIP DE HUESO real (`bone_clip.gd`) reproducido por un
+## AnimationPlayer, ya retimeado a los tiempos medidos de la tecnica. Antes se
+## muestreaban angulos y se aplicaban a mano con `BonePose` mas dos constantes
+## de signo (ARM_SIGN / ELBOW_SIGN) que habia que ajustar a ojo; ya no hacen
+## falta: el clip se valida en `test_bone_clip.gd`.
 ##
-## NOTA: los signos/ejes de la pose de brazo son provisionales; hay que
-## ajustarlos viendo la escena (ARM_SIGN, ELBOW_SIGN).
+## Cada luchador tiene su propio AnimationPlayer:
+##   p1  "idle" (pose de reposo) y "swing" (golpe de la tecnica en curso)
+##   p2  "idle" siempre (todavia no ataca)
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
-const SWING := preload("res://scripts/swing_clip.gd")
-const BP := preload("res://scripts/bone_pose.gd")
+const BC := preload("res://scripts/bone_clip.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
-## Signos de la flexion medida con el clip retimeado (ver test_arm.gd): con +1
-## el brazo va adelante cuando el clip pide angulo positivo.
-const ARM_SIGN := 1.0
-const ELBOW_SIGN := 1.0
 
 var techs: Array = []
 var selector
@@ -86,13 +84,22 @@ func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 	root.add_child(model)
 
 	var sk := _find_skeleton(model)
+	var ap := AnimationPlayer.new()
+	model.add_child(ap)
+
 	var f := {
 		"root": root,
 		"model": model,
 		"skeleton": sk,
-		"upperarm": sk.find_bone("upperarm.R") if sk else -1,
-		"forearm": sk.find_bone("forearm.R") if sk else -1,
+		"ap": ap,
+		"skel_path": String(model.get_path_to(sk)) if sk else "",
 	}
+	if sk:
+		var idle := BC.rest_animation(sk, f.skel_path)
+		_install(ap, "idle", idle)
+		_install(ap, "swing", idle)
+		ap.play("idle")
+
 	# aro de color a los pies para distinguir p1/p2
 	var ring := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -118,13 +125,30 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 
+## Mete una animacion en la libreria por defecto del AnimationPlayer
+## (en Godot 4 `AnimationPlayer.add_animation` ya no existe).
+func _install(ap: AnimationPlayer, anim_name: String, a: Animation) -> void:
+	if not ap.has_animation_library(""):
+		ap.add_animation_library("", AnimationLibrary.new())
+	var lib := ap.get_animation_library("")
+	if lib.has_animation(anim_name):
+		lib.remove_animation(anim_name)
+	lib.add_animation(anim_name, a)
+
+
 func _new_attack() -> void:
 	var tech: Dictionary = selector.pick("katanas", 1.8, 50.0)
 	if tech.is_empty():
 		push_error("arena_model: ninguna tecnica valida para katanas")
 		return
-	var clip := SWING.build(tech)
+	var clip := BC.build(p1.skeleton, p1.skel_path, tech)
 	anim = clip.anim
+	if not bool(clip.valid):
+		push_warning("arena_model: retimer invalido para " + String(tech.get("id", "?")))
+	_install(p1.ap, "swing", anim)
+	p1.ap.play("swing")
+	p1.ap.seek(0.0, true)
+
 	tl = TL.new(tech)
 	tl.blocked = p2_block
 	tl.impact.connect(_on_impact)
@@ -132,18 +156,7 @@ func _new_attack() -> void:
 	tl.phase_changed.connect(
 		func(ph): hud.text = "%s | %s  t=%.3fs" % [tech.id, ph, tl.t]
 	)
-	_pose(p1, SWING.REST_X, SWING.ELBOW_REST)
-	_pose(p2, SWING.REST_X, SWING.ELBOW_REST)
 	tl.start()
-
-
-func _pose(f: Dictionary, shoulder_x: float, elbow_x: float) -> void:
-	var sk: Skeleton3D = f.skeleton
-	if sk == null:
-		return
-	# Eje sagital (X del mundo): +angulo = brazo adelante. Ver bone_pose.gd.
-	BP.rotate_bone(sk, f.upperarm, shoulder_x * ARM_SIGN)
-	BP.rotate_bone(sk, f.forearm, elbow_x * ELBOW_SIGN)
 
 
 func _on_impact(_hit: int) -> void:
@@ -165,6 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("cancel_p1") and tl and tl.can_cancel():
 		hud.text = "%s | CANCELADO t=%.3fs" % [tl.tech.id, tl.t]
 		tl = null
+		p1.ap.play("idle")
 	elif event.is_action_pressed("attack_p1") \
 			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED]):
 		p1.root.position.x = -0.9
@@ -178,10 +192,12 @@ func _process(delta: float) -> void:
 		delta = 0.0
 
 	if tl and anim:
-		tl.advance(delta)
-		var pose: Dictionary = SWING.sample(anim, tl.t)
-		_pose(p1, pose.shoulder_x, pose.elbow_x)
-		_pose(p2, SWING.REST_X, SWING.ELBOW_REST)
+		if delta > 0.0:
+			tl.advance(delta)
+		# el clip se reproduce por tiempo (seek) para que el hit-stop congele
+		# exactamente el frame del impacto, sin acumular deriva
+		p1.ap.seek(minf(tl.t, anim.length), true)
+		if tl.state in [TL.State.DONE, TL.State.CLASHED]:
+			p1.ap.play("idle")
 	elif tl == null:
-		_pose(p1, SWING.REST_X, SWING.ELBOW_REST)
-		_pose(p2, SWING.REST_X, SWING.ELBOW_REST)
+		p1.ap.play("idle")

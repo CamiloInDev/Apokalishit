@@ -16,9 +16,14 @@ tiempos y fórmulas, y se reimplementa.
 - **44 técnicas de combate** con tiempos absolutos (hesitate, impacto, bloqueo,
   cancelación, eventos) en `re/kenshi/dumps/combat_timings.csv`.
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 4 suites headless en verde (`re game -Test`).
+  con rig articulado. 5 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
+- **Clip de hueso real**: 3 tracks `ROTATION_3D` (hombro, codo, muñeca) sobre el
+  `Skeleton3D`, retimeados por técnica; la hoja sube en el amago
+  (`game/scripts/bone_clip.gd` + `test_bone_clip.gd`).
+- **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform, orden
+  al azar, votos a `game/data/ab_results.csv`). Falta el voto humano.
 - **Modelo low-poly propio**: maniquí de 204 tris, 20 huesos y katana en
   `BoneAttachment3D`, generado por script (`blender/make_m0_mannequin.py`).
 - **Blender + MCP** instalados; se puede modelar por CLI (`blender -b -P ...`)
@@ -51,9 +56,11 @@ re env            :: PowerShell con entorno (JAVA_HOME, PATH, venv)
 re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
-re game -Test     :: tests headless (combate + retiming + modelo)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo)
 re blender        :: abre Blender (MCP incluido)
-re ghidra-fix     :: repara el lock huérfano del proyecto Ghidra
+re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
+re ghidra-down    :: lo para
+re ghidra-status  :: estado + log del MCP de Ghidra
 re detect "RUTA"  :: triage de un binario
 ```
 
@@ -70,9 +77,16 @@ Configurados en `.mcp.json` (este repo) y en `~/.config/opencode/opencode.json`.
 
 | MCP | Cómo arranca | Requisito |
 |---|---|---|
-| `ghidra` | `pyghidra-mcp` (stdio) | ninguno; analiza `kenshi_x64.exe` (~2-5 min la 1ª vez) |
+| `ghidra` | **servidor único compartido** en `http://127.0.0.1:8765/mcp` (`re ghidra-up`, autostart al iniciar sesión) | ninguno; el proyecto ya está analizado |
 | `blender` | `uvx mcp-for-blender` (stdio) | **Blender abierto** con el addon conectado |
 | `godot` | `uvx godot-editor-mcp` (stdio) | **Godot abierto** con el addon `godot_mcp` (ya habilitado) |
+
+MCP de Ghidra: **no se lanza por sesión**. Antes cada cliente abría su propio
+`pyghidra-mcp` con lock exclusivo del proyecto y, al abrir una segunda sesión, el
+lanzador mataba el servidor de la primera (`Connection closed ... code 255`).
+Ahora hay un solo proceso persistente y los clientes se conectan por HTTP; no
+pueden matarse entre ellos. Nombre del binario en el proyecto:
+`/kenshi_x64.exe-009699`. Direcciones = `0x140000000 + RVA`.
 
 MCP de Godot: solo `core` e `inspection` vienen activos; antes de editar escena,
 animación o scripts hay que llamar
@@ -106,13 +120,22 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
    encapsulado en `game/scripts/bone_pose.gd`.
 7. Un `.glb` regenerado **no se reimporta** en modo `-s`; hay que borrar
    `game/.godot/imported/<archivo>-*` y correr `--headless --editor --quit`.
+8. **El MCP de Ghidra es un servidor compartido, no uno por sesión.** El
+   proyecto Ghidra usa lock exclusivo; con dos `pyghidra-mcp` (uno por cliente)
+   el segundo mata al primero. Por eso `ghidra` se declara como remoto
+   (`http://127.0.0.1:8765/mcp`) y el lanzador stdio `ghidra-mcp.cmd` queda solo
+   como plan B. Nunca volver a ponerlo en stdio en `.mcp.json` ni en
+   `opencode.json`. La tarea de arranque es `%APPDATA%\...\Startup\ghidra-mcp.vbs`.
 
 ## Siguiente paso
 
-1. **Clip de hueso real** en Blender (`m0.blend`) y retimearlo con `Retimer`;
-   sustituye el arco de nodos de `swing_clip.gd` (incluida la coreografía de la
-   hoja, que hoy cuelga en el amago).
-2. **Test A/B ciego** (criterio de salida de M0).
+1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`. El arnés
+   está verificado; falta que un humano vote. Si `uniform` no pierde, se corrige
+   con datos, no a ojo.
+2. **Ampliar el clip** (`bone_clip.gd`): hoy solo se mueve el brazo derecho;
+   faltan piernas, cadera y torso.
+3. **Autoría en Blender** (opcional): sustituir `BoneClip.source_animation()`
+   por un clip de `m0.blend`; el retiming y los tests valen igual.
 
 ## Idiomas
 

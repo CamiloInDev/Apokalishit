@@ -48,10 +48,12 @@ Equivalente por CLI, si se prefiere registrar los MCP a mano:
 
 ```bash
 claude mcp add blender -- "C:\Users\Usuario\rea-tools\uv\uvx.exe" mcp-for-blender
-claude mcp add ghidra -- "C:\Users\Usuario\rea-tools\mcp-venv\Scripts\pyghidra-mcp.exe" -t stdio ^
-  --project-path "C:\Users\Usuario\rea-tools\ghidra-projects" --project-name kenshi ^
-  "C:\Program Files (x86)\Steam\steamapps\common\Kenshi\kenshi_x64.exe"
+claude mcp add --transport http ghidra http://127.0.0.1:8765/mcp
 ```
+
+El MCP de Ghidra es un **servidor único** (HTTP, puerto 8765), no uno por
+sesión: al abrirlo en stdio cada cliente peleaba por el lock exclusivo del
+proyecto. Se arranca con `re ghidra-up` (y solo al iniciar sesión vía Startup).
 
 ## 4. Blender + MCP
 
@@ -92,7 +94,7 @@ las 44 técnicas, y el `.glb` (huesos, skin, katana en `hand.R`).
 | Java `Opaque part contains invalid character` | ruta con `ñ` | ejecutar desde `rea-tools`, no desde el repo |
 | `uvx` no encontrado | PATH no heredado | ruta absoluta en `.mcp.json` |
 | Blender MCP "connection refused" | addon sin conectar | abrir Blender → N → Connect |
-| MCP `ghidra` no aparece | lock huérfano de una sesión anterior | `re ghidra-fix` y reiniciar el cliente |
+| MCP `ghidra` no aparece | servidor parado o lock de un stdio viejo | `re ghidra-status`; si está parado, `re ghidra-up` |
 | Scripts `.ps1` bloqueados | política de ejecución | usar `re.cmd` |
 
 ## 8. Contexto mínimo para el siguiente agente

@@ -37,6 +37,8 @@ game/.godot/
 *.translation
 # capturas de las poses (las regenera game/scripts/shot_poses.gd)
 game/shots/
+# resultados del test A/B ciego (los genera game/scripts/ab_test.gd)
+game/data/ab_results.csv
 
 
 # Blender

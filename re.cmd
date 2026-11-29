@@ -24,6 +24,22 @@ if /i "%SCRIPT%"=="env" (
     powershell -NoProfile -ExecutionPolicy Bypass -NoExit -Command ". '%HERE%scripts\Invoke-Env.ps1'"
     goto :eof
 )
+if /i "%SCRIPT%"=="ghidra-up" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%scripts\ghidra-server.ps1" -Action up
+    goto :eof
+)
+if /i "%SCRIPT%"=="ghidra-down" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%scripts\ghidra-server.ps1" -Action down
+    goto :eof
+)
+if /i "%SCRIPT%"=="ghidra-status" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%scripts\ghidra-server.ps1" -Action status
+    goto :eof
+)
+if /i "%SCRIPT%"=="ghidra-restart" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%scripts\ghidra-server.ps1" -Action restart
+    goto :eof
+)
 set "FILE=%HERE%scripts\%SCRIPT%.ps1"
 if not exist "%FILE%" (
     echo   No existe: %FILE%
@@ -42,8 +58,12 @@ echo   re new-target -Name NOMBRE [-GamePath RUTA]
 echo   re get-tools                 descarga/verifica el toolkit
 echo   re env                       PowerShell con entorno activado
 echo   re game                      abre el editor de Godot (M0)
-echo   re game -Play                juega la arena de combate
+echo   re game -Play -Model         arena con el modelo .glb
+echo   re game -Play -AB            test A/B ciego (measured vs uniform)
 echo   re game -Test                test headless de combate (exit code)
 echo   re blender                   abre Blender (addon MCP incluido)
-echo   re ghidra-fix [-Verify]      desbloquea el proyecto Ghidra del MCP
+echo   re ghidra-up                 arranca el MCP de Ghidra (servidor compartido)
+echo   re ghidra-down               lo para
+echo   re ghidra-status             estado + log del MCP de Ghidra
+echo   re ghidra-fix [-Verify]      desbloquea el proyecto Ghidra (lanzador stdio legado)
 echo.

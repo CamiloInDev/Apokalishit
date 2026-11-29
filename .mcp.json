@@ -1,4 +1,4 @@
-{
+﻿{
   "mcpServers": {
     "blender": {
       "command": "C:\\Users\\Usuario\\rea-tools\\uv\\uvx.exe",
@@ -21,20 +21,8 @@
       }
     },
     "ghidra": {
-      "command": "C:\\Users\\Usuario\\rea-tools\\mcp-venv\\Scripts\\pyghidra-mcp.exe",
-      "args": [
-        "-t",
-        "stdio",
-        "--project-path",
-        "C:\\Users\\Usuario\\rea-tools\\ghidra-projects",
-        "--project-name",
-        "kenshi",
-        "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Kenshi\\kenshi_x64.exe"
-      ],
-      "env": {
-        "GHIDRA_INSTALL_DIR": "C:\\Users\\Usuario\\rea-tools\\ghidra_12.2_PUBLIC",
-        "JAVA_HOME": "C:\\Users\\Usuario\\rea-tools\\jdk-25"
-      }
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp"
     }
   }
 }

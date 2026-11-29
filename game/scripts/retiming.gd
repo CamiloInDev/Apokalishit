@@ -83,28 +83,53 @@ func map(t: float) -> float:
 
 ## Devuelve una COPIA de `anim` con todas las claves remapeadas, recortada al
 ## ultimo src_mark y con `length` igual a duration(). El original no se toca.
+##
+## IMPORTANTE: las claves NO se remapean en el sitio con `track_set_key_time`.
+## Ese setter REORDENA el track para mantenerlo ordenado por tiempo, asi que al
+## mover una clave a un instante posterior al de la siguiente clave aun sin
+## procesar, los indices se desplazan y se corrompe el clip (medido: un impacto
+## de 1.133 s dejaba las claves en 0 / 0.013 / 1.0 / 1.5 en vez de
+## 0 / 0.013 / 1.133 / 1.5).
+##
+## Tampoco existe `track_clear_keys` en Godot 4.7 (no hay forma de vaciar un
+## track). Por eso el resultado se CONSTRUYE desde cero: se crea un `Animation`
+## nuevo, se recrea cada track con su ruta, tipo e interpolacion, y se insertan
+## las claves ya remapeadas y ordenadas con `track_insert_key`.
 func retime_animation(anim: Animation) -> Animation:
 	if anim == null:
 		push_error("Retimer: animacion nula")
 		return null
-	var out: Animation = anim.duplicate(true)
+	var out := Animation.new()
+	out.step = anim.step
 	var src_end := src_marks[src_marks.size() - 1]
 	var last_time := 0.0
-	for ti in out.get_track_count():
-		var ki := out.track_get_key_count(ti) - 1
-		while ki >= 0:
-			if out.track_get_key_time(ti, ki) > src_end + 1e-6:
-				out.track_remove_key(ti, ki)
-			ki -= 1
+	for ti in anim.get_track_count():
+		# recoger claves dentro del tramo de origen, ya remapeadas
+		var keys: Array = []
+		for k in anim.track_get_key_count(ti):
+			var t := anim.track_get_key_time(ti, k)
+			if t > src_end + 1e-6:
+				continue
+			keys.append([map(t), anim.track_get_key_value(ti, k)])
+		if keys.is_empty():
+			continue
+
+		var ttype := anim.track_get_type(ti)
+		var nti := out.add_track(ttype)
+		out.track_set_path(nti, anim.track_get_path(ti))
+		out.track_set_interpolation_type(nti, anim.track_get_interpolation_type(ti))
+		out.track_set_interpolation_loop_wrap(nti, anim.track_get_interpolation_loop_wrap(ti))
+		if ttype == Animation.TYPE_VALUE:
+			out.value_track_set_update_mode(nti, anim.value_track_get_update_mode(ti))
 
 		var prev := -INF
-		for k in out.track_get_key_count(ti):
-			var nt := map(out.track_get_key_time(ti, k))
+		for item in keys:
+			var nt: float = item[0]
 			# monotonico estricto: dos claves en el mismo instante rompen el
 			# interpolado de tramos de Godot
 			if nt <= prev:
 				nt = prev + 1e-6
-			out.track_set_key_time(ti, k, nt)
+			out.track_insert_key(nti, nt, item[1])
 			prev = nt
 			last_time = maxf(last_time, nt)
 
