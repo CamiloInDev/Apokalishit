@@ -1,0 +1,66 @@
+# Agentes en paralelo — carriles y protocolo
+
+> Dos agentes trabajan el mismo repo. **Este archivo es el contrato**;
+> `MEMORIA.md` sigue siendo la fuente de verdad del proyecto. Si hay conflicto,
+> manda el código. Última actualización: 2026-11-29.
+
+## Regla de oro
+
+**Un agente = un worktree = una rama.** Nunca dos agentes en la misma carpeta:
+el índice de git es único y un `git add -A` se lleva el trabajo del otro.
+
+```bat
+git worktree add "C:\Users\Usuario\Desktop\apokalishit-b" -b lane-b main
+```
+
+## Carriles
+
+| Carril | Rama / carpeta | Archivos que posee | MCP |
+|---|---|---|---|
+| **A — feel M0** | `main` / repo original | `game/scripts/bone_clip.gd`, `ab_test.gd`, `arena_model.gd`, `swing_clip.gd`, `game/scenes/ab_test.tscn`, `game/scripts/test_bone_clip.gd`, `_probe_*.gd` | **Godot editor** (9080) |
+| **B — datos M1** | `lane-b` / `Desktop\apokalishit-b` | `scripts/*.py`, `re/kenshi/**` (dumps fuera de git), `docs/kenshi-*.md`, `docs/m1-*.md`, `game/data/` nuevo | **Ghidra** (HTTP 8765) |
+
+Compartidos (`MEMORIA.md`, `CLAUDE.md`, `README.md`, este archivo): **solo se
+tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
+
+## Protocolo de git
+
+1. Al empezar y antes de empujar: `git pull --rebase origin main`.
+2. **`git add <rutas>` explícitas. Prohibido `git add -A` y `git commit -a`.**
+3. Commits pequeños con prefijo: `feat(M0):`, `data(M1):`, `docs:`, `test:`.
+4. Nunca `push --force`; nunca reescribir `main` (las ramas de carril sí se
+   pueden rebasar).
+5. Al terminar: actualizar `MEMORIA.md §13` y la tabla de estado de este
+   archivo (qué, tests, qué queda, hora), commit y push.
+6. Si dos carriles necesitan el mismo archivo, **no se toca**: se anota aquí
+   como reclamo con hora y se turna.
+
+## Límites del entorno (no negociables)
+
+- **Ghidra MCP**: servidor HTTP compartido en `127.0.0.1:8765`. Ambos pueden
+  consultarlo a la vez; no lo relances ni lo mates (`re ghidra-status`).
+- **Godot editor MCP**: `ws://127.0.0.1:9080`, **una sola instancia**. Solo el
+  carril A lo maneja (escenas, animación, runtime). El carril B usa headless.
+- **Blender MCP**: `localhost:9876`, una sola instancia. Si se abre, se avisa
+  aquí y se suelta al terminar.
+- **Reimportar** (`godot --headless --editor --quit`) no se corre a la vez que
+  el otro carril: serializar.
+
+## Estado
+
+| Fecha/hora | Carril | Estado |
+|---|---|---|
+| 2026-11-29 08:55 | A | **en vuelo**: clip de cuerpo (torso + piernas) en `bone_clip.gd`; sondas `_probe_*.gd` sin commitear. No tocar. |
+| 2026-11-29 08:55 | B | libre; primer objetivo propuesto: armas/armaduras + fórmula de daño (M1) |
+
+`main` = `c8a751d`, 5 suites headless en verde, empujado a
+`https://github.com/CamiloInDev/Apokalishit`.
+
+## Cómo reportar
+
+Al cerrar una tarea, en el chat y en `MEMORIA.md §13`:
+
+1. qué cambió (archivos),
+2. qué test/comando lo verifica y su resultado,
+3. qué queda / qué necesita del otro carril,
+4. hora y commit.
