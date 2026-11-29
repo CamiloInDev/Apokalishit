@@ -130,6 +130,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Simulador de balance: TTK 17 golpes / 45 s; KO 56 % sangre / 40 % órgano
         / 4 % vida / 0 % stun (`docs/m2-balance.md`).
   - [x] KO por sangre: 150 humano, umbral −25, 75 s + heridas (`fighter.gd`).
+  - [x] Tratamientos: venda/botiquín (sangrado y partes), tecla `H` (121 checks).
 
 ## M3 — Mundo propio
 
