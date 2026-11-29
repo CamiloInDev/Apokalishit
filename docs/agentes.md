@@ -115,6 +115,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 20:00 | AL | **integrado** en `main` (`ef421fb`): comparación numérica de clips (78 checks, fuera de `game.ps1`). |
 | 2026-11-29 20:15 | AO | **integrado** en `main` (`3a8cf13`): equipo instanciado (124 checks), suite 24. |
 | 2026-11-29 20:30 | AQ | **integrado** en `main` (`6e8d27c`): inventario y recogida (155 checks), suite 25. |
+| 2026-11-29 20:45 | AN | **integrado** en `main` (`c84727c`): mapa M3 (403 colocaciones, 15.580 edificios). |
 
 ## Datos de trabajo en `lane-b`
 

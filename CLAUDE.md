@@ -120,6 +120,9 @@ tiempos y fórmulas, y se reimplementa.
   `docs/m2-combate.md`, 124 checks).
 - **Inventario**: recogida del botín, equipar desde inventario y serializar el
   estado (`game/scripts/fighter.gd`, `docs/m2-economia.md`, 155 checks).
+- **Mapa M3**: `leveldata` resuelto; 403 colocaciones, 172 pueblos medidos y
+  15.580 edificios; cruce 403/403 con `towns.json` (`game/data/world_positions.json`,
+  `docs/m3-mapa.md`).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

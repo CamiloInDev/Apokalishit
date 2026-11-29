@@ -145,6 +145,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
         (`docs/m3-mundo.md`, 139 checks). Faltan coordenadas y estado de mundo.
   - [x] Diálogo/acciones: 1.904 diálogos y 22.828 líneas sin texto
         (`docs/m3-dialogo.md`, 135 checks).
+  - [x] Coordenadas: 403 colocaciones y 15.580 edificios (`docs/m3-mapa.md`).
 
 ## Riesgos conocidos
 
