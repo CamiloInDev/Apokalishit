@@ -1,4 +1,4 @@
-# M3 — mapa: coordenadas de pueblos y edificios
+﻿# M3 — mapa: coordenadas de pueblos y edificios
 
 > Carril **AN** (spike de mapa/coordenadas, 2026-11-29). Fuente: copia local de
 > `Kenshi/data/` (misma que usan los demás carriles). **No se copia contenido de
@@ -40,7 +40,7 @@ saves (`filetype 15`, el mismo que documenta `FORMATO.md` de kenshi-modkit) con
 librería estándar en `scripts/parse_leveldata.py` y **se verificó que consume
 695 de los 700 `zone.*.zone` del árbol hasta el último byte** (el lector falla si
 sobra o falta algo, no "arregla" nada); los 5 restantes se rechazan con motivo y
-están listados en `meta.unreadable_files` (§7).
+están listados en `meta.unreadable_files` (§8).
 
 ```text
 cabecera   = L filetype + L next_id + L n_registros           (filetype 15)
@@ -174,7 +174,7 @@ Cada `zone.X.Y.zone` trae un `0-buildinglist` con las instancias
   objeto de mundo (`1300-base-INGAME`) en vez de a un `BUILDING` del FCS. Se
   cuentan pero no se exportan (no llevan geometría: posición 0,0,0).
 - **71 ficheros de zona no tienen ningún edificio** (solo slots vacíos) y **5 no
-  se pudieron leer** (§7).
+  se pudieron leer** (§8).
 - 6 edificios del tipo `18938-Newwworld.mod` traen `|y| > 10.000`: la `y` de ese
   tipo no es una altura. Están avisados en `meta.warnings`.
 
@@ -227,7 +227,95 @@ Medido vs derivado (`meta.derived_fields` lo repite):
 `towns[]` tiene una fila por cada uno de los 348 pueblos de `towns.json`, así que
 la unión con la población, la facción y la guarnición es directa por `id`.
 
-## 6. Qué está medido y qué no
+## 6. API en Godot (`game/scripts/world_map.gd`)
+
+> Carril **AS2**. Carga perezosa y de solo lectura de `world_positions.json`,
+> dentro de la misma clase que ya leía `towns.json`. No mezcla mundos ni toca
+> `scripts/game.ps1` (el enganche a `re game -Test` lo hace el carril padre).
+
+```gdscript
+const WM := preload("res://scripts/world_map.gd")
+
+WM.world_ids()                        # ["base", "Newwworld", "rebirth", "Dialogue"]
+WM.positions_data()                   # JSON crudo (solo lectura)
+WM.has_position("catun")              # true
+WM.has_position("catun", "rebirth")   # true
+
+WM.town_position("catun")             # referencia (base primero)
+WM.town_position("catun", "rebirth")  # esa colocación concreta
+WM.distance_towns("catun", "traders_edge")
+WM.distance_towns("catun", "admag", "base")
+WM.nearest_town(0.0, 0.0, "base")
+WM.nearest_town(0.0, 0.0)             # sobre posiciones de referencia
+WM.towns_in_radius(-31719.8, 50154.3, 30000.0, "base")
+WM.zone_for_town("catun")
+WM.zone_for_town("catun", "base")
+WM.position_status("catun")
+```
+
+| función | devuelve |
+|---|---|
+| `town_position(id, world := "")` | `{id, name, world, x, y, z, y_status, has_altitude, derived, placement[, from]}` o `{}` |
+| `distance_towns(a, b, world := "")` | distancia euclídea en **x/z** (unidades) o `-1.0` si falta alguno |
+| `nearest_town(x, z, world := "")` | la forma de `town_position` + `distance`, o `{}` |
+| `towns_in_radius(x, z, r, world := "")` | Array de esa forma + `distance`, ordenado de cerca a lejos |
+| `zone_for_town(id, world := "")` | `[{world, index, file, centroid, building_count, link, nearest_distance, placement}]` |
+| `position_status(id)` | `{ok, id, name, status, error, world, worlds, x, z, y_status, has_altitude, derived}` |
+| `world_ids()` / `positions_data()` | 4 mundos en orden / JSON crudo |
+
+Reglas de la API (medidas contra el volcado, no supuestas):
+
+1. **Mundo vacío = posición de referencia** (`towns[].position`): base primero;
+   si el pueblo no está en la base, el primer mundo de la cadena. Un **mundo
+   explícito nunca cae a otro**: `town_position("admag", "base")` da `{}` aunque
+   admag exista en rebirth.
+2. **Una derivada solo existe sin mundo.** `cannibal_village_override` tiene
+   `position.derived = true` y `from = "flotsam_village"`; pedir
+   `town_position(id, "rebirth")` da `{}` porque no es una colocación de ese
+   pueblo. `position_status` sí la clasifica como `"derivada"`.
+3. **`y` no es altura salvo `measured`.** `has_altitude` es
+   `y_status == "measured"`; `sentinel` (-99) y `flat` (0) se conservan tal cual
+   para no inventar alturas. Las distancias usan solo x/z.
+4. **Un pueblo genérico se coloca muchas veces** (`spider_camp_marker` 24 veces
+   en rebirth), pero `positions_by_world` guarda **una fila por pueblo y mundo**
+   (223 pares): `nearest_town` y `towns_in_radius` cuentan cada pueblo una vez.
+5. **`zone_for_town` no inventa dueño**: usa `zones[].nearest_placement` y el
+   `town` de esa colocación. Suma las 383 zonas enlazadas (305 por celda, 78 por
+   distancia) y deja fuera las 241 sin pueblo. `link` y `nearest_distance`
+   viajan en el resultado para poder auditar.
+
+Ejemplos con los datos actuales (1 u = 0,1 m):
+
+```text
+catun -> traders_edge          referencia (base)   31.365,4 u  = 3,1 km
+catun -> eyesocket             base                58.047,0 u  = 5,8 km
+eyesocket -> heft              base                49.278,5 u  = 4,9 km
+nearest_town(0, 0, "base")     cannibal_village_2  16.618,2 u  = 1,7 km
+towns_in_radius(catun, 30 km, base)  = 4: catun, stone_camp_ii,
+                                       mercenary_base, brink
+zone_for_town("catun")         base [12,21] (nearest, 116 edificios)
+                               rebirth [30,49] (zone_cell, 132 edificios)
+position_status("catun")       medida, base, flat, 2 mundos
+position_status("bark_override_prosperous_2")  ausente, sin_posicion
+```
+
+`game/scripts/test_world_positions.gd` (177 checks) comprueba la carga, los
+recuentos (348 / 275 / 172 / 103 / 73), las distancias conocidas, `nearest`,
+radios en base y rebirth, las zonas por pueblo, los cuatro estados, los pares
+pueblo-mundo y que no haya NaN/Inf:
+
+```bat
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_world_positions.gd
+```
+
+Límites de esta capa: no expone las 403 colocaciones una a una ni los 15.580
+edificios (para eso está `positions_data()` o un futuro `placements_of`), no
+resuelve la rejilla `zona (i,j) -> coordenada` y no usa la `y` de edificios
+(relativa). La capa de mapa colombiana (escala, origen, qué mundo es la
+referencia) sigue pendiente de decisión de diseño.
+
+## 7. Qué está medido y qué no
 
 | dato | valor | estado |
 |---|---|---|
@@ -244,7 +332,7 @@ la unión con la población, la facción y la guarnición es directa por `id`.
 | ficheros ilegibles | 5 (zona del mundo base, `filetype` 10/13) | pendiente |
 | carreteras | 2.109 tramos / 25.797 puntos | disponible, no exportado |
 
-## 7. Límites (lo que no hay, y por qué no se inventa)
+## 8. Límites (lo que no hay, y por qué no se inventa)
 
 1. **5 zonas del mundo base en `filetype` 10/13** —`zone.8.17`, `zone.15.15`,
    `zone.16.17`, `zone.19.19`, `zone.19.23`—. El registro se lee igual hasta la
@@ -277,12 +365,14 @@ la unión con la población, la facción y la guarnición es directa por `id`.
    seguridad del autor del mod: el juego carga `leveldata.level` y nada más. Se
    excluyen y se listan en `meta.unresolved.backups`.
 
-## 8. Siguiente paso exacto
+## 9. Siguiente paso exacto
 
-1. **Consumidor en Godot** (el que toque el carril de mundo): leer
-   `world_positions.json` con el mismo patrón que `world_map.gd` (carga única,
-   solo lectura) y exponer `town_position(id)` / `zone_of(i, j)`. Con esto el mapa
-   M3 deja de ser una rejilla inventada: los pueblos van donde van.
+1. ~~**Consumidor en Godot**~~ **hecho (carril AS2)**: `world_map.gd` lee
+   `world_positions.json` en carga única y expone `town_position`,
+   `distance_towns`, `nearest_town`, `towns_in_radius`, `zone_for_town` y
+   `position_status` (§6). Falta que el mapa visual y la arena usen esas
+   posiciones en vez de una rejilla; `zone_of(i, j)` (rejilla inversa) no
+   existe porque no hay relación afín fiable.
 2. **Capa de mapa para el mundo colombiano**: decidir escala y origen (los datos
    vienen en unidades de 0,1 m y ±15 km por eje) y qué mundo es la referencia
    (`base` es el coherente; los mods son mapas alternativos).
@@ -295,7 +385,7 @@ la unión con la población, la facción y la guarnición es directa por `id`.
 5. **Alturas**: casar `world Y pos` (typecode 35) con cada edificio por el id de
    estado para tener `y` absoluta.
 
-## 9. Regenerar y validar
+## 10. Regenerar y validar
 
 ```bat
 python scripts\parse_leveldata.py
