@@ -1,0 +1,260 @@
+# M2 — economía: ítems, vendedores, botín y precio
+
+> Carril **AB** (2026-11-29). Fuente: copia local del volcado en
+> `re/kenshi/dumps/` (fuera de git; se regenera con `docs/kenshi-datos.md`).
+> **No se copia contenido de Kenshi**: solo nombres de campo, ids y valores
+> numéricos. Las descripciones del esquema local se leen para clasificar y
+> **no** se transcriben.
+>
+> Con este documento se regeneran `economy.json` y el modelo, y queda claro
+> **qué está medido y qué es hipótesis**.
+
+## 1. Comandos
+
+```bat
+:: regenerar el JSON desde el volcado (base + mods, fusión campo a campo)
+python scripts\export_economy.py
+
+:: validar campos, ids, rangos, refs y counts (0 = ok, 1 = datos mal, 2 = falta archivo)
+python scripts\validate_economy.py
+
+:: invariantes del modelo en Godot (headless; suite propia, NO va en game.ps1)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_economy.gd
+```
+
+Salida esperada:
+
+| comando | resultado |
+|---|---|
+| exportador | `items 541 · vendors 159 · shops 327 · loot_groups 21 · towns 7` |
+| validador | `== ECONOMIA OK == (10 negativos, 0 errores)`, exit 0 |
+| test Godot | `113 checks`, `== ECONOMIA OK ==`, exit 0 |
+
+Salidas: `game/data/economy.json` (≈740 KB) y `game/scripts/economy.gd`.
+
+## 2. Qué hay realmente en el volcado
+
+| Fichero | tc | Tipo FCS | Filas (base + mods) | Tras merge | Se usa para |
+|---|---|---|---|---|---|
+| `items.csv` | **4** | `ITEM` | 35 + 232 + 19 + 130 = **416** | **314** | valor, peso, flags, ingredientes |
+| `type_46.csv` | **46** | `CONTAINER` | 13 + 15 = **28** | **19** | mochilas (valor) |
+| `type_86.csv` | **86** | `NEST_ITEM` | 13 + 4 + 3 = **20** | **16** | huevos / basura de nido (valor) |
+| `type_49.csv` | **49** | `VENDOR_LIST` | 29 + 139 + 19 = **187** | **159** | qué vende cada tendero |
+| `type_52.csv` | **52** | `SQUAD_TEMPLATE` | 112 + 831 + 38 + 185 = **1166** | **327 con vendedores** | tienda: `buy mult`, refresco |
+| `type_83.csv` | **83** | `ITEM_PLACEMENT_GROUP` | 12 + 15 + 3 = **30** | **21** | botín de contenedores |
+| `type_13.csv` | **13** | `TOWN` | 39 + 348 + 24 + 25 = **436** | **7 con `trade prices`** | precio local por ítem |
+| `type_27.csv` | **27** | `CONSTANTS` | 1 + 1 + 1 = **3** | **1** | multiplicadores de precio |
+| `weapons.csv` / `type_51.csv` | 2 / **51** | `WEAPON` / `WEAPON_MANUFACTURER` | ya fusionados | 48 / 10 | valor base y `price_mod` |
+| `type_3.csv` | **3** | `ARMOUR` | ya fusionado | 144 | valor y `relative price mult` |
+
+Los tipos de equipo **no se vuelven a fusionar aquí**: se leen
+`weapons.json`, `armors.json` y `weapon_grades.json` (ya validados por sus
+carriles) para reutilizar sus ids y su `value`.
+
+### Qué NO se encuentra (y por eso no está)
+
+- **No existe un tipo `TRADER`.** El tendero es un `SQUAD_TEMPLATE` (tc 52) que
+  referencia una `VENDOR_LIST` (tc 49); el precio no vive en el PNJ.
+- `type_45.csv` es `MATERIAL_SPECS_COLLECTION` (materiales de edificio) y
+  `type_47.csv` es `MATERIAL_SPECS_CLOTHING` (pintura/texturas): **cero**
+  economía. Se inspeccionaron y se descartaron.
+- **`vendor money` = 0 en los 112 `SQUAD_TEMPLATE` del volcado base.** Solo
+  algunos mods lo llenan (p. ej. `bank` 15.000–30.000). La caja del tendero no
+  se puede modelar con el volcado.
+- **`money item prob/min/max` = 0** en las 29 `VENDOR_LIST` base; los mods lo
+  llenan y a veces en **porcentaje** (60, 100), no en 0..1: el exportador lo
+  normaliza y lo anota.
+- **`ref.trade prices` solo lo trae 1 pueblo base** (Stone Camp II) y el mod
+  rebirth lo replica en 6. Es la única prueba de ajuste de precio por plaza.
+- `ITEMS_CULTURE` (que trae `trade prices` e `illegal goods` globales) **no
+  viene en los volcados**.
+- `CROSSBOW`, `LIMB_REPLACEMENT` y `MAP_ITEM` no se exportan: 243 refs de
+  vendedores quedan sin resolver (`meta.counts.refs_unresolved`) y se cuentan,
+  no se inventan.
+- El **nivel/calidad de la mercancía** de cada tienda no tiene campo medido.
+
+## 3. Esquema de `economy.json`
+
+```text
+meta                  fuentes, merge, counts, derived_fields, missing_fields, notas
+constants             multiplicadores de precio de type_27 (BASE, sin mods)
+constants_merged      los mismos tras aplicar los mods + `changed_by_mods`
+items[]               id, name, strid, kind, category, function, base_value,
+                      weight_kg, slot, stackable, trade_item, food_crop,
+                      artifact, profitability, charges, ingredients[], source,
+                      patched_by, ingredient_value   (+ relative_price_mult en equipo)
+vendors[]             id, name, strid, items_count, money_item{}, products[],
+                      unresolved{}, shop_ids[], source, patched_by
+shops[]               id, name, strid, vendors[], is_trader, buy_mult,
+                      vendor_money, fill_total, refresh_hours, buys_stolen,
+                      buys_illegal, source, patched_by
+loot_groups[]         id, name, strid, respawn_min_hours, respawn_max_hours,
+                      products[], unresolved[], source, patched_by
+town_trade_prices[]   id, name, strid, trade_prices[{item, pct}], source
+loot_tiers[]          id (low/mid/high), min_value, max_value, pool
+```
+
+`items` mezcla las cinco fuentes con **un solo espacio de ids** (slug del
+nombre, sufijo `_2`, `_3`… si colisiona): 541 entradas =
+`item 314 · weapon 48 · armour 144 · container 19 · nest 16`.
+`391` tienen `base_value > 0`; por categoría destacan `document 139` (libros y
+notas del mod Dialogue), `material 100`, `armour 107`, `clothing 37`.
+
+Cada producto de vendedor o de botín lleva `{id, kind, chance, val1, val2}`.
+`kind` puede ser `item`, `weapon`, `armour`, `container`, `manufacturer`,
+`armour_blueprint`, `research`, `map`, `crossbow` o `robotics`. Solo los cuatro
+primeros se pueden resolver hoy; el resto se cuenta en `unresolved`.
+
+## 4. Fórmula del precio
+
+```text
+mv    = base_value × cat_mult × global_price_mult
+        × (trade_item ? trade_price_mult : 1)
+        × (town_pct / 100)                       # solo si se pasa town_id
+
+j     = jitter(id) × trade_profit_margins        # jitter ∈ [-1, 1)
+buy   = round(mv × (1 + j) × (1 − 0.15·rel))
+sell  = clamp(round(mv × (1 − j) × sell_factor
+                    × (1 + 0.15·rel) × buy_mult), 0, buy)
+
+sell_factor = 1.0                  si trade_item      (precio completo)
+            = 1 − margins/2        si no-trade        (spread del mercader)
+            = loot_price_mult      si loot y no es arma/armadura (0.15)
+            = loot_price_mult_gear si loot y es arma/armadura   (0.15)
+            = loot_price_mult_player_* si loot + crafted
+```
+
+`cat_mult` (medido en `type_27`, base):
+
+| categoría | constante | valor |
+|---|---|---|
+| `food crop` | `food price mult` | **2.0** |
+| arma | `sword price mult` | **1.1** |
+| armadura | `armor price mult` | **1.6** |
+| ropa | `clothing price mult` | **1.0** |
+| plano (`item function` 11) | `blueprint price mult` | **1.5** |
+| resto | — | 1.0 |
+
+`trade_item` es el flag del FCS: *"si es true el jugador siempre puede venderlo
+a precio completo"*. Por eso un bien de comercio no lleva el recorte de botín.
+
+### Medido vs hipótesis
+
+| pieza | estado | de dónde sale |
+|---|---|---|
+| `base_value` | **medido** | `long.value` / `value` del registro |
+| `global/trade/categoría/loot price mult` | **medido** | `type_27` base |
+| rango de variación ±`trade_profit_margins` | **medido** | esquema: *"0.5 significa precios del 50 % al 150 %"* |
+| `ref.trade prices` (porcentaje por ítem y plaza) | **medido** | `TOWN` (1 pueblo base + 6 del mod) |
+| `buy mult` de la tienda | **medido** | `SQUAD_TEMPLATE` (policía 0.25, ladrones 0.5) |
+| reparto del margen compra/venta (`1±j`) | **hipótesis** | el rango está medido; que sea el spread, no |
+| `jitter` estable por id | **hipótesis** | en Kenshi depende de la plaza; tabla incompleta |
+| relación de facción ±15 % a ±100 | **hipótesis** | sin constante en el FCS |
+| spread del mercader en no-trade (`−margins/2`) | **hipótesis** | el esquema no lo dice |
+| cortes de botín 250 / 1000 | **elegidos por el carril** | los pools salen de los datos |
+| impuestos / tasas | **no existen** | no hay campo en el FCS: no se modelan |
+| valor por ingredientes | **hipótesis NO reproducida** | ver abajo |
+
+`economy.gd` devuelve en cada precio `verified{}` y `unverified[]`, así que el
+juego puede pintar el precio como dato o como aproximación.
+
+### El valor por ingredientes no cuadra
+
+El esquema dice que, si un ítem tiene `ingredients`, el precio se calcula desde
+ellos y se le suma `profitability`. Con los números del volcado **no se
+reproduce**:
+
+| ítem | `base_value` | ingredientes × (1+prof) |
+|---|---|---|
+| Steel bars | 100 | 1.200 |
+| Hemp | 50 | 37,5 |
+| Chainmail Sheets | 1.000 | 400 |
+| Advanced First Aid Kit | 1.000 | 1.100 |
+
+Por eso el precio usa `base_value` y `ingredient_value` se exporta solo como
+dato comparable (los tests comprueban el desvío).
+
+### Ejemplos (base, sin mods)
+
+| consulta | compra | venta | por qué |
+|---|---|---|---|
+| `price("steel_bars")` | 96 | 96 | 100 × (1 − 0.039); trade item |
+| `price("water")` | 101 | 99 | 50 × food 2.0 = 100; jitter +0.009 |
+| `price("bread")` | 249 | 249 | 300; no es food crop, no lleva ×2 |
+| `price("bread", 0, true, {"town_id": "stone_camp"})` | 274 | 274 | 249 × 110 % local |
+| `price("katana")` | 635 | 419 | 500 × 1.1 = 550; jitter +0.154; venta −10 % |
+| `price("katana", -100)` | 730 | 356 | enemigo: +15 % compra, −15 % venta |
+| `price("steel_bars", 0, false, {"loot": true})` | — | 16 | 0.15 de botín |
+| `price("steel_bars", 0, false, {"buy_mult": 0.25})` | — | 26 | precio de policía / fence |
+
+## 5. Vendedores, tiendas y botín
+
+- **159 listas de vendedores** (29 base + 130 de mods). Las grandes:
+  `all_trade_goods` (60 productos, `items count` 100), `trade_goods`,
+  `item_vendor_adv`, `bar`. Cada una trae `items_count`, que es cuántos ítems
+  saca el motor de la lista (40 / 80 / 100 según la lista).
+- **327 tiendas** (`SQUAD_TEMPLATE` con `ref.vendors`), con `buy_mult`,
+  `refresh_hours` (24 h normal; 99999 = nunca) y `fill_total`.
+  La policía y el gremio de ladrones pagan menos (`buy mult` 0.25 y 0.5).
+- **21 grupos de botín**: `general_items`, `food`, `general_weapons`,
+  `general_armor`, `food_ingridients`, `writings`, `slaver_loot_store`…
+  Guardan `respawn_min/max` (24–48 h) y los productos con su `chance`.
+- **Botín por nivel** (`loot_for(tier, seed)`): se agregan los grupos medidos y
+  se parte por valor — `low 1..250` (230 ítems), `mid 251..1000` (82),
+  `high 1001..120000` (50). El RNG es propio (mulberry32) y el reparto es
+  ponderado por `chance` (0 cuenta como 1). Misma semilla, mismo botín.
+
+## 6. Qué falta de Ghidra
+
+1. **Cómo se combinan** los multiplicadores de `type_27` (¿se multiplican entre
+   sí? ¿el de categoría pisa al global?). Aquí se multiplican.
+2. **Cuándo se tira** `trade profit margins`: por ítem, por ciudad, por tienda
+   o al abrir el comercio. Aquí es estable por id.
+3. **Qué toca `buy mult`** exactamente (¿venta del jugador? ¿compra? ¿ambas?) y
+   cómo interactúan `buys stolen` / `buys illegal` con el precio.
+4. **Reparto compra/venta**: si el motor usa un spread fijo, `margins` o el
+   `profitability` del ítem.
+5. **Valor por ingredientes**: la fórmula del esquema no reproduce `value`; hay
+   que ver el cálculo real.
+6. **Dónde entra `quality`** y el nivel de la mercancía de cada tienda.
+7. **Relación de facción / reputación**: no hay constante en el FCS; el ±15 %
+   es una aproximación declarada.
+8. **`vendor money` real**: por qué el volcado base lo deja a 0 y de dónde sale
+   la caja del tendero en ejecución.
+9. **`ITEMS_CULTURE`**: la tabla global de `trade prices` e `illegal goods` no
+   está en el volcado; sin ella no se puede cerrar el ajuste por cultura.
+
+## 7. Tests y verificación
+
+`game/scripts/test_economy.gd` (113 checks, fuera de `game.ps1`):
+
+- cargan las tablas y los conteos de `meta.counts` cuadran;
+- ids únicos y toda ref de ítem/arma/armadura/ingrediente resuelve;
+- **ningún precio ≤ 0** con valor > 0 y **compra ≥ venta** en los 391 ítems;
+- la relación sube/baja la compra y mejora la venta, con recorte a ±100;
+- `food crop` ×2 solo en `water`, no en `bread`; `sword` ×1.1 en la katana;
+- venta de botín 0.15 y `buy mult` 0.25 de la policía;
+- `ref.trade prices` aplica el 110 % de Stone Camp (bread 249 → 274);
+- `vendor_items` no inventa (desconocido → `[]`) y no viene vacío en los reales;
+- botín determinista por semilla, bandas de valor respetadas y estable entre 12
+  semillas (≥ 3 resultados distintos);
+- ids desconocidos → `{}` / `[]` sin reventar (aviso, no error).
+
+`scripts/validate_economy.py` comprueba forma, tipos, campos desconocidos,
+ids, rangos, refs cruzadas, `counts` y bandas de botín, y ejecuta **10 casos
+negativos** (id repetido, valor negativo, flag no booleana, margen fuera de
+rango, producto colgando, counts descuadrados, tienda → vendor inexistente,
+hueco entre tiers, campo desconocido, ingrediente inexistente). Si alguno pasa
+la validación, sale con 1.
+
+## 8. Límites conocidos
+
+- **Sin caja de tendero** (`vendor money` vacío): no hay economía de escasez.
+- **243 refs sin resolver** a `research` (132), `map` (50), `robotics` (41) y
+  `crossbow` (20): esos catálogos no se exportan todavía.
+- **Precio no es balance**: cada factor sale de arriba o va marcado. Si se
+  quiere un precio de juego, se ajusta el `consts` de `price()`, no los datos.
+- Los globales usan el FCS **base**: el mod rebirth reescribe 9 de los 14
+  campos de precio (comida 2.0 → 0.5, espada 1.1 → 0.4…). Los valores con mods
+  están en `constants_merged` para que el desvío sea visible.
