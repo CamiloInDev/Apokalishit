@@ -176,8 +176,8 @@ static func _matches(tech: Dictionary, keys: Array) -> bool:
 ## modulo despachar sin volver a mirar la tecnica.
 ##
 ## Si el volcado local de la animacion base existe (`re/kenshi/reference/`,
-## ignorado por git), se devuelve el clip DENSO de `clip_fit.gd` (12-20 claves
-## por hueso, error <= 4.5 grados en las marcas) y `dense = true`. Si no existe
+## ignorado por git), se devuelve el clip DENSO de `clip_fit.gd` (12-26 claves
+## por hueso, error <= 4.2 grados en las marcas) y `dense = true`. Si no existe
 ## (maquina sin la referencia, CI), cae al clip de 5-7 poses de siempre: el
 ## juego nunca depende del volcado.
 static func build(sk: Skeleton3D, skeleton_path: String, tech: Dictionary) -> Dictionary:

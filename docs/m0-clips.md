@@ -30,9 +30,12 @@ orden importa: `heavy downcut v2` contiene "heavy" pero su `animation` es
 ### 0.1 Modo denso (clips ajustados a la medida)
 
 `build()` intenta primero **el clip denso** de `clip_fit.gd` para la animación
-base de la técnica (`chop down`, `chop left`, `bigchopv2`, `heavy downcut`,
-`downward combo`): 12–20 claves por hueso muestreadas de la referencia, error
-**≤ 4.5° en las marcas** y cadera 0.000 m. Si el volcado local no está
+base de la técnica (**14 bases**: `chop down`, `chop left`, `bigchopv2`,
+`heavy downcut`, `downward combo`, `chop down static`, `heavy swing`,
+`desperate attack` y los seis bloqueos `blk front hi`, `blk rear hi`,
+`blk rear left`, `blk right`, `blk thrust`, `block left upper`): 12–26 claves por
+hueso muestreadas de la referencia, error **≤ 4.2° en las marcas**, cadera
+0.000 m y **≤ 12° en el peor instante** de la curva. Si el volcado local no está
 (`re/kenshi/reference/`, ignorado por git; máquina nueva o CI), cae sin avisar
 al clip de 5–7 poses. El diccionario devuelto lleva `dense = true` y
 `keys_total`; el control uniforme del A/B reparte esas mismas claves por igual
@@ -40,16 +43,34 @@ al clip de 5–7 poses. El diccionario devuelto lleva `dense = true` y
 un clip denso no deje el cuello o el brazo izquierdo congelados al terminar.
 
 ```text
-clip             dur  claves  fuente  marcas  p95   max   vs 5 poses
-chop down       0.967    313     780    2.98  2.24  4.61   0.64 m
-chop left       1.067    331     840    3.30  2.75  6.43   0.40 m
-bigchopv2       2.833    400    2160    4.46  8.11 17.43   1.08 m
-heavy downcut   1.633    400    1260    4.11  3.33  7.32   0.71 m
-downward combo  1.733    400    1350    3.02  4.44  8.90   0.88 m
+clip                   dur  claves  tope  fuente  marcas  p95   max   vs 5 poses
+chop down            0.967    313    20     780    2.98  2.24  4.61   0.64 m
+chop left            1.067    331    20     840    3.30  2.75  6.43   0.40 m
+bigchopv2            2.833    520    26    2160    4.18  5.27  8.03   1.08 m
+heavy downcut        1.633    400    20    1260    4.11  3.33  7.32   0.71 m
+downward combo       1.733    400    20    1350    3.02  4.44  8.90   0.88 m
+chop down static     1.300    306    20    1020    3.29  2.13  4.96   0.66 m
+heavy swing          4.000    400    20    3030    2.25  4.98 11.66   0.87 m
+desperate attack     1.667    294    20    1290    2.82  2.53  4.58   0.99 m
+blk front hi         0.433    240    20     360    2.24  2.00  2.09   0.86 m
+blk rear hi          0.500    240    20     420    2.10  2.00  2.08   0.86 m
+blk rear left        0.500    240    20     420    2.27  1.99  2.65   0.83 m
+blk right            0.500    240    20     420    2.37  2.02  2.72   0.69 m
+blk thrust           0.567    240    20     480    2.11  2.02  2.36   0.63 m
+block left upper     1.033    280    20     810    3.97  2.01  7.50   0.69 m
 ```
 
 `vs 5 poses` es cuánto se desviaba el clip de 5 poses anterior en la mano: la
-reconstrucción densa es la que se acerca a la medida.
+reconstrucción densa es la que se acerca a la medida. El tope subió **solo** en
+`bigchopv2` (20 → 26): baja el peor instante de **17.4° a 8.0°** con +120 claves.
+`heavy swing` ya cumple con 20 (11.7°). `chop down`/`chop left` siguen en 20.
+Detalle y presupuesto en `docs/m0-clip-fit.md` §3.2.
+
+Las bases nuevas entran **solas** por `CF.available(animation)`; no hizo falta
+tocar la regla de `kind_of`. `test_clip_selector.gd` sigue en verde: **82/82**
+técnicas construyen clip, con `length == playback_s`, y ninguna se queda sin
+clip (16 de las 44 de `combat.json` usan una base densa; los mods entran por
+`chop down static`, `chop left`, `bigchopv2` y `downward combo`).
 
 ```bat
 :: suite 13 (dentro de re.cmd game -Test)

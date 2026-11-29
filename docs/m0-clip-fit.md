@@ -1,38 +1,39 @@
 # Clips densos ajustados a la medida (`clip_fit.gd`)
 
-> **Carril BI (fidelidad de animación).** Los clips del M0 se escribieron a mano
-> con 5-7 poses: se parecen al gesto, pero **el A/B ciego salió sin evidencia**
-> (18 pares → 9/9, p = 1.0) y al ojo son "la misma animación". Este carril cambia
-> la fuente: en vez de elegir poses, **muestrea la trayectoria medida** y escribe
-> **12-20 claves por hueso**, con una rejilla distinta por cadena y pequeñas
-> diferencias deliberadas para que sea reconstrucción propia.
+> **Carril BI (base) / BJ (topes por clip y 9 bases nuevas).** Los clips del M0 se
+> escribieron a mano con 5-7 poses: se parecen al gesto, pero **el A/B ciego salió
+> sin evidencia** (18 pares → 9/9, p = 1.0) y al ojo son "la misma animación".
+> Este carril cambia la fuente: en vez de elegir poses, **muestrea la trayectoria
+> medida** y escribe **12-26 claves por hueso**, con una rejilla distinta por
+> cadena y pequeñas diferencias deliberadas para que sea reconstrucción propia.
+> El tope de claves es **por clip** (20 casi siempre, 26 en `bigchopv2`) y está
+> medido: todas las bases quedan en **≤ 12° en el peor instante**.
 >
 > De la referencia se usan **números** (ángulos, tiempos, alturas), no keyframes:
 > el volcado vive en `re/kenshi/reference/` (**ignorado por git**, verificado con
 > `git check-ignore`), **no se hornea en `game/assets`** y **no se commitea**. Si
 > no está, el generador devuelve el clip de 5 poses de siempre (§6).
 >
-> Última pasada: 2026-11-29, rama `lane-bi`.
+> Última pasada: 2026-11-29, rama `lane-bj`.
 
 ## 1. Qué hay
 
 | Pieza | Qué hace |
 |---|---|
-| `game/scripts/clip_fit.gd` | lee el volcado crudo, elige los instantes por cadena, reconstruye la pose sobre nuestro `Skeleton3D` y devuelve el `Animation` (20 tracks). Cache por esqueleto y nombre. |
-| `game/scripts/test_clip_fit.gd` | test **standalone**: **177 checks** (duración, claves, marcas, curva, geometría, diferencias deliberadas, cache, respaldo y retiming por técnica). |
+| `game/scripts/clip_fit.gd` | lee el volcado crudo, elige los instantes por cadena, reconstruye la pose sobre nuestro `Skeleton3D` y devuelve el `Animation` (20 tracks). Tope de claves y `time_wobble` por clip en `CLIPS`. Cache por esqueleto y nombre. |
+| `game/scripts/test_clip_fit.gd` | test **standalone**: **529 checks** (duración, claves y tope por clip, cadencia, marcas, curva, geometría, diferencias deliberadas, cache, respaldo y retiming por técnica). |
 | `docs/m0-clip-fit.md` | este documento. |
 
 ```bat
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_clip_fit.gd
-== CLIP FIT OK ==   (177 checks)
+== CLIP FIT OK ==   (529 checks)
 ```
 
-No se tocaron `clip_selector.gd`, `arena_model.gd`, `ab_test.gd`,
-`game.ps1`, `bone_clip.gd` ni los `clip_*.gd` existentes (los cablea el
-coordinador, §7), ni `game/data/`. El test **no entra en `game.ps1`**: necesita
-los volcados locales, igual que `test_reference_clip.gd` y
-`test_compare_clips.gd`.
+No se tocaron `arena_model.gd`, `ab_test.gd`, `bone_clip.gd` ni los `clip_*.gd`
+de 5 poses (los cablea el coordinador, §7), ni `game/data/`. El test necesita
+los volcados locales, así que imprime "referencia no disponible" y sale 0 en una
+máquina sin Kenshi; el coordinador ya lo lista en `re game -Test`.
 
 ## 2. Método
 
@@ -63,7 +64,8 @@ Un muestreo uniforme se queda corto en los latigazos y gasta claves donde no
 hace falta. `_split_times()` hace **subdivisión adaptativa**: parte el intervalo
 de mayor error (error de interpolación por esqueleto, medido contra el volcado)
 por el instante que más se desvía, y para cuando la cadena ya lleva 12 claves y
-su error baja de 3° o cuando llega a 20. Los instantes son las claves del
+su error baja de 3° o cuando llega al **tope del clip** (`max_keys` en `CLIPS`:
+20 en casi todas, **26 en `bigchopv2`**). Los instantes son las claves del
 volcado **más dos puntos intermedios por tramo**: los intermedios no añaden
 información, pero dejan caer la clave cerca del máximo de curvatura (sin ellos un
 latigazo de dos fotogramas se escapa entre muestras).
@@ -82,8 +84,8 @@ Por qué: el hueso hijo hereda la rotación del padre. Con una rejilla por hueso
 el error de interpolación del padre se cuela en el mundo del hijo (medido: **25°
 en el húmero** de un barrido lateral cuando el torso iba con otra rejilla). Con
 una rejilla por cadena el eslabón es coherente y el muestreo sigue gastando
-claves donde hace falta: los brazos del latigazo llegan a 20 y el cuello se queda
-en 12.
+claves donde hace falta: los brazos del latigazo llegan al tope (20, o 26 en
+`bigchopv2`) y el cuello se queda en 12.
 
 Las cadenas se generan de la raíz hacia fuera (torso → piernas → brazos) y la
 pose local del hijo se resuelve contra el mundo **interpolado** del padre
@@ -104,7 +106,7 @@ duración **exacta**. Lo comprueba `test_clip_fit` en las marcas (≤ 5°).
 |---|---|---|---|
 | twist de muñeca | **2°** | giro sobre el eje del propio hueso (el `Basis` del hueso se multiplica a la derecha por `Basis(UP, 2°)`) | la mano no se mueve de sitio; cambia el plano de la hoja |
 | twist de torso | **1°** | ídem en `spine` y `chest` | la línea de hombros gira 1° |
-| tiempo de las claves interiores | **≤ 0.2 %** del clip (el encargo pedía ≤ 1 %) | desplazamiento suave `amp · sin(2π · 3t/T)`, acotado a ¼ del hueco para no reordenar | el gesto va unas milésimas antes/después |
+| tiempo de las claves interiores | **≤ 0.2 %** del clip (el encargo pedía ≤ 1 %) | desplazamiento suave `amp · sin(2π · 3t/T)`, acotado a ¼ del hueco para no reordenar. `heavy swing` usa **0.02 %** (0.8 ms): su latigazo medido cambia 64° por fotograma y 8 ms se notaban 7.6° en las marcas | el gesto va unas milésimas antes/después |
 | paso más corto | **3 %** | el delta del **fémur** se interpola al 97 % hacia la identidad | el muslo recorre 97 % del paso medido |
 | descenso de cadera | **2 %** | `hips_height_m × 0.98` | la sentadilla es 2 % más somera |
 
@@ -113,39 +115,75 @@ comprueba el test en las marcas.
 
 ## 3. Resultado
 
-### 3.1 Las cinco animaciones base
+### 3.1 Las catorce animaciones base
 
 Medido con `test_clip_fit.gd` (41 tiempos para la curva, todas las claves para
 las marcas, 8 segmentos de un solo hueso para la geometría):
 
-| animación | duración | claves/track | claves totales | volcado | marcas máx | curva p95 | curva máx | segmentos p95 / máx | cadera | vs clip de 5 poses (mano) |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `chop down` | 0.967 s | 12-20 | **313** | 780 | **2.98°** | 2.2° | 4.6° | 2.0° / 3.2° | 0.000 m | 0.64 m |
-| `chop left` | 1.067 s | 12-20 | **331** | 840 | **3.30°** | 2.8° | 6.4° | 2.3° / 3.3° | 0.000 m | 0.40 m |
-| `bigchopv2` | 2.833 s | 20-20 | **400** | 2.160 | **4.46°** | 8.1° | 17.4° | 8.0° / 11.7° | 0.000 m | 1.08 m |
-| `heavy downcut` | 1.633 s | 20-20 | **400** | 1.260 | **4.11°** | 3.3° | 7.3° | 3.1° / 5.8° | 0.000 m | 0.71 m |
-| `downward combo` | 1.733 s | 20-20 | **400** | 1.350 | **3.02°** | 4.4° | 8.9° | 3.8° / 6.9° | 0.000 m | 0.88 m |
+| animación | duración | tope | claves/track | claves totales | volcado | marcas máx | curva p95 | curva máx | segmentos p95 / máx | cadera | vs 5 poses (mano) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `chop down` | 0.967 s | 20 | 12-20 | **313** | 780 | **2.98°** | 2.2° | 4.6° | 2.0° / 3.2° | 0.000 m | 0.64 m |
+| `chop left` | 1.067 s | 20 | 12-20 | **331** | 840 | **3.30°** | 2.8° | 6.4° | 2.3° / 3.3° | 0.000 m | 0.40 m |
+| `bigchopv2` | 2.833 s | **26** | 26-26 | **520** | 2.160 | **4.18°** | 5.3° | 8.0° | 4.4° / 7.1° | 0.000 m | 1.08 m |
+| `heavy downcut` | 1.633 s | 20 | 20-20 | **400** | 1.260 | **4.11°** | 3.3° | 7.3° | 3.1° / 5.8° | 0.000 m | 0.71 m |
+| `downward combo` | 1.733 s | 20 | 20-20 | **400** | 1.350 | **3.02°** | 4.4° | 8.9° | 3.8° / 6.9° | 0.000 m | 0.88 m |
+| `chop down static` | 1.300 s | 20 | 12-20 | **306** | 1.020 | **3.29°** | 2.1° | 5.0° | 1.9° / 3.0° | 0.000 m | 0.66 m |
+| `heavy swing` | 4.000 s | 20 | 20-20 | **400** | 3.030 | **2.25°** | 5.0° | 11.7° | 2.7° / 4.2° | 0.000 m | 0.87 m |
+| `desperate attack` | 1.667 s | 20 | 12-17 | **294** | 1.290 | **2.82°** | 2.5° | 4.6° | 2.3° / 2.9° | 0.000 m | 0.99 m |
+| `blk front hi` | 0.433 s | 20 | 12-12 | **240** | 360 | **2.24°** | 2.0° | 2.1° | 1.4° / 1.4° | 0.000 m | 0.86 m |
+| `blk rear hi` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.10°** | 2.0° | 2.1° | 1.4° / 1.4° | 0.000 m | 0.86 m |
+| `blk rear left` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.27°** | 2.0° | 2.7° | 1.4° / 1.4° | 0.000 m | 0.83 m |
+| `blk right` | 0.500 s | 20 | 12-12 | **240** | 420 | **2.37°** | 2.0° | 2.7° | 1.4° / 1.6° | 0.000 m | 0.69 m |
+| `blk thrust` | 0.567 s | 20 | 12-12 | **240** | 480 | **2.11°** | 2.0° | 2.4° | 1.4° / 1.4° | 0.000 m | 0.63 m |
+| `block left upper` | 1.033 s | 20 | 12-18 | **280** | 810 | **3.97°** | 2.0° | 7.5° | 1.2° / 2.0° | 0.000 m | 0.69 m |
 
 Lectura:
 
-- **En las marcas** (las claves: lo que de verdad se guarda) las cinco están a
-  **≤ 4.5°** de la medida, que es el encargo, y la cadera a **0.000 m**. Lo que
+- **En las marcas** (las claves: lo que de verdad se guarda) las catorce están a
+  **≤ 4.2°** de la medida, que es el encargo, y la cadera a **0.000 m**. Lo que
   queda es la diferencia deliberada, no error.
-- **Entre claves** la curva se separa más: p95 **2-8°** y peor instante
-  **4.6-17.4°** (el peor es el latigazo de `bigchopv2`, 2.83 s con 20 claves =
-  una clave cada 142 ms). Eso es el precio del tope de 20 claves, y es lo que
-  mide el test (p95 < 12°, máx < 25°).
+- **Entre claves** la curva se separa más: p95 **2.0-5.3°** y peor instante
+  **2.1-11.7°**. El único que se acerca al presupuesto de 12° es `heavy swing`
+  (4 s con un cambio medido de **64° por fotograma** en la mano; 20 claves). Aun
+  así queda en **11.7°**, dentro del presupuesto, y se midió que 28 claves lo
+  bajaría a 5.8° pero **no hace falta** para el criterio.
 - **La geometría** (dirección de húmero, antebrazo, fémur y tibia, calculada con
-  posiciones y no con los ejes del rest) está a **2-8° p95**: el gesto llega al
-  rig con las proporciones del M0, no con las de Kenshi.
+  posiciones y no con los ejes del rest) está a **1.2-4.4° p95**: el gesto llega
+  al rig con las proporciones del M0, no con las de Kenshi.
 - **No son los clips de siempre**: la mano se separa **0.40-1.08 m** y el torso
-  **13-32°** del clip de 5 poses en algún instante. Es otra animación, no un
+  **14-32°** del clip de 5 poses en algún instante. Es otra animación, no un
   retoque.
-- **Menos claves que el volcado**: 60-81 % menos (313 vs 780 en `chop down`, 400
+- **Menos claves que el volcado**: 33-87 % menos (313 vs 780 en `chop down`, 520
   vs 2.160 en `bigchopv2`). Nada de una clave por frame ni callbacks: solo
   `ROTATION_3D` (19) y `POSITION_3D` (1, la cadera).
+- **Los bloqueos son guardias**, no golpes: en `blk front hi`, `blk rear hi` y
+  `blk thrust` el pico de la mano cae en el último fotograma y el "golpe" coincide
+  con él. El test admite esa marca degenerada (`impact ≥ peak`) solo en esas seis
+  bases; en las de ataque exige `impact > peak`.
 
-### 3.2 Qué se reconstruye y qué no
+### 3.2 Presupuesto de claves: antes / después
+
+El tope subió **solo donde la medida lo pedía**. Antes todas iban a 20; ahora
+cada entrada de `CLIPS` declara su `max_keys`:
+
+| base | tope antes | tope ahora | claves antes | claves ahora | peor instante antes | peor instante ahora |
+|---|---:|---:|---:|---:|---:|---:|
+| `chop down` | 20 | 20 | 313 | 313 | 4.6° | 4.6° |
+| `chop left` | 20 | 20 | 331 | 331 | 6.4° | 6.4° |
+| `bigchopv2` | 20 | **26** | 400 | **520** | **17.4°** | **8.0°** |
+| `heavy downcut` | 20 | 20 | 400 | 400 | 7.3° | 7.3° |
+| `downward combo` | 20 | 20 | 400 | 400 | 8.9° | 8.9° |
+| `chop down static` | — | 20 | — | 306 | — | 5.0° |
+| `heavy swing` | — | 20 | — | 400 | — | 11.7° |
+| `desperate attack` | — | 20 | — | 294 | — | 4.6° |
+| 6 bloqueos | — | 20 | — | 1.480 | — | 2.1-7.5° |
+
+Coste medido: **+120 claves** en `bigchopv2` (400 → 520; 20 → 26 por track) y
+**2.480 claves** de las nueve bases nuevas. `chop down`/`chop left` no se
+inflaron: ya bajaban de 7° con 20. El presupuesto del test es
+`keys_total ≤ 20 tracks × max_keys` y `max_keys ≤ 30`; el máximo real es 26.
+
+### 3.3 Qué se reconstruye y qué no
 
 Se conservan: **duración exacta**, el reparto temporal del gesto (pico y golpe en
 su sitio), el plano del corte, la inclinación y el giro del torso, el descenso de
@@ -161,7 +199,9 @@ IK).
 
 | límite | cuánto | por qué |
 |---|---|---|
-| **tope de 20 claves** | peor instante 17.4° en `bigchopv2` | el latigazo del hacha recorre ~40° por fotograma a 24 fps; con una clave cada 142 ms la interpolación lineal no puede seguirlo. Subir a 26-30 claves bajaría el máx a ~10°, pero el encargo pide 12-20. |
+| **tope por clip** | `bigchopv2` 26; el resto 20 | el latigazo del hacha recorre ~40°/fotograma a 24 fps; con 20 claves (una cada 142 ms) la interpolación lineal no lo seguía y daba 17.4°. Con 24 ya baja a 10.7° y con 26 a 8.0° (medido); se elige 26 por margen. `heavy swing` llega a 11.7° con 20: no se sube. |
+| **presupuesto de claves** | ≤ 30 por track y ≤ 600 por clip | el encargo; el máximo real es 26 × 20 = 520 |
+| **cadencia** | hueco mediano ≤ 250 ms | un track con un tramo muerto dejaría la pose congelada; todas las bases quedan en 39-79 ms de mediana |
 | **pies que patinan** | igual que en todos los clips | no hay IK ni raíz; el pie sigue la rotación de la pierna |
 | **hoja sin calibrar** | — | el `BoneAttachment3D` es fijo: el plano de la hoja es el de la muñeca, y el twist de 2° es justo lo que lo separa del mod |
 | **topología del torso** | `hips→chest` y `chest→head` no son comparables (8-16°) | el Biped tiene `Spine`+`Spine1`+`Spine2` y el M0 `spine`+`chest`; la dirección a través de la cadena depende de longitudes que no coinciden. Por eso el test mide **segmentos de un solo hueso** |
@@ -188,19 +228,31 @@ var played: Animation = rt.retime_animation(anim)        # duración = playback_
 - `retimer_for` escala las fases del FCS por `duración / playback_s` porque el
   volcado está a velocidad nativa: `Downward cut` reproduce `chop down` a 0.967 /
   0.863 = 1.12×. Comprobado con todas las técnicas de `combat.json` que usan
-  estas cinco animaciones (**6 de las 44**; las de los mods usan otras bases).
+  estas bases (**16 de las 44**; los mods usan además `chop down static`,
+  `chop left`, `bigchopv2` y `downward combo`, y el selector los retimea igual).
 
 ## 6. Respaldo: el juego no depende del volcado
 
 `available()` cachea el `file_exists` y `fitted()` devuelve un clip de 5 poses
-(`clip_downward.gd`, `clip_lateral.gd`, `clip_bigchop.gd`, `clip_heavy.gd`,
-`clip_combo.gd`) con `fitted = false` y `reason`. El test lo comprueba poniendo
+según el `fallback` de `CLIPS` (`clip_downward.gd`, `clip_lateral.gd`,
+`clip_bigchop.gd`, `clip_heavy.gd`, `clip_combo.gd` o el sagital de
+`bone_clip.gd`) con `fitted = false` y `reason`. El test lo comprueba poniendo
 `CLIP_FIT_REFERENCE_DIR` a una carpeta inexistente, limpiando la cache y
-recargando. **Consecuencia honesta:** hoy el juego, sin el volcado, sigue
-jugando los clips de 5 poses; para que los densos lleguen a una máquina sin
-Kenshi hay que **destilar los números** (tabla de ángulos por clave, escrita por
-nosotros) a constantes del juego. Eso sería contenido propio y pasaría por el A/B
-como cualquier cambio de clip; este carril deja el camino medido y probado.
+recargando; se prueba con `chop down`, un bloqueo y `desperate attack`.
+**Consecuencia honesta:** hoy el juego, sin el volcado, sigue jugando los clips
+de 5 poses; para que los densos lleguen a una máquina sin Kenshi hay que
+**destilar los números** (tabla de ángulos por clave, escrita por nosotros) a
+constantes del juego. Eso sería contenido propio y pasaría por el A/B como
+cualquier cambio de clip; este carril deja el camino medido y probado.
+
+### 6.1 Por qué `desperate attack` se queda en el respaldo sagital
+
+Se midió su mano derecha respecto a la cadera: empieza **0.96 m adelante**, sube a
+**0.71 m** sobre la cadera en el pico (54 %) y cae a **0.09 m** en el golpe
+(55 %), sin cruzar el eje del cuerpo. No es lateral (`chop left` barre 0.24 m de
+lado) y su pico queda por debajo del **0.86 m** del descendente: es un tajo corto
+hacia adelante y abajo, así que el respaldo genérico (sagital) es el que menos
+miente. Con el volcado presente manda el clip denso, que es el que se juega.
 
 ## 7. Verificación
 
@@ -208,22 +260,24 @@ como cualquier cambio de clip; este carril deja el camino medido y probado.
 :: 1. test del generador (standalone; sin volcado sale 0 diciendo "no disponible")
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_clip_fit.gd
-:: == CLIP FIT OK ==  (177 checks)
+:: == CLIP FIT OK ==  (529 checks)
 
-:: 2. las suites del proyecto (este carril: 34 en verde, exit 0)
+:: 2. las suites del proyecto (36 en verde, exit 0)
 re.cmd game -Test
 ```
 
-Los 177 checks cubren: disponibilidad y parseo de los 5 volcados (30 huesos,
-19 mapeados, marcas del gesto); por animación: duración medida, 20 tracks (19 +
-cadera), paths reales, 12-20 claves por track, monotonía, cuaterniones unitarios,
-que no haya tracks de método/valor, menos claves que el volcado, **marcas < 5°**,
+Los 529 checks cubren: disponibilidad y parseo de los **14 volcados** (30 huesos,
+19 mapeados, marcas del gesto, respaldo declarado), que las 14 bases tengan
+técnica en `combat.json`; por animación: duración medida, 20 tracks (19 + cadera),
+paths reales, **12 hasta el tope del clip** (20 o 26), monotonía, cuaterniones
+unitarios, que no haya tracks de método/valor, menos claves que el volcado,
+**cadencia** (tracks de 0 a la duración, hueco mediano ≤ 250 ms), **marcas < 5°**,
 **cadera < 5 cm**, curva p95 < 12° y máx < 25°, segmentos p95 < 10° y máx < 20°,
 **`BonePose == claves`** (aplicar las claves a mano da la misma pose a < 1 mm),
 las diferencias deliberadas (twist de muñeca 0.8-5°, fémur al 97 %, claves
 desplazadas ≤ 1 %), y **distinto del clip de 5 poses** (mano > 0.15 m, torso >
-5°); más cache, respaldo y el retiming de las 6 técnicas de `combat.json` que
-usan estas bases.
+5°); más cache, respaldo y el retiming de las **16 técnicas de `combat.json`**
+que usan estas bases.
 
 ## 8. Qué falta
 
@@ -233,12 +287,17 @@ usan estas bases.
 2. **A/B ciego con los clips densos** (`re game -Play -AB`): esto mide parecido,
    no "se siente mejor"; y el A/B anterior salió sin evidencia justo porque los
    clips eran la misma plantilla.
-3. **Más bases**: `chop-down-static`, `desperate attack`, `heavy swing`,
-   `blk-*` y las de Nitoryu ya están volcadas en `re/kenshi/reference/`; añadir
-   una entrada a `CLIPS` y un respaldo basta.
-4. **Decidir el tope de claves**: 20 es el encargo; con 26-30 el peor instante de
-   `bigchopv2` bajaría de 17° a ~10°.
+3. ~~Más bases~~ — **hecho**: `chop down static`, `heavy swing`,
+   `desperate attack` y los seis bloqueos están en `CLIPS` con su respaldo y sus
+   529 checks. Las de Nitoryu que usan `chop down static`/`chop left` entran
+   solas por `animation`.
+4. ~~Decidir el tope de claves~~ — **hecho**: por clip en `CLIPS`; 26 en
+   `bigchopv2` baja el peor instante de 17.4° a 8.0°, el resto se queda en 20 y
+   todas las bases cumplen ≤ 12°.
 5. **Destilar a constantes** (§6) si los clips densos tienen que jugarse sin la
    referencia local.
 6. **IK de dos huesos** si se quiere que el paso deje de patinar y que el ancla
    del pie sea comparable.
+7. **Bloqueos en el selector**: hoy son densos por `animation`, pero su `clip`
+   sigue etiquetado `sagital` (la regla por nombre no distingue una guardia). Si
+   el A/B necesita comparar guardias, habrá que añadir una séptima clase.

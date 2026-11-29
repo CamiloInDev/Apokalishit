@@ -9,7 +9,7 @@ extends RefCounted
 ## a mano. Se parecen al gesto, pero el reparto temporal es el de una plantilla y
 ## el A/B ciego salio sin evidencia (18 pares -> 9/9, p = 1.0): al ojo son "la
 ## misma animacion". Este archivo cambia la fuente: en vez de elegir poses, MUESTREA
-## la trayectoria medida y escribe 12-20 claves por hueso.
+## la trayectoria medida y escribe 12-26 claves por hueso.
 ##
 ## LEGAL (regla 1 de `CLAUDE.md`)
 ## -----------------------------
@@ -30,7 +30,8 @@ extends RefCounted
 ## 2. `_split_times()` elige los instantes de cada CADENA partiendo el intervalo
 ##    de mayor error (subdivision adaptativa): donde la interpolacion se separa
 ##    mas de la medida se mete otra clave. El cuello se queda en 12; el brazo y
-##    la muneca del latigazo llegan a 20.
+##    la muneca del latigazo llegan al tope del clip (`max_keys` de `CLIPS`:
+##    20 en casi todas, 26 en `bigchopv2`).
 ## 3. `_our_world()` convierte esos deltas mundiales en poses de NUESTRO rig:
 ##    `W = delta * W_rest` y `L = W(padre)^-1 * W`, la misma cadena que
 ##    `reference_clip.gd`, resuelta sobre el `Skeleton3D` vivo. El padre se lee
@@ -50,11 +51,14 @@ extends RefCounted
 ## devuelve el clip de 5 poses.
 ##
 ## Convenio de nombres: la clave es el nombre de la ANIMACION BASE de Kenshi
-## (`chop down`, `chop left`, `bigchopv2`, `heavy downcut`, `downward combo`),
-## no el de la tecnica del FCS.
+## (`chop down`, `chop left`, `bigchopv2`, `heavy downcut`, `downward combo`,
+## `chop down static`, `heavy swing`, `desperate attack` y los seis bloqueos),
+## no el de la tecnica del FCS. Las claves van en MINUSCULAS: es el campo
+## `animation` de la tecnica.
 
 const BP := preload("res://scripts/bone_pose.gd")
 const RT := preload("res://scripts/retiming.gd")
+const BC := preload("res://scripts/bone_clip.gd")
 const CD := preload("res://scripts/clip_downward.gd")
 const CL := preload("res://scripts/clip_lateral.gd")
 const CB := preload("res://scripts/clip_bigchop.gd")
@@ -64,13 +68,33 @@ const CC := preload("res://scripts/clip_combo.gd")
 const REFERENCE_DIR_ENV := "CLIP_FIT_REFERENCE_DIR"
 const REFERENCE_DIR_ENV_ALT := "MCA_REFERENCE_DIR"
 
-## Animacion base -> archivo del volcado y clip de 5 poses que hace de respaldo.
+## Animacion base -> archivo del volcado, clip de 5 poses que hace de respaldo y
+## TOPE DE CLAVES por track. El tope es por clip y esta medido (ver
+## `docs/m0-clip-fit.md` §3.2): `chop down`/`chop left` ya bajan de 7° con 20 y
+## no se inflan; `bigchopv2` (2.83 s de latigazo) pide 26 para bajar de 12°
+## (17.4° con 20). `heavy swing` llega a 11.7° con 20; no se sube.
 const CLIPS := {
-	"chop down": {"file": "chop-down.json", "fallback": "downward"},
-	"chop left": {"file": "chop-left.json", "fallback": "lateral"},
-	"bigchopv2": {"file": "bigchopv2.json", "fallback": "bigchop"},
-	"heavy downcut": {"file": "heavy-downcut.json", "fallback": "heavy"},
-	"downward combo": {"file": "downward-combo.json", "fallback": "combo"},
+	"chop down": {"file": "chop-down.json", "fallback": "downward", "max_keys": 20},
+	"chop left": {"file": "chop-left.json", "fallback": "lateral", "max_keys": 20},
+	"bigchopv2": {"file": "bigchopv2.json", "fallback": "bigchop", "max_keys": 26},
+	"heavy downcut": {"file": "heavy-downcut.json", "fallback": "heavy", "max_keys": 20},
+	"downward combo": {"file": "downward-combo.json", "fallback": "combo", "max_keys": 20},
+	"chop down static": {"file": "chop-down-static.json", "fallback": "downward", "max_keys": 20},
+	# `heavy swing` tiene un cambio medido de 64 grados por fotograma: el
+	# desplazamiento deliberado de claves (0.2 % de 4 s = 8 ms) se notaba 7.6
+	# grados en las marcas, asi que este clip usa 0.02 % (0.8 ms).
+	"heavy swing": {"file": "heavy-swing.json", "fallback": "heavy", "max_keys": 20,
+			"time_wobble": 0.0002},
+	# `desperate attack` mide un tajo hacia adelante y abajo (mano 0.71 m sobre la
+	# cadera en el pico, 0.09 m en el golpe): no es lateral y no sube como el
+	# descendente de 0.86 m, asi que su respaldo se queda en el sagital.
+	"desperate attack": {"file": "desperate-attack.json", "fallback": "sagital", "max_keys": 20},
+	"blk front hi": {"file": "blk-front-hi.json", "fallback": "sagital", "max_keys": 20},
+	"blk rear hi": {"file": "blk-rear-hi.json", "fallback": "sagital", "max_keys": 20},
+	"blk rear left": {"file": "blk-rear-left.json", "fallback": "sagital", "max_keys": 20},
+	"blk right": {"file": "blk-right.json", "fallback": "sagital", "max_keys": 20},
+	"blk thrust": {"file": "blk-thrust.json", "fallback": "sagital", "max_keys": 20},
+	"block left upper": {"file": "block-left-upper.json", "fallback": "sagital", "max_keys": 20},
 }
 
 const FALLBACKS := {
@@ -79,6 +103,7 @@ const FALLBACKS := {
 	"bigchop": CB,
 	"heavy": CH,
 	"combo": CC,
+	"sagital": BC,
 }
 
 ## Nuestro rig (20 huesos) -> Biped del volcado (30 huesos). `root` no se mapea:
@@ -108,8 +133,9 @@ const MAPPING := {
 	"foot.R": "Bip01 R Foot",
 }
 
-## Claves por track: el encargo pide 12-20 (no una por frame; el volcado trae
-## 26-72 por hueso a 24 fps).
+## Claves por track: el encargo pide 12-30 (no una por frame; el volcado trae
+## 26-101 por hueso a 24 fps). El minimo es comun; el maximo es por clip
+## (`max_keys` en `CLIPS`) porque no todas las bases necesitan lo mismo.
 const MIN_KEYS := 12
 const MAX_KEYS := 20
 ## Tolerancia de la subdivision: por debajo de esto el hueso no pide mas claves.
@@ -574,11 +600,14 @@ static func _max_error(qs: Array, cands: Array, sel: Array[int]) -> float:
 	return worst
 
 
-## Claves interiores desplazadas hasta +-0.2 % de la duracion, con una funcion
+## Claves interiores desplazadas hasta +-`wobble` de la duracion, con una funcion
 ## SUAVE del tiempo (no por indice): dos huesos de cadenas distintas con claves
 ## casi simultaneas reciben casi el mismo desplazamiento y no se descentran. La
-## amplitud se acota para no reordenar claves.
-static func _wobble_times(times: Array[float], duration: float) -> Array[float]:
+## amplitud se acota para no reordenar claves. El clip puede pedir una amplitud
+## menor (`time_wobble` en `CLIPS`): en un latigazo de 64 grados por fotograma el
+## 0.2 % se nota demasiado.
+static func _wobble_times(times: Array[float], duration: float,
+		wobble: float = TIME_WOBBLE) -> Array[float]:
 	var out: Array[float] = []
 	var n := times.size()
 	for k in n:
@@ -588,7 +617,7 @@ static func _wobble_times(times: Array[float], duration: float) -> Array[float]:
 			continue
 		var gap_prev: float = t - float(times[k - 1])
 		var gap_next: float = float(times[k + 1]) - t
-		var amp := minf(TIME_WOBBLE * duration, 0.25 * minf(gap_prev, gap_next))
+		var amp := minf(wobble * duration, 0.25 * minf(gap_prev, gap_next))
 		var phase := TAU * 3.0 * t / maxf(duration, 1e-6)
 		out.append(t + amp * sin(phase))
 	return out
@@ -735,7 +764,8 @@ static func _created_world(rig: Dictionary, anim: Animation, created: Dictionary
 static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String,
 		opts: Dictionary = {}) -> Dictionary:
 	var min_keys := int(opts.get("min_keys", MIN_KEYS))
-	var max_keys := int(opts.get("max_keys", MAX_KEYS))
+	var entry: Dictionary = CLIPS.get(animation_name, {})
+	var max_keys := int(opts.get("max_keys", entry.get("max_keys", MAX_KEYS)))
 	var forced := int(opts.get("keys", 0))
 	if forced > 0:
 		min_keys = clampi(forced, 3, MAX_KEYS)
@@ -773,6 +803,7 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 	var keys_total := 0
 
 	# Una rejilla por cadena, compartida por sus huesos (ver `CHAINS`).
+	var wobble := float(entry.get("time_wobble", TIME_WOBBLE))
 	var grids := {}
 	var chain_of := {}
 	for chain in CHAINS:
@@ -791,7 +822,7 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 	for chain_index in [0, 3, 4, 1, 2]:
 		var chain: Array = CHAINS[chain_index]
 		var times: Array[float] = grids[String(chain[0])]
-		var key_times := _wobble_times(times, float(ref["duration"]))
+		var key_times := _wobble_times(times, float(ref["duration"]), wobble)
 		for our_name_v in chain:
 			var our_name := String(our_name_v)
 			if not rig["index"].has(our_name):
@@ -824,7 +855,7 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 	var hips := int(rig["hips"])
 	if hips >= 0:
 		var hips_times: Array[float] = grids["hips"]
-		var hips_keys := _wobble_times(hips_times, float(ref["duration"]))
+		var hips_keys := _wobble_times(hips_times, float(ref["duration"]), wobble)
 		var ti := anim.add_track(Animation.TYPE_POSITION_3D)
 		anim.track_set_path(ti, NodePath("%s:hips" % skeleton_path))
 		anim.track_set_interpolation_type(ti, Animation.INTERPOLATION_LINEAR)

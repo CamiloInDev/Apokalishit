@@ -8,44 +8,44 @@ extends SceneTree
 ## "referencia no disponible" y sale 0, igual que `test_reference_clip.gd`.
 ##
 ## Que comprueba, por cada animacion base (`chop down`, `chop left`, `bigchopv2`,
-## `heavy downcut`, `downward combo`):
+## `heavy downcut`, `downward combo`, `chop down static`, `heavy swing`,
+## `desperate attack` y los seis bloqueos):
 ##   1. DURACION: la del volcado, no la del clip de 5 poses.
-##   2. CLAVES: 12-20 por track (el encargo), monotonas, cuaterniones unitarios,
-##      20 tracks (19 de rotacion + la posicion de la cadera), sin tracks de
-##      metodo ni de valor (nada de callbacks por frame), y todos los paths
-##      apuntan a huesos reales.
+##   2. CLAVES: 12 hasta el tope del clip (20 o 26), monotonas, cuaterniones
+##      unitarios, 20 tracks (19 de rotacion + la posicion de la cadera), sin
+##      tracks de metodo ni de valor (nada de callbacks por frame), y todos los
+##      paths apuntan a huesos reales.
 ##   3. MARCAS: en CADA clave, el mundo que sale del clip (reproduciendolo en el
 ##      Skeleton3D) contra la referencia en el instante que se muestreo para ese
-##      hueso: < 5 grados. La cadera, a < 0.05 m.
+##      hueso: < 5 grados. La cadera, a < 0.05 m. En los bloqueos el pico y el
+##      golpe pueden coincidir con el final de la guardia (marca degenerada).
 ##   4. CURVA: a 41 tiempos uniformes, el delta de orientacion de cada hueso
-##      contra la referencia (p95 < 10 grados, max < 22) y la direccion de los
-##      segmentos de un solo hueso (p95 < 8, max < 16). Esto mide lo que se
+##      contra la referencia (p95 < 12 grados, max < 25) y la direccion de los
+##      segmentos de un solo hueso (p95 < 10, max < 20). Esto mide lo que se
 ##      pierde entre claves, no solo en ellas.
-##   5. BONEPOSE: aplicar a mano las claves (`rest * R` sobre el Skeleton3D)
+##   5. CADENCIA: cada track empieza en 0, acaba en la duracion y su hueco
+##      mediano es <= 0.25 s (ninguna base queda con un tramo muerto).
+##   6. BONEPOSE: aplicar a mano las claves (`rest * R` sobre el Skeleton3D)
 ##      da la misma pose que reproducir el clip, en la mano, el pecho y la
 ##      cadera, a < 1 mm.
-##   6. DIFERENCIAS DELIBERADAS: la muneca lleva ~2 grados de twist (orientacion
+##   7. DIFERENCIAS DELIBERADAS: la muneca lleva ~2 grados de twist (orientacion
 ##      distinta, direccion intacta), el femur va al 97 % (paso mas corto), las
 ##      claves interiores se desplazan +-0.2 % (<= 1 %) y la cadera al 98 %.
-##   7. DISTINTO DEL CLIP DE 5 POSES: la mano se separa > 0.15 m y el torso
+##   8. DISTINTO DEL CLIP DE 5 POSES: la mano se separa > 0.15 m y el torso
 ##      > 5 grados en algun instante (son clips de verdad distintos).
-##   8. CACHE: la segunda llamada devuelve el MISMO `Animation` (no reconstruye).
-##   9. RESPALDO: sin carpeta de referencia, `fitted` devuelve el clip de 5 poses
+##   9. CACHE: la segunda llamada devuelve el MISMO `Animation` (no reconstruye).
+##  10. RESPALDO: sin carpeta de referencia, `fitted` devuelve el clip de 5 poses
 ##      con `fitted = false` y no revienta.
+##  11. RETIMING: las tecnicas de `combat.json` que usan estas bases se retimean
+##      a su `playback_s` sin perder tracks ni monotonias.
 
 const MODEL := "res://assets/models/m0_mannequin.glb"
 const CF := preload("res://scripts/clip_fit.gd")
 const CM := preload("res://scripts/clip_measure.gd")
-const CD := preload("res://scripts/clip_downward.gd")
-const CL := preload("res://scripts/clip_lateral.gd")
-const CB := preload("res://scripts/clip_bigchop.gd")
-const CH := preload("res://scripts/clip_heavy.gd")
-const CC := preload("res://scripts/clip_combo.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
 ## Umbrales. Los dos primeros son el encargo; los demas son la vara que se midio
-## en esta rama con margen (ver `docs/m0-clip-fit.md` §4): medido p95 2.2-8.1,
-## max 4.6-17.4 y segmentos max 3.2-11.7, asi que queda ~40 % de holgura.
+## en esta rama con margen (ver `docs/m0-clip-fit.md` §4).
 const MARK_TOL := 5.0        # grados, delta en las marcas
 const HIPS_TOL := 0.05       # metros, altura de la cadera
 const CURVE_P95 := 12.0      # grados, entre claves
@@ -56,12 +56,20 @@ const DIFF_HAND := 0.15      # metros, contra el clip de 5 poses
 const DIFF_TORSO := 5.0      # grados
 const BONEPOSE_TOL := 0.001  # metros
 const KEY_MIN := 12
-const KEY_MAX := 20
+const KEY_MAX := 30          # tope absoluto; el de cada clip esta en `CLIPS`
+const CADENCE_MAX := 0.25    # segundos, hueco mediano maximo entre claves
 const DUR_TOL := 0.002
 const TWIST_MIN := 0.8       # grados de diferencia deliberada en la muneca
 const TWIST_MAX := 5.0
 const STEP_RATIO_MIN := 0.90 # femur: 0.97 +/- margen
 const STEP_RATIO_MAX := 0.995
+
+## Bases de bloqueo: su "gesto" es una guardia, no un golpe; el pico de la mano
+## y el golpe pueden caer al final (marca degenerada) y el test lo admite.
+const BLOCK_BASES := [
+	"blk front hi", "blk rear hi", "blk rear left", "blk right", "blk thrust",
+	"block left upper",
+]
 
 ## Segmentos de UN SOLO hueso en los dos rigs: la direccion sale de las
 ## posiciones, asi que es una vara independiente del retarget.
@@ -127,11 +135,11 @@ func _run() -> void:
 	await _test_fallback()
 
 	print("\n== resumen ==")
-	print("  %-15s %6s %6s %7s %6s %6s %6s %6s"
-			% ["clip", "dur", "claves", "fuente", "marcas", "p95", "max", "vs5p"])
+	print("  %-19s %6s %6s %5s %7s %6s %6s %6s %6s"
+			% ["clip", "dur", "claves", "tope", "fuente", "marcas", "p95", "max", "vs5p"])
 	for row in summary:
-		print("  %-15s %6.3f %6d %7d %6.2f %6.2f %6.2f %6.2f"
-				% [row.clip, row.dur, row.keys, row.source, row.marks,
+		print("  %-19s %6.3f %6d %5d %7d %6.2f %6.2f %6.2f %6.2f"
+				% [row.clip, row.dur, row.keys, row.cap, row.source, row.marks,
 				row.p95, row.max, row.diff])
 	print("\n%d checks" % checks)
 	if failures == 0:
@@ -147,8 +155,12 @@ func _test_available() -> void:
 	print("\n-- disponibilidad --")
 	for name in CF.clips():
 		var path := CF.reference_path(String(name))
+		var entry: Dictionary = CF.CLIPS[String(name)]
 		_check(CF.available(String(name)), "%s tiene volcado (%s)"
 				% [name, path.get_file()])
+		_check(CF.FALLBACKS.has(String(entry.get("fallback", ""))),
+				"%s tiene un respaldo de 5 poses (%s)"
+				% [name, String(entry.get("fallback", ""))])
 		var data: Dictionary = CF.load_reference(String(name))
 		_check(not data.is_empty(), "%s se parsea" % name)
 		_check(float(data.get("duration", 0.0)) > 0.2,
@@ -159,12 +171,25 @@ func _test_available() -> void:
 		_check((data.get("mapped", {}) as Dictionary).size() == CF.MAPPING.size(),
 				"%s mapea los 19 huesos del M0" % name)
 		var marks: Dictionary = data.get("marks", {})
-		_check(float(marks.get("peak_frac", -1.0)) > 0.0
-				and float(marks.get("peak_frac", -1.0)) < 1.0,
-				"%s marca el pico (%.0f %%)" % [name, 100.0 * float(marks.get("peak_frac", 0.0))])
-		_check(float(marks.get("impact_frac", -1.0)) > float(marks.get("peak_frac", 0.0)),
-				"%s marca el golpe DESPUES del pico (%.0f %%)"
-				% [name, 100.0 * float(marks.get("impact_frac", 0.0))])
+		var peak := float(marks.get("peak_frac", -1.0))
+		var impact := float(marks.get("impact_frac", -1.0))
+		_check(peak > 0.0 and peak <= 1.0,
+				"%s marca el pico (%.0f %%)" % [name, 100.0 * peak])
+		# en una guardia el pico puede ser el ultimo fotograma; en un golpe no
+		var marks_ok := impact >= peak - 1e-6
+		if not BLOCK_BASES.has(String(name)):
+			marks_ok = marks_ok and impact > peak
+		_check(marks_ok, "%s marca el golpe despues del pico (%.0f %%)"
+				% [name, 100.0 * impact])
+	# las 14 bases tienen al menos una tecnica en los JSON
+	var used := {}
+	for t in DATA.load_all():
+		var animation := String((t as Dictionary).get("animation", "")).to_lower()
+		if CF.CLIPS.has(animation):
+			used[animation] = true
+	_check(used.size() == CF.clips().size(),
+			"las %d bases tienen tecnica en combat.json (%d)"
+			% [CF.clips().size(), used.size()])
 
 
 # --- una animacion ----------------------------------------------------------
@@ -217,16 +242,41 @@ func _test_clip(name: String) -> void:
 	_check(bad_paths == 0, "todos los paths apuntan a huesos reales (%d mal)" % bad_paths)
 	_check(mono_bad == 0, "claves monotonas en todos los tracks (%d mal)" % mono_bad)
 	_check(unit_bad == 0, "cuaterniones unitarios (%d mal)" % unit_bad)
+	var cap := int((CF.CLIPS[name] as Dictionary).get("max_keys", KEY_MAX))
 	var min_keys: int = counts.min()
 	var max_keys: int = counts.max()
-	_check(min_keys >= KEY_MIN and max_keys <= KEY_MAX,
-			"12-20 claves por track (medido %d..%d)" % [min_keys, max_keys])
+	_check(min_keys >= KEY_MIN and max_keys <= cap,
+			"12-%d claves por track, tope del clip (medido %d..%d)"
+			% [cap, min_keys, max_keys])
 	_check(int(fit.keys_total) == keys_total,
 			"el resumen cuenta las mismas claves (%d)" % keys_total)
+	_check(keys_total <= 20 * cap,
+			"presupuesto de claves <= 20 tracks x %d (%d)" % [cap, keys_total])
 	_check(keys_total < int(fit.source_keys),
 			"menos claves que el volcado: %d vs %d (%.0f %% menos)"
 			% [keys_total, int(fit.source_keys),
 			100.0 * (1.0 - float(keys_total) / float(fit.source_keys))])
+
+	# cadencia: cada track cubre el clip entero y no deja un tramo muerto
+	var cadence_bad := 0
+	var worst_gap := 0.0
+	for bone in fit.tracks:
+		var kt: Array = (fit.tracks[bone] as Dictionary).key_times
+		if kt.is_empty() or absf(float(kt[0])) > 1e-5 \
+				or absf(float(kt[kt.size() - 1]) - float(anim.length)) > DUR_TOL:
+			cadence_bad += 1
+			continue
+		var gaps := []
+		for k in range(1, kt.size()):
+			gaps.append(float(kt[k]) - float(kt[k - 1]))
+		gaps.sort()
+		var median := float(gaps[gaps.size() / 2])
+		worst_gap = maxf(worst_gap, median)
+		if median > CADENCE_MAX:
+			cadence_bad += 1
+	_check(cadence_bad == 0,
+			"cadencia: tracks de 0 a %.3f s, hueco mediano max %.0f ms (<= %.0f)"
+			% [float(anim.length), 1000.0 * worst_gap, 1000.0 * CADENCE_MAX])
 	var kinds_ok := true
 	for ti in anim.get_track_count():
 		var type := anim.track_get_type(ti)
@@ -238,8 +288,10 @@ func _test_clip(name: String) -> void:
 	var marks: Dictionary = fit.marks
 	var impact: float = float(marks.get("impact_frac", 0.0))
 	var peak: float = float(marks.get("peak_frac", 0.0))
-	_check(peak > 0.05 and impact > peak and impact <= 1.0,
-			"marcas del gesto dentro del clip (pico %.0f %%, golpe %.0f %%)"
+	var marks_ok := peak > 0.05 and peak <= 1.0 and impact >= peak
+	if not BLOCK_BASES.has(name):
+		marks_ok = marks_ok and impact > peak
+	_check(marks_ok, "marcas del gesto dentro del clip (pico %.0f %%, golpe %.0f %%)"
 			% [100.0 * peak, 100.0 * impact])
 
 	# --- marcado en el Skeleton3D ---
@@ -373,8 +425,15 @@ func _test_clip(name: String) -> void:
 			step_ratio = CF.angle_deg(got, rest_q) / maxf(ref_angle, 1e-6)
 	print("  paso: femur al %.3f del recorrido medido (mayor %.0f grados)"
 			% [step_ratio, step_ref_angle])
-	_check(step_ratio >= STEP_RATIO_MIN and step_ratio <= STEP_RATIO_MAX,
-			"el femur recorre el 97 %% del paso medido (ratio %.3f)" % step_ratio)
+	if step_ref_angle > 1.0:
+		_check(step_ratio >= STEP_RATIO_MIN and step_ratio <= STEP_RATIO_MAX,
+				"el femur recorre el 97 %% del paso medido (ratio %.3f)" % step_ratio)
+	else:
+		# en una guardia (o un clip sin paso) el femur no gira: no hay paso que
+		# medir y exigir el 97 % de 0 grados seria una division por cero
+		_check(step_ref_angle <= 1.0,
+				"el femur no se mueve en este clip (%.1f grados): sin paso que medir"
+				% step_ref_angle)
 
 	# --- distinto del clip de 5 poses ---
 	var fallback_anim := _fallback_animation(name)
@@ -411,7 +470,7 @@ func _test_clip(name: String) -> void:
 
 	summary.append({
 		"clip": name, "dur": float(fit.duration), "keys": keys_total,
-		"source": int(fit.source_keys), "marks": marks_worst,
+		"cap": cap, "source": int(fit.source_keys), "marks": marks_worst,
 		"p95": p95, "max": worst, "diff": diff_hand,
 	})
 
@@ -517,38 +576,37 @@ func _test_cache() -> void:
 
 func _test_fallback() -> void:
 	print("\n-- respaldo sin referencia --")
-	var name := "chop down"
-	var five := _fallback_animation(name)
+	var names := ["chop down", "blk front hi", "desperate attack"]
+	var fives := {}
+	for name in names:
+		fives[name] = _fallback_animation(name)
 	OS.set_environment(CF.REFERENCE_DIR_ENV, "res://no-existe-clip-fit")
 	CF.clear_cache()
-	_check(not CF.available(name), "sin la carpeta, `available` dice que no")
-	var fit: Dictionary = CF.fitted(sk, skel_path, name)
-	_check(not bool(fit.fitted), "`fitted` avisa de que es el respaldo")
-	_check(fit.anim != null and fit.anim.get_track_count() == five.get_track_count(),
-			"devuelve el clip de 5 poses (%d tracks)" % fit.anim.get_track_count())
-	_check(absf(float(fit.duration) - float(five.length)) < 1e-6,
-			"con la duracion del clip de 5 poses (%.3f s)" % float(fit.duration))
+	for name in names:
+		_check(not CF.available(name), "sin la carpeta, `available(%s)` dice que no" % name)
+		var fit: Dictionary = CF.fitted(sk, skel_path, name)
+		_check(not bool(fit.fitted), "%s: `fitted` avisa de que es el respaldo" % name)
+		_check(fit.anim != null
+				and fit.anim.get_track_count() == (fives[name] as Animation).get_track_count(),
+				"%s: devuelve el clip de 5 poses (%d tracks)"
+				% [name, fit.anim.get_track_count()])
+		_check(absf(float(fit.duration) - float((fives[name] as Animation).length)) < 1e-6,
+				"%s: con la duracion del clip de 5 poses (%.3f s)"
+				% [name, float(fit.duration)])
 	OS.set_environment(CF.REFERENCE_DIR_ENV, "")
 	CF.clear_cache()
-	var again: Dictionary = CF.fitted(sk, skel_path, name)
-	_check(bool(again.fitted), "al volver la referencia, se reconstruye otra vez")
-	_check(CF.available(name), "y `available` vuelve a decir que si")
+	for name in names:
+		var again: Dictionary = CF.fitted(sk, skel_path, name)
+		_check(bool(again.fitted), "%s: al volver la referencia, se reconstruye" % name)
+		_check(CF.available(name), "%s: `available` vuelve a decir que si" % name)
 
 
 # --- utilidades -------------------------------------------------------------
 
 func _fallback_animation(name: String) -> Animation:
-	match name:
-		"chop down":
-			return CD.source_animation(sk, skel_path)
-		"chop left":
-			return CL.source_animation(sk, skel_path)
-		"bigchopv2":
-			return CB.source_animation(sk, skel_path)
-		"heavy downcut":
-			return CH.source_animation(sk, skel_path)
-		_:
-			return CC.source_animation(sk, skel_path)
+	var entry: Dictionary = CF.CLIPS.get(name, {})
+	var fb := String(entry.get("fallback", "sagital"))
+	return CF.FALLBACKS[fb].source_animation(sk, skel_path)
 
 
 ## Delta de rotacion de cada hueso del M0 en el mundo, respecto al rest.
