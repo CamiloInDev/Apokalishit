@@ -64,6 +64,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Armadura por piezas**: 5 slots reales (head/body/legs/feet/shirt), una pieza
   por parte por cobertura, stun por pieza; HP 150 a escala del daño nuevo
   (94 checks, `game/scripts/fighter.gd`).
+- **MedicalSystem medido**: no hay tirada de parte; la técnica trae `limb`
+  (4 = sin parte), KO a −25 con 75 s y piernas/brazos por bitmask
+  (`docs/m1-formula-ghidra-3.md`).
 - **Armadura y reach medidos**: tabla clase×material y `reach = 0.05 × length`
   integrados en `damage.gd` (`docs/m1-formula-ghidra-2.md`).
 - **Retarget de referencia**: clip de MCA a nuestro rig (19/20 huesos, arcos y

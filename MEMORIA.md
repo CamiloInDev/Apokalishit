@@ -32,6 +32,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Retarget de referencia | ✅ clip de MCA a nuestro rig: 19/20 huesos, arcos y tiempos exactos (37 checks) | `scripts/retarget_mca.py`, `docs/anim-retarget.md` |
 | Facciones/IA M2 | ✅ 103 facciones, 967 escuadras y 220 paquetes de IA; 87 checks | `game/data/factions.json`, `squads.json`, `ai_packages.json`, `docs/m2-facciones.md` |
 | Armadura por piezas | ✅ 5 slots reales, selección por cobertura, stun por pieza; 94 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
+| MedicalSystem (Ghidra) | ✅ sin tirada de parte: la técnica trae `limb` (4 = sin parte); KO a −25 y 75 s; piernas por bitmask | `docs/m1-formula-ghidra-3.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
 | Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
@@ -375,6 +376,7 @@ el juego.
 | 2026-11-29 | **Armadura y reach** (carril V): tabla clase×material en `damage.gd` (katana 15 → 14.4 cloth / 3.5 plate), slot 8, calidad y `reach` en metros; 255 checks |
 | 2026-11-29 | **Clip lateral** (carril W): `katana_kiriharai` medido (1.667 s, pico 59.4 %, arco 0.89 m); clip propio de 13 tracks, arco 0.75 m, 75 checks. Se elige por técnica en AA |
 | 2026-11-29 | **Armadura por piezas** (carril J++): 5 slots reales, una pieza por parte por cobertura, stun por pieza; HP 150 a escala del daño nuevo; 94 checks |
+| 2026-11-29 | **MedicalSystem** (carril X): no hay tirada de parte; la técnica trae `limb` (4 = sin parte); KO por sangre a −25 con 75 s; piernas/brazos por bitmask; `knockout time base` no se usa |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
