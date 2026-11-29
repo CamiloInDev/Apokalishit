@@ -110,8 +110,8 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 - Facciones, relaciones, escuadras (`factions.csv`, `AI_TASK`, `AI_PACKAGE`)
   - [x] Volcado completo: 103 facciones, 967 escuadras, 220 paquetes y 202
         relaciones, con validador y modelo `faction.gd` (`docs/m2-facciones.md`).
-  - [x] Árbitro de IA: composición, líder, `attack_slots` y goals
-        (`game/scripts/ai_director.gd`, 109 checks).
+  - [x] Árbitro de IA: composición, líder, `attack_slots` medidos (1 + racial)
+        y topes 10/30 (`game/scripts/ai_director.gd`, 133 checks).
   - [ ] Tabla de enums de `AI_TASK`, estado de mundo y árbitro de ataque.
 - Economía y comercio (`VENDOR_LIST`, precios)
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)

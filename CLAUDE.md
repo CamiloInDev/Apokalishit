@@ -79,8 +79,9 @@ tiempos y fórmulas, y se reimplementa.
   202 relaciones (`game/data/factions.json`, `squads.json`, `ai_packages.json`,
   `docs/m2-facciones.md`); falta la tabla de enums de `AI_TASK` y el estado de
   mundo.
-- **Árbitro de IA**: composición por facción/rol, líder, `attack_slots` y goals
-  (`game/scripts/ai_director.gd`, `docs/m2-ia.md`, 109 checks).
+- **Árbitro de IA**: composición por facción/rol, líder, `attack_slots` medidos
+  (1 + racial; beak 3, leviathan 4) y topes 10/30 (`game/scripts/ai_director.gd`,
+  `docs/m2-ia.md`, 133 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

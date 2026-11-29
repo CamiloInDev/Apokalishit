@@ -33,7 +33,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Facciones/IA M2 | ✅ 103 facciones, 967 escuadras y 220 paquetes de IA; 87 checks | `game/data/factions.json`, `squads.json`, `ai_packages.json`, `docs/m2-facciones.md` |
 | Armadura por piezas | ✅ 5 slots reales, selección por cobertura, stun por pieza; 94 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | MedicalSystem (Ghidra) | ✅ sin tirada de parte: la técnica trae `limb` (4 = sin parte); KO a −25 y 75 s; piernas por bitmask | `docs/m1-formula-ghidra-3.md` |
-| IA de escuadra M2 | ✅ composición por facción/rol, líder, slots y goals; 109 checks | `game/scripts/ai_director.gd`, `docs/m2-ia.md` |
+| IA de escuadra M2 | ✅ composición, líder, slots medidos (1 + racial) y topes 10/30; 133 checks | `game/scripts/ai_director.gd`, `docs/m2-ia.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
 | Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
@@ -381,6 +381,7 @@ el juego.
 | 2026-11-29 | **MedicalSystem** (carril X): no hay tirada de parte; la técnica trae `limb` (4 = sin parte); KO por sangre a −25 con 75 s; piernas/brazos por bitmask; `knockout time base` no se usa |
 | 2026-11-29 | **Árbitro de IA** (carril Z): composición por facción/rol, líder, `attack_slots` (3 provisional + raciales) y goals; 109 checks |
 | 2026-11-29 | **Selector de clip** (carril AA): 14 técnicas laterales (2 base + 12 Nitoryu) usan `ClipLateral`; arena y A/B anotan `clip`; 89 checks |
+| 2026-11-29 | **Slots y topes medidos** (carril Z+): `max num attack slots` = 1 (humano; beak 3, leviathan 4), tope de escuadra 10, facción 30; 133 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -96,6 +96,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 15:25 | J+++ | **en curso**: exportar `limb` a `combat.json`/`combat_mods.json` y usarlo en la arena; KO 75 s. |
 | 2026-11-29 15:40 | Z | **integrado** en `main` (`f51ef04`): árbitro de IA (109 checks), suite 14. |
 | 2026-11-29 16:00 | AA | **integrado** en `main` (`14819d1`): selector sagital/lateral (89 checks), suite 15. |
+| 2026-11-29 16:15 | Z+ | **integrado** en `main` (`075674d`): slots 1+racial y topes 10/30 medidos; 133 checks. |
 
 ## Datos de trabajo en `lane-b`
 
