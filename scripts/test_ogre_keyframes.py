@@ -228,8 +228,24 @@ def test_reference() -> None:
         print("  (se saltan los JSON de reference)")
         return
     sk = ok.parse_skeleton(SKEL)
-    files = [p for p in REF.glob("*.json")
-             if p.name not in ("index.json", "medidas.json")]
+    # En `reference/` conviven otros volcados que NO son de este parser: los de
+    # MCA (`mca_*`, claves `clip`/`bones`) y los de la comparacion de clips
+    # (`ours_*`, `mca_*_rig`, claves `measures`). Los de aqui son los unicos que
+    # traen keyframes de OGRE (`keyframe_count` + `tracks`).
+    files = []
+    skipped = 0
+    for p in REF.glob("*.json"):
+        if p.name in ("index.json", "medidas.json"):
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            skipped += 1
+            continue
+        if "keyframe_count" not in data or "tracks" not in data:
+            skipped += 1
+            continue
+        files.append(p)
     if not files:
         print("  (no hay JSON volcados)")
         return
@@ -246,7 +262,8 @@ def test_reference() -> None:
         qs = [k[1] for keys in data["tracks"].values() for k in keys["keys"]]
         bad = sum(1 for q in qs if abs(sum(v * v for v in q) - 1.0) > 2e-3)
         check(bad == 0, f"{path.name}: cuaterniones unitarios")
-    print(f"  JSON de referencia comprobados: {len(files)}")
+    print(f"  JSON de referencia comprobados: {len(files)}"
+          + (f" (saltados {skipped} de otros volcados)" if skipped else ""))
 
     medidas = REF / "medidas.json"
     if medidas.exists():
