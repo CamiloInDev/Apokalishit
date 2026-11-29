@@ -90,7 +90,8 @@ func _test_damage_applied() -> void:
 	var katana := DMG.weapon_by_id(weapons, "katana")
 	var dmg := DMG.hit(katana, f.armor, "chest", f.attack_skill(), consts)
 	_check(float(dmg["total"]) > 0.0, "un golpe de katana hace dano (>0)")
-	_check(String(dmg["model_status"]) == "hipotesis", "el golpe se declara hipotesis")
+	_check(String(dmg["model_status"]) == DMG.MODEL_STATUS,
+			"el golpe usa el estado del modelo de dano")
 
 	var before: float = f.hp
 	var res: Dictionary = f.take_hit(dmg)
@@ -134,7 +135,7 @@ func _test_block_reduction() -> void:
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	_check_eq(float(reduced["total"]), total * F.PROVISIONAL_BLOCK_DAMAGE_MULT,
 			"el bloqueo escala el total por el factor provisional")
-	_check(String(reduced["model_status"]) == "hipotesis",
+	_check(String(reduced["model_status"]) == DMG.MODEL_STATUS,
 			"el golpe bloqueado conserva model_status")
 	var hp1: float = f.hp
 	var res: Dictionary = f.take_hit(reduced)

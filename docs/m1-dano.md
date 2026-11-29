@@ -1,95 +1,206 @@
-# M1 — daño (esqueleto)
+# M1 — daño v2 (estructura confirmada en Ghidra)
 
-> Estado: **hipótesis con constantes medidas**. El modelo está implementado y
-> testeado en `game/scripts/damage.gd` + `game/scripts/test_damage.gd`, pero la
-> *forma* de combinar los números aún no está confirmada en el binario. El carril
-> F de Ghidra está en ello (`docs/m1-formula-ghidra.md`).
+> Estado: **`confirmado_parcial`**. La *estructura* de la fórmula sale del
+> binario (`docs/m1-formula-ghidra.md`, carril F) y está implementada en
+> `game/scripts/damage.gd`; lo que el binario no deja leer (tabla clase×material
+> y tres entradas numéricas) está marcado como `asumido` y viaja en cada golpe
+> como `PENDING`. Constantes: `game/data/constants.json` (v2), exportadas por
+> `scripts/export_constants_json.py`.
+>
+> Antes de cambiar una fórmula, leer **`docs/m1-formula-ghidra.md`**: es la
+> fuente, este documento es su traducción a código.
 
-## 1. Qué está medido (no es hipótesis)
+## 1. Constantes: crudas (`_fcs`) y efectivas
 
-Todo sale del registro `GLOBAL CONSTANTS` (`type_27`, `strid` 110-gamedata.quack)
-y lo exporta `scripts/export_constants_json.py` a `game/data/constants.json`.
-Cada valor guarda su campo de origen en `source_fields`.
+El motor **no aplica** `damage multiplier` al daño final: lo aplica **al cargar**
+el registro `GLOBAL CONSTANTS`, sobre los cuatro topes cut/blunt 1 y 99, sobre el
+multiplicador global de perforante y sobre `stumble damage max`. Por eso el JSON
+exporta las dos caras: sirve para auditar el CSV y para calcular.
 
-| Constante | Valor | Campo del FCS |
+| Constante (JSON) | Valor | Origen |
 |---|---|---|
-| daño de corte a skill 1 / 99 | 20 / 100 | `float.cut damage 1` / `float.cut damage 99` |
-| daño contundente a skill 1 / 99 | 20 / 100 | `float.blunt damage 1` / `float.blunt damage 99` |
-| multiplicador global | 0.75 | `float.damage multiplier` |
-| resistencia mín / máx | -0.5 / 0.5 | `float.damage resistance min` / `max` |
-| penetración (global) | 1.0 | `float.pierce damage multiplier` |
-| sin arma | 1.5 | `float.unarmed damage mult` |
-| bloqueo base | 70 | `float.base block chance` |
-| bloqueo por 10 niveles | +12 / -15 | `float.block chance increase/reduction per 10levels` |
-| peso por punto de fuerza | 20 | `long.weight strength diff 1x` |
-| tope del penalizador de peso | 1.0 | `float.weight strength diff max` |
-| carga base | 15 | `float.encumbrance base` |
+| `damage.cut_damage_1_fcs` / `_99_fcs` | 20 / 100 | `float.cut damage 1` / `99` |
+| `damage.blunt_damage_1_fcs` / `_99_fcs` | 20 / 100 | `float.blunt damage 1` / `99` |
+| `damage.cut_damage_1` / `_99` (efectivo) | **15 / 75** | crudo × 0.75 al cargar |
+| `damage.blunt_damage_1` / `_99` (efectivo) | **15 / 75** | crudo × 0.75 al cargar |
+| `damage.pierce_multiplier_fcs` | 1.0 | `float.pierce damage multiplier` |
+| `damage.pierce_multiplier` (efectivo) | **0.75** | crudo × 0.75 al cargar |
+| `damage.damage_multiplier` | 0.75 | `float.damage multiplier` |
+| `damage.armour_cap_cut` | **0.9** | literal del loader de armadura (`0x140898E90`) |
+| `damage.armour_cap_blunt_pierce` | **0.8** | literal del loader de armadura |
+| `damage.resistance_min` / `max` | -0.5 / 0.5 | `damage resistance min/max` — **dureza/toughness, no armadura** |
+| `damage.unarmed_multiplier` | 1.5 | `float.unarmed damage mult` (exportado; ver §6) |
+| `block.base_block_chance` | 70 | `float.base block chance` |
+| `block.block_per_10_up` / `_down` | 12 / 15 | crudos del FCS |
+| `block.block_per_level_up` / `_down` | **1.2 / 1.5** | crudo ÷ 10 (el loader ya los guarda así) |
 
-Del equipo: `weapons.json` trae los multiplicadores `damage.cut/blunt/pierce`
-(0–2) y `armors.json` la cobertura por parte y los bonus (`cut_def_bonus`,
-`blunt_def_bonus`, `pierce_def_mult`). En las 94 armaduras los bonus medidos son
-**0.0** y `pierce_def_mult` 1.0 (o 0.0 en algunas): la resistencia real la
-calcula el motor con clase × material × calidad, y esa tabla no está en ningún
-CSV.
+`constants.json` lleva un `source_fields` por clave: las efectivas dicen qué
+campo crudo y qué multiplicación las produce; los topes de armadura citan la
+función del binario.
 
-## 2. El modelo implementado (hipótesis, marcada como tal)
+## 2. Fórmulas implementadas
 
-`Damage.hit(weapon, armor, part, skill, consts)` devuelve `{cut, blunt, pierce,
-total, resistance, part, model_status}` con `model_status = "hipotesis"`.
+`Damage.hit(weapon, armor, part, skill, consts, strength := 50.0)` devuelve
+`{cut, blunt, pierce, stun, total, raw, resistance, part, model_status, pending}`.
 
 ```
-t        = clamp((skill - 1) / 98, 0, 1)
-base(k)  = lerp(damage_1(k), damage_99(k), t)        # k = cut | blunt | pierce
-bruto(k) = base(k) * arma.damage[k] * 0.75           # sin arma: *1.5, solo blunt
-resist(k)= clamp(armor.bonus[k] + tabla(clase, material, k), -0.5, +0.5)
-final(k)= max(0, bruto(k) * (1 - resist(k)))
-bloqueo  = clamp(70 + (def - atk) / 10 * (12 si >=0, 15 si <0), 0, 100)
+# corte (§4.1): usa la SKILL de arma
+t        = clamp((weapon_base + skill·cutMult·mulChar·typeMult) / 200, 0, 1)
+min_cut  = cut_damage_1                       si fuerza >= 2·peso_kg
+         = 0.4 · cut_damage_1                 si no llega (§4.4)
+cut      = lerp(min_cut, cut_damage_99, t)
+
+# contundente (§4.2): usa FUERZA x peso, no la skill
+t        = clamp((0.5·weapon_base + 1.5·fuerza·peso_kg)·mulChar / 200, 0, 1)
+blunt    = lerp(blunt_damage_1, blunt_damage_99, t)   si weapon.damage.blunt > 0
+         = 0                                          si weapon.damage.blunt == 0
+
+# perforante (§4.3): reutiliza la base de corte, sin curva 1/99 propia
+pierce   = pierceGlobal·(weapon_base + skill·cutMult·mulChar)·pierceMult
+           + pierceMult·10                            si weapon.damage.pierce > 0
+         = 0                                          si weapon.damage.pierce == 0
+
+# golpe desnudo (§4.5), weapon = {} o categoria "unarmed"
+r        = lerp(clamp(skill, 0, 100)/100, 0.25, 1.0)      # ver §6: ambigüedad
+bruto    = max(1, r·(0.9 + fuerza·peso_kg + 10))
+mix      = lerp(r, 1.0, 0.4)
+blunt    = mix·bruto ;  cut = (1 − mix)·bruto ;  pierce = 0
+
+# armadura (§5): material base × factor de clase + bonus del FCS, recortado
+cut      = clamp(cut_def_bonus   + factor_clase_corte   · base(material), 0, 0.9)
+blunt    = clamp(blunt_def_bonus + factor_clase_blunt   · base(material), 0, 0.8)
+pierce   = clamp(pierce_def_mult · base(material), 0, 0.8)   # MULTIPLICA
+
+# golpe final y aturdimiento
+final(k) = max(0, bruto(k) · (1 − resistencia(k)))
+stun     = cut_final · cut_into_stun(armadura de la parte)   # recortado 0..1
+
+# bloqueo (§6 de la ficha): equivalente a la forma anterior, por nivel
+chance   = clamp(70 + (def − atk)·1.2   , 0, 100)   si def >= atk
+         = clamp(70 − (atk − def)·1.5   , 0, 100)   si atk  > def
 ```
 
-Casos de referencia (katana, `damage.cut = 1.0`):
+Sin cobertura de la armadura en esa parte no hay resistencia **ni**
+`cut_into_stun`. `resistance` en el resultado trae los tres tipos aplicados.
 
-| skill | corte bruto |
+Nota de implementación: `Damage.hit()` conserva la firma de 5 argumentos y
+`strength` es opcional (50 por defecto), así que la arena M2 y `fighter.gd` no
+cambian.
+
+## 3. Valores de referencia (calculables a mano)
+
+Katana (`damage.cut = 1.0`, peso 2 kg, fuerza requerida 4), sin armadura:
+
+| skill | t | corte |
+|---|---|---|
+| 0 | 0 | **15** |
+| 50 | 0.25 | **30** |
+| 100 | 0.5 | **45** |
+
+La katana **no llega al tope** (75): con `cutMult = 1` y skill 100, `t = 0.5`.
+Solo un arma de `cutMult = 2` llega a 75 a skill 100. Con fuerza 3 (< 4) el suelo
+cae a 6 y los valores pasan a 6 / 21 / 40.5.
+
+Mazo `mercenary_club` (`blunt = 1.0`, peso 4 kg), contundente por fuerza:
+
+| fuerza | t | contundente |
+|---|---|---|
+| 2 | 0.06 | **18.6** |
+| 10 | 0.3 | **33** |
+| 50 | 1.5 → 1 | **75** |
+
+`iron_club` (2 kg, `blunt = 0.85`) a fuerza 50: `t = 0.75` → **60**. El
+contundente no depende de la skill: `DMG.blunt_damage()` no la recibe.
+
+Perforante (arma inyectada `cut = 1.0`, `pierce = 0.5`), `pierceGlobal = 0.75`:
+
+| skill | cálculo | perforante |
+|---|---|---|
+| 0 | 0 + 0.5·10 | **5** |
+| 50 | 0.75·50·0.5 + 5 | **23.75** |
+
+Golpe desnudo (`fists`, peso 1 kg; `r = 0.25`, `mix = 0.55`, ver §6):
+
+| fuerza | bruto | corte | contundente |
+|---|---|---|---|
+| 0 | 2.725 | 1.226 | 1.499 |
+| 50 | 15.225 | 6.851 | 8.374 |
+
+Sin arma (`{}`, peso 0) el bruto a fuerza 50 es 2.725 (solo el suelo de 10).
+
+Armadura: con la tabla pendiente (`base(material) = 0`) la resistencia que aporta
+la armadura es **0** salvo el bonus extra del FCS (0 en casi todas; `samurai_armour`
+tiene `blunt_def_bonus = 0.05`), y siempre recortada a 0.9 / 0.8. Ejemplo de
+`stun`: `armoured_rags` (`cut_into_stun = 0.1`) con un corte final de 15 da
+**1.5** de aturdimiento en el pecho.
+
+## 4. Entradas asumidas (`Damage.MODEL_INPUTS`, estado `asumido`)
+
+Son las únicas incógnitas numéricas de la parte del atacante; si cambian, los
+invariantes del test siguen valiendo y solo se mueven los valores.
+
+| Entrada | Valor | Qué es (ficha §4) |
+|---|---|---|
+| `weapon_base` | 0.0 | hueco virtual `+0x18` de CharStats (base del arma) |
+| `mul_char` | 1.0 | campo `+0x34` del portador (multiplicador global de combate) |
+| `type_mult` | 1.0 | campo `+0x19C` (multiplicador de tipo o umbral de fuerza) |
+| `min_cut` | `cut_damage_1` (15) | suelo de la curva de corte; ×0.4 sin fuerza |
+| `min_blunt` | `blunt_damage_1` (15) | suelo de la curva de contundente |
+| `weight_mult` | `weapon.weight_kg` | peso del arma como multiplicador (`pesoMult`) |
+
+## 5. Qué queda pendiente (`Damage.PENDING`)
+
+| Pendiente | Cómo se cierra |
 |---|---|
-| 1 | 15 |
-| 50 | 45 |
-| 99 | 75 |
+| tabla clase×material (resistencia base de armadura) | F: relleno de los mapas `0x142134DA0`/`0x142134D60`/`0x142134CE0` |
+| `weapon_base`, `mul_char`, `type_mult` | F: leer el hueco virtual y el campo del portador |
+| escala de `reach` (`long.length` crudo en `+0x200`) | F: `disp_scan 0x200` y la constante que multiplica |
+| recorte final de bloqueo y multiplicador por arma (`+0x70`) | F: `canBlock`/`checkForNeedBlock` |
+| dónde entra `unarmed damage mult` (1.5) | F: la rama desnuda de §4.5 no lo incluye; aquí **no** se aplica |
+| orden de argumentos del `lerp` desnudo | F: tal cual, `r = 0.25` y `mix = 0.55` constantes (ver §6) |
 
-Sin arma a skill 1: 22.5 contundente (20 × 0.75 × 1.5).
+## 6. Dos suposiciones que conviene tener a la vista
 
-## 3. Qué es hipótesis (y cómo se sabrá)
+1. **`damage.blunt` solo abre/cierra el contundente.** La fórmula §4.2 no
+   multiplica por la magnitud de `damage.blunt`: la base del arma y su mínimo
+   viven en `weapon_base`/`min_blunt`, que no se midieron. Por eso se usa
+   `damage.blunt > 0` como puerta y el peso (`peso_kg`) como escala; cuando F
+   lea `weapon_base`/`min_blunt`, la magnitud del arma entra por ahí.
+2. **La rama desnuda, con la notación de F (`lerp(a, b, t)`), da `r = 0.25` y
+   `mix = 0.55` constantes**: la skill solo entraría por el término `k` de §4.5,
+   que aquí se asume 1. F describe "una mezcla que depende de la skill", así que
+   es probable que el orden de argumentos del `lerp` esté transcrito al revés;
+   si se confirma `r = lerp(0.25, 1.0, skill01)`, solo cambian
+   `Damage.unarmed_damage()` y los valores de la tabla de desnudo. Está en
+   `PENDING` y el test lo deja escrito (`desnudo: la skill no cambia el reparto
+   con las entradas asumidas`).
 
-| Suposición | Qué la confirma |
-|---|---|
-| curva skill→daño lineal 1..99 | Ghidra: uso de `cut damage 1/99` y si hay tabla/curva |
-| el 0.75 se aplica al bruto | Ghidra: dónde entra `damage multiplier` |
-| penetración usa la base de corte | Ghidra: constantes de pierce |
-| resistencia = bonus + tabla(clase, material) | Ghidra: la tabla que falta |
-| bloqueo = 70 ± 12/15 por 10 niveles | Ghidra: fórmula y topes |
-| `reach` no se usa todavía | Ghidra: escala de `long.length` |
-
-Cuando F confirme, se cambian **solo** `skill_damage`, `class_material_resistance`
-y `block_chance`; los tests de invariantes (monotonía, recortes, cero sin arma)
-siguen valiendo y no hay que tocarlos.
-
-## 4. Cómo se regenera y se comprueba
+## 7. Cómo se regenera y se comprueba
 
 ```bat
-python scripts\export_constants_json.py     :: type_27 -> game/data/constants.json
+python scripts\export_constants_json.py     :: type_27 -> game/data/constants.json (v2)
 python scripts\validate_equipment.py        :: armas/armaduras (exit 0)
 %USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
   --headless --path game -s scripts/test_damage.gd
+re.cmd game -Test                           :: 7 suites (combate, retiming, modelo,
+                                            :: brazo, clip, daño, luchador)
 ```
 
-`re game -Test` corre la suite de daño junto con las otras cinco.
+`test_damage.gd` comprueba **107 checks**: constantes crudas y efectivas
+(topes 15/75/0.75), `MODEL_STATUS`/`MODEL_INPUTS`/`PENDING`, valores exactos de
+corte (katana 0/50/100, tope con `cutMult = 2`, suelo ×0.4), contundente por
+fuerza (mazo, hierro, tope), perforante (suelo, multiplicación, sin curva),
+reparto desnudo, topes de armadura 0..0.9/0..0.8, perforante multiplicativo,
+`stun`, bloqueo y catálogo de técnicas.
 
-## 5. Límites conocidos
+## 8. Límites conocidos
 
 - No hay localización de golpe: `hit()` recibe la parte (`chest`, `left_arm`…);
   elegirla es del sistema de combate (M1.1). `type_16.csv` da las 9 partes con
-  banderas (KO, muerte, mutilación, afecta skills/movimiento) pero **no** pesos
-  de probabilidad de impacto.
-- `armours.json` da cobertura en % por zona, no una probabilidad de impacto.
-- El daño no se aplica aún en la arena: el modelo está listo, pero meterlo en
-  `arena_model.gd` con una fórmula sin confirmar sería balancear a ciegas.
-- La calidad (0–100) no entra todavía; las tablas de fabricante están en
-  `type_51.csv` sin aplicar.
+  banderas pero **no** pesos de probabilidad de impacto.
+- `armors.json` da cobertura en % por zona, no una probabilidad de impacto.
+- La calidad (`level bonus`) no entra en las resistencias según la ficha; su
+  efecto real (precio/durabilidad) sigue sin medir.
+- El daño ya se aplica en la arena M2 (`arena_model.gd` + `fighter.gd`) con esta
+  fórmula, pero el bloqueo usa un factor provisional ×0.25
+  (`fighter.gd`, ver `docs/m2-combate.md`).
