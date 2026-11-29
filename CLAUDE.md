@@ -93,6 +93,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Balance medido**: simulador de duelos con el motor real; TTK 10 golpes /
   24 s, bloqueo 59 % y 91.5 % de KO por stun (defecto en arreglo). Resultados y
   decisiones en `docs/m2-balance.md` (`game/scripts/sim_combat.gd`, 57 checks).
+- **Mallas de referencia**: parser OGRE propio (554 mallas, 75 checks): katana
+  1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm; 0.1 m/unidad confirmado
+  (`scripts/ogre_mesh.py`, `docs/anim-mesh.md`).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

@@ -101,6 +101,8 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 16:35 | J+++ | **integrado** en `main` (`6da9082`): `limb` por técnica y KO 75 s; 144 checks. |
 | 2026-11-29 16:55 | AD | **integrado** en `main` (`a885028`): arena 1 vs N con escuadra, slots y rotación; 51 checks, suite 17. |
 | 2026-11-29 17:10 | AE | **integrado** en `main` (`1393c66`): simulador de combate (57 checks); balance medido y defectos detectados. |
+| 2026-11-29 17:25 | AC | **integrado** en `main` (`4db2eb3`): parser de mallas OGRE (554 mallas, 75 checks). |
+| 2026-11-29 17:30 | AH | **en curso**: katana del maniquí a 1.2 m / guarda 10 cm. |
 
 ## Datos de trabajo en `lane-b`
 
