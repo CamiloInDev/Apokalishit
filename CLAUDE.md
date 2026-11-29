@@ -15,6 +15,9 @@ tiempos y fórmulas, y se reimplementa.
 - **564 animaciones** medidas desde `.skeleton` (OGRE) con duración real.
 - **44 técnicas de combate** con tiempos absolutos (hesitate, impacto, bloqueo,
   cancelación, eventos) en `re/kenshi/dumps/combat_timings.csv`.
+- **Equipo M1**: 19 armas (15 jugables) + 94 armaduras en JSON, con exportador
+  reproducible y validador (`game/data/weapons.json`, `armors.json`,
+  `docs/m1-equipo.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
   con rig articulado. 5 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y

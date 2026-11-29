@@ -22,6 +22,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Extracción de datos de Kenshi | ✅ 9.399 registros + 3 mods, 74 tipos, 1.876 campos | `re/kenshi/dumps/` |
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
+| Equipo M1 | ✅ 19 armas (15 jugables) + 94 armaduras, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
 | Godot M0 (feel) | ✅ máquina de estados + selector + arena + 5 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
@@ -294,6 +295,10 @@ Falta, en orden:
    y alimentar `BoneClip.source_animation()`; el retiming y los tests valen igual.
 
 **M1 — fórmulas**: daño/armadura/bloqueo/escalado vía Ghidra o caja negra.
+El **equipo ya está volcado**: 19 armas (15 jugables) y 94 armaduras en JSON,
+con exportador reproducible y validador (`docs/m1-equipo.md`, 5599296). Falta
+la tabla clase × material → resistencia (no está en ningún CSV), la escala de
+`reach` y el nivel de calidad aplicado: eso vive en el binario.
 **M2 — sandbox**: facciones, IA de escuadras, economía (datos ya extraídos).
 **M3 — mundo propio** colombiano. Sin assets de Kenshi.
 
@@ -327,6 +332,7 @@ Falta, en orden:
 | 2026-11-29 | **Arnés del test A/B ciego** (`scenes/ab_test.tscn`): measured vs uniform, orden al azar, CSV; verificado en modo `--auto` |
 | 2026-11-29 | **A/B afinado**: solo katanas por defecto (`--all` para las 44), control con el mismo número de poses (no compara contenido), `R` repite el mismo orden, CSV con `hesitate_frac`/`impact_frac`/`same_timing` |
 | 2026-11-29 | **Clip de cuerpo**: 9 tracks (brazo + torso + piernas); el torso se inclina y la pierna derecha avanza en el impacto, pies a <2 cm del suelo; 47 checks |
+| 2026-11-29 | **Equipo M1** (carril B): 19 armas + 94 armaduras a JSON; `armour.csv` era producción y la ropa está en `type_3.csv`; exportador + validador; sin descripciones de Kenshi |
 
 ## 13. Handoff — cerrar y retomar
 

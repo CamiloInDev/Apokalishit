@@ -94,6 +94,12 @@ Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
   --headless --path game scenes/ab_test.tscn -- --auto --trials=3
 ```
 
+Para el equipo M1 (no necesita Godot):
+
+```bat
+python scripts\validate_equipment.py    :: exit 0 y "== EQUIPO OK =="
+```
+
 ## 7. Si algo se rompe
 
 | Síntoma | Causa probable | Arreglo |

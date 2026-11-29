@@ -62,6 +62,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 09:25 | C | **en curso**: catálogo de mecánicas + `mechanics_index.json` + validador. Sin commits. |
 | 2026-11-29 09:25 | D | **en curso**: maniquí v2, mismo rig, solo malla/katana + renders. Sin commits. |
 | 2026-11-29 09:35 | E | **en curso**: keyframes y medidas de referencia (local, ignorado), informe en `docs/referencia-kenshi.md`. Sin commits. |
+| 2026-11-29 09:45 | B | **integrado** en `main` (`5599296`): 19 armas + 94 armaduras + exportador + validador; `python scripts/validate_equipment.py` -> EQUIPO OK |
 
 ## Datos de trabajo en `lane-b`
 
