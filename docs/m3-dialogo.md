@@ -34,8 +34,8 @@ Salida esperada:
 |---|---|
 | exportador | `dialogos 1904`, `lineas 22828`, `acciones 21179`, `paquetes 293`, `word_swaps 292`, `world_states 152`; grafo `23431 enlaces, 20940 alcanzables, 67 ciclos` |
 | validador | `== DIALOGO OK == (12 negativos, 0 errores)`, exit 0 |
-| test Godot | `135 checks`, `== DIALOGO OK ==`, exit 0 |
-| test del saludo | `130 checks`, `== SALUDO OK ==`, exit 0 |
+| test Godot | `216 checks`, `== DIALOGO OK ==`, exit 0 |
+| test del saludo | `149 checks`, `== SALUDO OK ==`, exit 0 |
 
 Salidas: `game/data/dialogue.json` (6,2 MB, compacto) y
 `game/scripts/dialogue.gd`.
@@ -84,10 +84,12 @@ Trampas confirmadas:
 
 - **El texto.** No se copia: solo `pages`, `chars` y `hash` (12 hex). Total
   medido: 1.770.285 caracteres en 45.150 cajas, **no exportados**.
-- **Enum de `long.condition name` (76 valores) y de `long.action name` (54).**
-  El volcado trae el entero, no la tabla. No se traduce: viaja crudo.
-- **Enum de `long.speaker` (0..7), `long.target is type` (0..9) y `long.who`
-  (0..5).** Igual: crudos.
+- **El enum.** *Ya no falta:* el volcado trae el entero, no la tabla, y la tabla
+  está medida (carril AX): `condition name` (81), `action name` (60),
+  `speaker`/`who` (8), `target is type` (11) y `compare by` (3) viven en
+  `game/data/dialogue_enums.json` y en
+  [`m3-dialogo-ghidra.md`](m3-dialogo-ghidra.md). Los enteros siguen viajando
+  crudos; el nombre se pide con `Dialogue.*_name()`.
 - **`CAMPAIGN` (tc 93).** `trigger campaign` y `lock campaign` apuntan a un tipo
   que no se exporta aquí; quedan con `id: null` y `strid` crudo (87 refs).
 - **Posición/escena.** El diálogo no trae dónde ocurre; eso es del mundo.
@@ -148,16 +150,17 @@ lo que no resuelve queda `id: null` + `strid` y se cuenta en
 **2.269 llevan ambos campos** (0 vacíos). Un registro es:
 
 ```text
-condition: {name 0..75, compare_by 0..2, who 0..5, var}
+condition: {name 0..79, compare_by 0..2, who 0..5, var}
 action:    {name 0..53, value, compare}
-tag:       -1..14 (compartido; -1 = sin tag)
+tag:       -1..14 (compartido; -1 = sin tag; es el INDICE de un bit)
 ```
 
 El **valor** a comparar no está en la acción: lo pone la referencia
 (`ref.conditions … |valor|0|0`). Los efectos llevan hasta 3 parámetros
-(`ref.effects … |v0|v1|v2|`). Nada de esto se interpreta: `dialogue.gd` expone
-`condition(id)` y `resolved_conditions(node)` para que una capa superior decida
-con su propia tabla.
+(`ref.effects … |v0|v1|v2|`). El entero viaja crudo; su **nombre** sale del enum
+medido (`Dialogue.condition_name(0..80)`, `action_name(0..59)`) y `dialogue.gd`
+expone además `evaluate(cond, world_state)` / `evaluate_node(id, world_state)`
+con la semántica del binario (§11).
 
 ## 5. Medido vs derivado
 
@@ -178,7 +181,12 @@ conteos de registros.
    (determinista, reproducible).
 5. **`available`**: si el llamador pasa un número, el comparador `compare_by`
    0/1/2 se lee como `==`, `<`, `>` y el resultado lo marca con
-   `comparator_hypothesis: true`. La tabla de enums no está en el volcado.
+   `comparator_hypothesis: true`. **Ya no es hipótesis**: el repartidor del
+   binario usa exactamente esos tres (`docs/m3-dialogo-ghidra.md` §3.1). Lo que
+   sigue siendo contrato del llamador es el significado de `flags`: un **bool es
+   un veredicto ya aplicado** y un **número es el estado** a comparar. La vía
+   medida (valor 0 = «espero falso», tag como máscara, `who`) es
+   `evaluate_node`.
 
 ## 6. `dialogue.gd`
 
@@ -190,7 +198,14 @@ Dialogue.next(id, choice)    # "" primera, índice o id; {end:true} al final
 Dialogue.walk(id, choice, 20)# recorre con visitados (los ciclos no cuelgan)
 Dialogue.available(id, world_state)
 Dialogue.pick(npc, faction, relation, seed)
-Dialogue.resolved_conditions(id)   # condición cruda + valor, lista para arriba
+Dialogue.resolved_conditions(id)   # condición cruda + valor + nombre
+Dialogue.condition_name(n) / action_name(n) / speaker_name(n)
+Dialogue.target_type_name(n) / compare_name(n)   # "" si no existe
+Dialogue.enums() / enum_table(kind) / enum_value(kind, nombre)
+Dialogue.condition_kind(n)   # "bool" | "number" | "" (sin cuerpo leído)
+Dialogue.evaluate(cond, world_state)       # una condición, semántica medida
+Dialogue.evaluate_node(id, world_state)    # todas + gate `target is type`
+Dialogue.target_type_check(declarado, real, slave_state)
 ```
 
 `available(id, world_state)` acepta:
@@ -230,9 +245,12 @@ Ejemplos reales del JSON (solo ids y números):
 
 ## 8. Qué falta
 
-1. **Tabla de enums** de `condition name` (76), `action name` (54), `speaker`,
-   `who` y `target is type`. Sin ella, `available` solo evalúa lo que el
-   llamador traduce. Saldría del binario (Ghidra) o de una tabla propia.
+1. ~~**Tabla de enums** de `condition name`, `action name`, `speaker`, `who` y
+   `target is type`.~~ **Cerrado** (carril AX): 81 + 60 + 8 + 8 + 11 + 3 valores
+   en `game/data/dialogue_enums.json`, con evidencia en
+   [`m3-dialogo-ghidra.md`](m3-dialogo-ghidra.md). Los 151 valores que usa el
+   volcado resuelven; de las 81 condiciones, **47 tienen cuerpo leído** y se
+   evalúan (`evaluate_node`); las 34 restantes quedan `sin_cuerpo` y listadas.
 2. **Estado de mundo del juego base**: 0 registros. Los 152 de mods sirven para
    probar la evaluación, no para el mundo propio.
 3. **Vínculo por personaje y por pueblo**: existen en las líneas
@@ -257,10 +275,17 @@ python scripts\validate_dialogue.py
 y externas, la coherencia `kind`↔campos, el grafo recalculado (enlaces,
 alcanzables, ciclos, bucles), `meta.counts`, `meta.unresolved`, la ley (nada de
 texto ni `name`) y ejecuta **12 casos negativos** (cada mutación tiene que
-fallar). `test_dialogue.gd` hace **135 checks** y **no** está en
-`scripts/game.ps1`: es la suite del carril AI. `test_npc_talk.gd` (suite 28, 129
+fallar). `test_dialogue.gd` hace **216 checks** y **no** está en
+`scripts/game.ps1`: es la suite del carril AI. `test_npc_talk.gd` (suite 28, 149
 checks) sí va en `re game -Test` desde el carril AW: cubre el saludo y la tecla
 `T` de la arena.
+
+Los enums se regeneran y validan aparte (carril AX):
+
+```bat
+python scripts\export_dialogue_enums.py          :: los dos headers -> dialogue_enums.json
+python scripts\export_dialogue_enums.py --check  :: == ENUMS DIALOGO OK == (151 valores)
+```
 
 ## 10. Saludo de PNJ: `npc_talk.gd` y la tecla `T` (carril AW)
 
@@ -269,9 +294,10 @@ añade datos: elige, cuenta y presenta. **Cero texto de Kenshi**: devuelve ids,
 recuentos y las condiciones crudas que ya viajan en `dialogue.json`.
 
 ```gdscript
-NpcTalk.greeting(fighter, seed, opts)   # saludo completo (dict)
-NpcTalk.choices(line_id, world_state)   # salidas con ids/condiciones (sin texto)
+NpcTalk.greeting(fighter, seed, opts)   # saludo completo (dict, con nombres)
+NpcTalk.choices(line_id, world_state)   # salidas con ids/tipos/nombres
 NpcTalk.available(line_id, world_state) # Dialogue.available + aviso explícito
+NpcTalk.evaluate(line_id, world_state)  # Dialogue.evaluate_node (vía medida)
 NpcTalk.summary(greeting)               # la línea del HUD
 NpcTalk.short_id("6071-Dialogue.mod")   # -> "6071"
 ```
@@ -288,7 +314,8 @@ opcional, `faction`. `opts`:
 | `world_state` | el dict de `Dialogue.available` (`flags`, `world_states`, `strict`) |
 
 Devuelve `{ok, npc, faction, relation, relation_source, seed, dialogue, line,
-speaker, text{pages,chars,hash}, conditions, effects, world_state_refs, choices,
+speaker, speaker_name, text{pages,chars,hash}, conditions, condition_names,
+effects, effect_names, target_type, target_type_name, world_state_refs, choices,
 available, candidates, weight, for_enemies, note}`. Un PNJ nulo, sin `label` o un
 id desconocido dan `ok = false` con `note`; nunca revientan.
 
@@ -296,15 +323,24 @@ Ejemplo real (ids y números, sin texto):
 
 ```
 greeting(P2-1, seed 7, {faction: berserkers, relation: -1})
-  dialogue 95673-__Mourn.mod, line 95674-__Mourn.mod, speaker 0
+  dialogue 95673-__Mourn.mod, line 95674-__Mourn.mod, speaker 0 (T_ME)
   text {pages: 1, chars: 20, hash: a286d62d4f92}, 0 condiciones, 1 salida
   -> summary: "P2-1 [berserkers]: linea 95674 (1 cajas, 0 condiciones) -> opciones: 95675"
 ```
 
-`choices` devuelve por salida `{id, kind, exists, chance, conditions, effects,
-pages, chars, world_state_refs, available_ok, warning}`. Las condiciones son
-**recuentos**; el valor crudo de cada una se pide a
-`Dialogue.resolved_conditions(id)` (aquí no se interpreta ningún enum).
+Cuando la línea trae condiciones/efectos, el HUD añade sus nombres medidos
+(hasta 3 y `+N`):
+
+```
+P2-1 [berserkers]: linea 65096 (3 cajas, 1 condiciones) -> opciones: 65100, 65101
+  | cond: DC_HAS_TAG | accion: DA_FOLLOW_WHILE_TALKING
+```
+
+`choices` devuelve por salida `{id, kind, exists, chance, conditions,
+condition_names, effects, effect_names, target_type, target_type_name,
+speaker_name, pages, chars, world_state_refs, available_ok, warning}`. Los
+recuentos siguen ahí; los nombres salen de `dialogue_enums.json` y el valor crudo
+de cada condición de `Dialogue.resolved_conditions(id)`.
 
 `available` sin `flags`/`world_states` devuelve `ok = true`,
 `world_state_present = false`, `advised = true` y el aviso
@@ -326,7 +362,8 @@ HUD: `docs/m2-combate.md` §1.11.
    devolviendo metadatos y será esa capa la que ponga la frase.
 2. **Estado de mundo**: sin `WORLD_EVENT_STATE` del juego base (0 registros), las
    condiciones solo se evalúan si el llamador trae `flags`; falta el estado real
-   del mundo propio y la tabla de enums de condición/acción.
+   del mundo propio. La tabla de enums ya está (§11) y 49 de 81 condiciones se
+   evalúan con la semántica del motor.
 3. **UI de opciones**: elegir respuesta, avanzar con `Dialogue.next`/`walk`,
    aplicar `effects` y cerrar el hilo. Hoy `T` solo **muestra** el grafo.
 4. **Vínculo por personaje y pueblo**: `is_character`/`in_town_of` viven en las
@@ -335,3 +372,71 @@ HUD: `docs/m2-combate.md` §1.11.
 5. **Relación jugador-facción**: no hay facción de P1 modelada; la demo usa
    `relation = -1` (hostil) y lo marca. Con `player_faction` la relación sí sale
    del dato medido.
+
+## 11. Enums medidos y evaluación (carril AX)
+
+`game/data/dialogue_enums.json` (`{kind: {valor: nombre}}`, solo nombres e ids)
+con la evidencia en [`m3-dialogo-ghidra.md`](m3-dialogo-ghidra.md):
+
+| kind | valores | rango | usa el volcado |
+|---|---|---|---|
+| `condition` | 81 | 0..80 (`DC_END`=80) | 0..79 (76 distintos) |
+| `action` | 60 | 0..59 (`DA_END`=59) | 1..53 |
+| `who` / `speaker` | 8 | 0..7 (`T_ME`..`T_TARGET_WITH_RACE`) | 0..5 / 0..7 |
+| `target_is_type` | 11 | 0..10 (`OT_END`=10) | 1,2,4,6,7,8,9 |
+| `compare_by` | 3 | 0..2 (`CE_EQUALS/LESS/MORE`) | 0..2 |
+
+**Ningún nombre se inventa**: fuera de rango o nombre que no existe → `""`
+(`Dialogue.enum_value` devuelve `-1`). Desconocido nunca es «lo que sea».
+
+### 11.1 Qué se evalúa ya (semántica del binario)
+
+`Dialogue.evaluate(cond, world_state)` evalúa **una** condición; `evaluate_node`
+evalúa todas las de un nodo y añade el gate `target is type`. Reglas medidas
+(`docs/m3-dialogo-ghidra.md` §3.1, §12):
+
+- **Booleanas** (`condition_kind(id) == "bool"`): el motor calcula un bool y lo
+  compara con **`value != 0`**. O sea, `value = 0` significa **«espero que sea
+  falso»**; `compare by` no se usa. En `available` un bool de `flags` es un
+  veredicto ya aplicado por el llamador, así que esa regla no entra ahí: por eso
+  existe la vía medida.
+- **Numéricas** (`"number"`): `compare by` 0 `==`, 1 `<`, 2 `>`.
+- **`who`**: 0 (`T_ME`) evalúa con `flags`; cualquier otro valor evalúa con
+  `target_flags` (si no viene, cae a `flags` y lo marca con `who_fallback`).
+- **`tag`** (condiciones 23 y 26): el campo es el **índice del bit** de una
+  máscara de 32; si el estado es un entero se prueba el bit, y si es bool se usa
+  tal cual.
+- **`target is type`**: 0 = cualquiera; 6 (`OT_SLAVE`) admite además los estados
+  de esclavitud 1 y 2; el resto, igualdad.
+
+Las **49 condiciones con cuerpo leído** son:
+0, 1, 2, 3, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 19, 20, 23, 24, 25, 26, 27,
+28, 29, 31, 36, 40, 47, 48, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62, 63, 64,
+65, 66, 67, 70, 73, 74, 75, 76, 78 (12 numéricas: 1, 2, 3, 10, 12, 13, 18, 40,
+47, 66, 73, 74). Cada resultado dice `condition_name`, `kind`, `needs` (qué dato
+hay que pasar: `relation`, `player_money`, `town_level`, `tag_mask`…), `who`,
+`compare_name`, `state`, `evaluated` y `reason`.
+
+Ejemplo (línea 6071, la de los ejemplos de arriba):
+
+```
+evaluate_node("6071-Dialogue.mod", {flags: {8218: false, 12262: false, 16821: true}})
+  ok = true, 3/3 evaluadas con cuerpo, failed = []
+evaluate_node("6071-Dialogue.mod", {flags: {8218: true, ...}})
+  ok = false, 1 falla: DC_PERSONALITY_TAG (su valor FCS es 0: espera falso)
+```
+
+### 11.2 Qué sigue en `probable`
+
+- **31 condiciones sin cuerpo leído** (más `DC_END`) → `evaluate` devuelve
+  `{evaluable: false, reason: "sin_cuerpo"}` y el nombre sí lo da. Son 4, 5, 6,
+  15, 17, 21, 22, 30, 32, 33, 34, 35, 37, 38, 39, 41, 42, 43, 44, 45, 46, 49,
+  50, 51, 60, 68, 69, 71, 72, 77, 79.
+- **Nombres de los 32 bits de `tag`**: el mecanismo está, la lista no existe en
+  el ejecutable (`m3-dialogo-ghidra.md` §9.2).
+- **`available` mantiene su contrato viejo** (bool = veredicto del llamador,
+  número = estado). No se cambia para no romper a quien ya lo usa; la vía medida
+  es `evaluate_node`, y `available` ahora anota `condition_name`/`kind`/`bodies`
+  por condición.
+- Las **acciones** tienen nombre (60) pero **no se aplican**: `_doActions` no se
+  reimplementa. Un efecto se puede leer con `action_name` y sus `refs`.

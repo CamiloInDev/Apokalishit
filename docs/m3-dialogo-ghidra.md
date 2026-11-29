@@ -395,6 +395,8 @@ correspondencia sin tocar código.
    `switch` que no se abrió; el **id y el nombre** no cambian, solo falta el
    detalle de qué leen.
 3. **Acciones sin cuerpo leído** (probables): 22, 26, 27, 31, 44, 45, 46, 50, 51.
+   Ojo: los **nombres** de las 60 acciones están; lo que falta es el efecto, que
+   no se aplica en el juego (ver §12).
 4. **`who` con valor 6/7 dentro de una condición**: nunca aparece en el dato, así
    que no se ha podido comprobar si `checkConditions` los trata como el objetivo
    o como «yo».
@@ -445,3 +447,53 @@ coincide con lo que dan los headers.
 - El nombre `DC_TARGET_SQUAD_SIZE` (id 34) viene de un identificador que el
   header entrega con un prefijo de relleno (`NULL_NULL_____DC_TARGET_SQUAD_SIZE`);
   se ha limpiado el prefijo y se deja dicho aquí.
+
+---
+
+## 12. Lo que el juego ya usa (cableado, carril AX)
+
+La tabla no se queda en el JSON: `game/scripts/dialogue.gd` la lee y expone
+
+| función | qué hace |
+|---|---|
+| `Dialogue.condition_name(n)` / `action_name(n)` / `speaker_name(n)` / `target_type_name(n)` / `compare_name(n)` | nombre del enum medido; `""` si el valor no existe (nunca se inventa) |
+| `Dialogue.enums()` / `enum_table(kind)` / `enum_value(kind, nombre)` | tabla completa y el inverso |
+| `Dialogue.condition_kind(n)` | `"bool"` (cuerpo leído, compara `value != 0`), `"number"` (compara con `compare by`), `""` (sin cuerpo) |
+| `Dialogue.evaluate(cond, world_state)` | una condición con `who`, `tag` y `compare by`; `{evaluable: false, reason: "sin_cuerpo"}` cuando no hay cuerpo |
+| `Dialogue.evaluate_node(id, world_state)` | todas las condiciones del nodo + gate `target is type` |
+| `Dialogue.target_type_check(declarado, real, slave_state)` | la regla de `target is type` (§4) |
+
+`NpcTalk` (capa del saludo) añade `condition_names`, `effect_names`,
+`speaker_name`, `target_type(_name)` al saludo y a las opciones, pinta
+`| cond: DC_… | accion: DA_…` en el HUD y ofrece `NpcTalk.evaluate()`.
+
+### 12.1 Condiciones que se evalúan ya (49 de 81)
+
+Las 49 con cuerpo identificado en §4. Las **12 numéricas** son las que el
+repartidor lleva al comparador (`compare by`) y el resto son booleanas
+(`resultado == (value != 0)`):
+
+| tipo | ids |
+|---|---|
+| `number` | 1, 2, 3, 10, 12, 13, 18, 40, 47, 66, 73, 74 |
+| `bool` | 0, 7, 8, 9, 11, 14, 16, 19, 20, 23, 24, 25, 26, 27, 28, 29, 31, 36, 48, 52, 53, 54, 55, 56, 57, 58, 59, 61, 62, 63, 64, 65, 67, 70, 75, 76, 78 |
+
+7 y 8 (`DC_IMPRISONED_BY_TARGET` / `_OTHER`) salen de la misma rama: resuelven
+el carcelero y comparan si **es** o **no es** el personaje.
+
+Consecuencia práctica, medida y **no** intuitiva: en una condición booleana
+`value = 0` significa **«espero que sea falso»**. Los dos `c26` de la línea 6071
+tienen valor 0, así que un `true` en el estado los **bloquea**; con el estado del
+FCS (`false, false, true`) la línea pasa. El test lo cubre en los dos sentidos.
+
+### 12.2 Lo que queda fuera del cableado
+
+- **31 condiciones sin cuerpo** (más `DC_END`): `evaluate` no adivina; devuelve
+  `sin_cuerpo` (§9.3.2). Añadir una es leer su rama en `0x140676950` y meter su
+  id en `CONDITION_KIND` con `"bool"` o `"number"`.
+- **`available` sigue con su contrato viejo** (bool = veredicto del llamador,
+  número = estado comparado). No se toca para no cambiar el comportamiento de
+  quien ya lo usa; ahora anota `condition_name`, `kind` y `bodies` por condición y
+  la vía medida es `evaluate_node`.
+- **Efectos**: los 60 nombres se usan para leer y pintar, pero no se aplican
+  (`_doActions` no se reimplementa).

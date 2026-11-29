@@ -17,7 +17,10 @@ extends SceneTree
 ##      ningun id inventado y ningun string largo fuera de nuestros avisos;
 ##   6. ids desconocidos y PNJ nulo -> `{}`/`ok=false`, sin reventar;
 ##   7. la arena: `T` pinta el saludo del objetivo en el HUD, no toca `tl`, la
-##      vida, el estado de la IA ni el botin, y el resto de teclas no cambia.
+##      vida, el estado de la IA ni el botin, y el resto de teclas no cambia;
+##   8. los NOMBRES del enum medido (carril AX): `condition_names`/`effect_names`
+##      salen de `dialogue_enums.json`, el HUD los pinta (`cond:`/`accion:`) y
+##      `evaluate` usa la semantica del binario (`DC_`/`DA_`, `who`, tipos).
 
 const NT := preload("res://scripts/npc_talk.gd")
 const DLG := preload("res://scripts/dialogue.gd")
@@ -50,6 +53,7 @@ func _initialize() -> void:
 	_test_conditional_line()
 	_test_choices()
 	_test_summary()
+	_test_enums()
 	_test_no_text()
 	_test_unknown()
 	await _test_arena()
@@ -329,6 +333,122 @@ func _test_summary() -> void:
 	var empty := NT.summary({"ok": false, "npc": "P2-9", "note": "sin PNJ"})
 	_check(empty.find("P2-9: sin saludo") == 0,
 			"saludo fallido -> lo dice (%s)" % empty)
+
+
+# --- 5b. enums medidos en el saludo y en el HUD --------------------------------
+func _test_enums() -> void:
+	print("\n-- enums medidos en el saludo (carril AX) --")
+	var g: Dictionary = NT.greeting(npc, 42, _opts())
+	var named := ["speaker_name", "condition_names", "effect_names", "target_type",
+			"target_type_name"]
+	var missing := []
+	for key in named:
+		if not g.has(key):
+			missing.append(key)
+	_check(missing.is_empty(), "el saludo trae los nombres (faltan %s)" % [
+			", ".join(missing) if not missing.is_empty() else "ninguna"])
+	_check(String(g.get("speaker_name", "")) == DLG.speaker_name(int(g.get("speaker", -1))),
+			"speaker_name = Dialogue.speaker_name")
+	var line_id := String(g.get("line", ""))
+	_check(int(g.get("target_type", -1))
+			== int(DLG.line(line_id).get("target_is_type", 0)),
+			"target_type es el del nodo")
+	_check(String(g.get("target_type_name", ""))
+			== DLG.target_type_name(int(g.get("target_type", 0))),
+			"target_type_name sale del enum (%s)" % g.get("target_type_name", ""))
+
+	# las 24 semillas: nombres coherentes con los recuentos y con el prefijo
+	var bad := 0
+	var with_conditions := {}
+	var with_effects := {}
+	for seed_value in SEEDS:
+		var h: Dictionary = NT.greeting(npc, seed_value, _opts())
+		var line := String(h.get("line", ""))
+		if line == "":
+			bad += 1
+			continue
+		var cnames: Array = h.get("condition_names", [])
+		var enames: Array = h.get("effect_names", [])
+		if cnames.size() != int(h.get("conditions", -1)):
+			bad += 1
+		if enames.size() != int(h.get("effects", -1)):
+			bad += 1
+		for name in cnames:
+			if not String(name).begins_with("DC_"):
+				bad += 1
+		for name in enames:
+			if not String(name).begins_with("DA_"):
+				bad += 1
+		for opt in NT.choices(line):
+			var opt_cnames: Array = opt.get("condition_names", [])
+			var opt_enames: Array = opt.get("effect_names", [])
+			if opt_cnames.size() != int(opt.get("conditions", -1)):
+				bad += 1
+			if opt_enames.size() != int(opt.get("effects", -1)):
+				bad += 1
+			var type_name := String(opt.get("target_type_name", ""))
+			if type_name != "" and not type_name.begins_with("OT_"):
+				bad += 1
+			if String(opt.get("speaker_name", "")) != DLG.speaker_name(
+					DLG.speaker(String(opt.get("id", "")))):
+				bad += 1
+		if not cnames.is_empty():
+			with_conditions = h
+		if not enames.is_empty():
+			with_effects = h
+	_check(bad == 0, "%d saludos: nombres = recuentos y con prefijo DC_/DA_" % SEEDS)
+	_check(not with_conditions.is_empty(),
+			"alguna semilla saluda con condiciones con nombre")
+	_check(not with_effects.is_empty(), "alguna semilla saluda con efectos con nombre")
+
+	# el HUD pinta los nombres del enum
+	var cond_hud := NT.summary(with_conditions)
+	_check(cond_hud.find("| cond: DC_") > 0, "el HUD pinta cond: DC_ (%s)" % cond_hud)
+	var effects_hud := NT.summary(with_effects)
+	_check(effects_hud.find("| accion: DA_") > 0,
+			"el HUD pinta accion: DA_ (%s)" % effects_hud)
+	var both := {
+		"ok": true, "npc": "PNJ", "faction": "f", "line": "1-x.mod",
+		"text": {"pages": 1}, "conditions": 2, "choices": [],
+		"condition_names": ["DC_RELATIONS", "DC_IS_ALLY"],
+		"effects": 2, "effect_names": ["DA_TRADE", "DA_GO_HOME"],
+	}
+	var both_hud := NT.summary(both)
+	_check(both_hud == ("PNJ [f]: linea 1 (1 cajas, 2 condiciones) -> opciones: -"
+			+ " | cond: DC_RELATIONS, DC_IS_ALLY | accion: DA_TRADE, DA_GO_HOME"),
+			"formato exacto con nombres (%s)" % both_hud)
+	var many := both.duplicate()
+	many["condition_names"] = ["DC_RELATIONS", "DC_IS_ALLY", "DC_IS_ENEMY", "DC_IS_KO",
+			"DC_IS_DEAD"]
+	_check(NT.summary(many).find("+2") > 0, "la lista larga se resume (+2)")
+	var no_names := both.duplicate()
+	no_names["condition_names"] = []
+	no_names["effect_names"] = []
+	_check(NT.summary(no_names).find("| cond:") < 0, "sin nombres no se anade cola")
+
+	# la via medida del motor
+	var av: Dictionary = NT.evaluate(COND_LINE)
+	_check(av.get("exists", false) and int(av.get("conditions", 0)) == COND_LINE_CONDITIONS,
+			"evaluate devuelve las %d condiciones" % COND_LINE_CONDITIONS)
+	var bodies := 0
+	for cond in av.get("results", []):
+		if String(cond.get("condition_name", "")) != "":
+			bodies += 1
+	_check(bodies == COND_LINE_CONDITIONS, "las 3 traen su nombre medido")
+	_check(int(av.get("bodies_used", -1)) == 0, "sin estado no decide ninguna")
+	var measured := NT.evaluate(COND_LINE, {"flags": {
+		"8218-Dialogue.mod": false, "12262-Dialogue (10).mod": false,
+		"16821-Dialogue.mod": true}})
+	_check(bool(measured.get("ok", false)), "con los valores del FCS pasa")
+	_check(int(measured.get("bodies_used", -1)) == COND_LINE_CONDITIONS,
+			"con estado decide las 3")
+	var inverted := NT.evaluate(COND_LINE, {"flags": {
+		"8218-Dialogue.mod": true, "12262-Dialogue (10).mod": true,
+		"16821-Dialogue.mod": true}})
+	_check(bool(inverted.get("ok", true)) == false,
+			"value 0 + estado true bloquea (semantica medida)")
+	_check(NT.evaluate("no-existe.mod").get("error", "") == "nodo_desconocido",
+			"evaluate de un nodo desconocido -> error")
 
 
 # --- 6. ley: sin texto del juego ----------------------------------------------

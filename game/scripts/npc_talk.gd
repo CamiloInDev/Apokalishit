@@ -7,22 +7,29 @@ extends RefCounted
 ##   NpcTalk.greeting(fighter, seed, opts) -> Dictionary
 ##       Elige un DIALOGUE activo con `Dialogue.pick` (determinista por PNJ,
 ##       faccion, relacion y semilla), toma su linea de entrada y devuelve los
-##       ids, los recuentos y las opciones. NO devuelve texto.
+##       ids, los recuentos, los NOMBRES de los enums medidos y las opciones.
+##       NO devuelve texto.
 ##   NpcTalk.choices(line_id, world_state) -> Array
-##       Salidas del nodo: id, tipo, condiciones, efectos, cajas/caracteres y si
-##       pasarian `available`. Sin texto.
+##       Salidas del nodo: id, tipo del nodo, tipo de objetivo (`target is
+##       type`), nombres de condiciones/efectos, recuentos y si pasarian
+##       `available`. Sin texto.
 ##   NpcTalk.available(line_id, world_state) -> Dictionary
 ##       Envuelve `Dialogue.available`: sin estado de mundo avisa
 ##       (`world_state_ausente`) y deja pasar.
+##   NpcTalk.evaluate(line_id, world_state) -> Dictionary
+##       La via MEDIDA (`Dialogue.evaluate_node`): condiciones con cuerpo leido,
+##       `compare by`, booleanas, `who`/`target` y `target is type`.
 ##   NpcTalk.summary(greeting) -> String
 ##       La linea del HUD: `P2-1 [berserkers]: linea 6071 (2 cajas, 3
-##       condiciones) -> opciones: 13806, 15155`.
+##       condiciones) -> opciones: 13806 | cond: DC_..., DC_...`.
 ##
 ## LO QUE NO HACE
 ## --------------
 ##   * No pinta texto de Kenshi ni lo guarda: el JSON solo trae
 ##     `text: {pages, chars, hash}` y aqui se copia tal cual (ids y numeros).
-##   * No traduce los enums de condicion/accion: viajan crudos.
+##   * No inventa nombres de enum: los que no estan en `dialogue_enums.json`
+##     quedan fuera de las listas ("" en `Dialogue.*_name`).
+##   * No evalua condiciones sin cuerpo leido: `evaluate` las marca `sin_cuerpo`.
 ##   * No toca el combate: `arena_model.gd` solo lo llama al pulsar `T`.
 ##   * No inventa el estado de mundo: si el llamador no lo pasa, se avisa.
 ##
@@ -38,9 +45,13 @@ const FACTION := preload("res://scripts/faction.gd")
 
 ## Claves que puede traer el nodo de texto: solo metadatos, nunca la frase.
 const TEXT_KEYS := ["pages", "chars", "hash"]
-## Ids de `dialogue.json` no pasan de 37 caracteres; por encima de esto solo van
-## nuestros propios mensajes (`warning`, `note`), que no son texto del juego.
-const MAX_ID_LENGTH := 40
+## Ids de `dialogue.json` no pasan de 37 caracteres, pero un identificador de
+## enum medido si: el mas largo es `DA_PLAYER_SURRENDER_MEMBER_DIFFERENT_RACE`
+## (41). Por encima de esto solo van nuestros propios mensajes (`warning`,
+## `note`), que no son texto del juego.
+const MAX_ID_LENGTH := 48
+## Cuantos nombres de enum caben en la linea del HUD antes de resumir.
+const MAX_NAMES_IN_HUD := 3
 
 
 # --- Saludo ------------------------------------------------------------------
@@ -53,15 +64,19 @@ const MAX_ID_LENGTH := 40
 ##   world_state    dict de `Dialogue.available` (si no viene, se avisa)
 ##
 ## Devuelve `{ok, npc, faction, relation, relation_source, seed, dialogue,
-## line, speaker, text, conditions, effects, world_state_refs, choices,
+## line, speaker, speaker_name, text, conditions, condition_names, effects,
+## effect_names, target_type, target_type_name, world_state_refs, choices,
 ## available, candidates, weight, for_enemies, note}`. Los ids son los del
-## volcado (`strid-sufijo.mod`); `text` solo `{pages, chars, hash}`.
+## volcado (`strid-sufijo.mod`); `text` solo `{pages, chars, hash}` y los
+## `*_name` son los enums medidos (`Dialogue.condition_name` y compania).
 static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 	var options: Dictionary = opts if opts is Dictionary else {}
 	var out := {
 		"ok": false, "npc": "", "faction": "", "relation": 0,
 		"relation_source": "", "seed": int(seed), "dialogue": "", "line": "",
-		"speaker": -1, "text": {}, "conditions": 0, "effects": 0,
+		"speaker": -1, "speaker_name": "", "text": {}, "conditions": 0,
+		"condition_names": [], "effects": 0, "effect_names": [],
+		"target_type": 0, "target_type_name": "",
 		"world_state_refs": 0, "choices": [], "available": {},
 		"candidates": 0, "weight": 0.0, "for_enemies": false, "note": "",
 	}
@@ -114,9 +129,15 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 	out["dialogue"] = dialogue_id
 	out["line"] = line_id
 	out["speaker"] = DLG.speaker(line_id)
+	out["speaker_name"] = DLG.speaker_name(out["speaker"])
 	out["text"] = _text_meta(line_id)
 	out["conditions"] = DLG.conditions(line_id).size()
+	out["condition_names"] = _names("condition", line_id, "conditions")
 	out["effects"] = DLG.effects(line_id).size()
+	out["effect_names"] = _names("action", line_id, "effects")
+	var target_type := int(DLG.line(line_id).get("target_is_type", 0))
+	out["target_type"] = target_type
+	out["target_type_name"] = DLG.target_type_name(target_type)
 	out["world_state_refs"] = DLG.world_state_refs(line_id).size()
 	out["choices"] = DLG.choices(line_id).duplicate()
 	out["available"] = available(line_id, options.get("world_state", {}))
@@ -127,10 +148,11 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 # --- Opciones ----------------------------------------------------------------
 
 ## Salidas del nodo `line_id`, en el orden del FCS, sin texto. Cada entrada:
-## `{id, kind, exists, chance, conditions, effects, pages, chars,
+## `{id, kind, exists, chance, conditions, condition_names, effects,
+##   effect_names, target_type, target_type_name, speaker_name, pages, chars,
 ##   world_state_refs, available_ok, warning}`.
-## Las condiciones son RECUENTOS: el valor crudo de cada una lo da
-## `Dialogue.resolved_conditions(id)` (aqui no se interpreta nada).
+## Los `*_name` son los enums medidos; los valores crudos los da
+## `Dialogue.resolved_conditions(id)`.
 static func choices(line_id: String, world_state = {}) -> Array:
 	var out := []
 	if DLG.node(line_id).is_empty():
@@ -142,7 +164,9 @@ static func choices(line_id: String, world_state = {}) -> Array:
 		if entry.is_empty():
 			out.append({
 				"id": target, "kind": "", "exists": false, "chance": 0,
-				"conditions": 0, "effects": 0, "pages": 0, "chars": 0,
+				"conditions": 0, "condition_names": [], "effects": 0,
+				"effect_names": [], "target_type": 0, "target_type_name": "",
+				"speaker_name": "", "pages": 0, "chars": 0,
 				"world_state_refs": 0, "available_ok": false,
 				"warning": "nodo_desconocido",
 			})
@@ -150,13 +174,19 @@ static func choices(line_id: String, world_state = {}) -> Array:
 		var step: Dictionary = DLG.next(line_id, target)
 		var av: Dictionary = DLG.available(target, ws)
 		var meta := _text_meta(target)
+		var target_type := int(entry.get("target_is_type", 0))
 		out.append({
 			"id": target,
 			"kind": DLG.node_kind(target),
 			"exists": true,
 			"chance": int(step.get("chance", 100)),
 			"conditions": DLG.conditions(target).size(),
+			"condition_names": _names("condition", target, "conditions"),
 			"effects": DLG.effects(target).size(),
+			"effect_names": _names("action", target, "effects"),
+			"target_type": target_type,
+			"target_type_name": DLG.target_type_name(target_type),
+			"speaker_name": DLG.speaker_name(DLG.speaker(target)),
 			"pages": int(meta.get("pages", 0)),
 			"chars": int(meta.get("chars", 0)),
 			"world_state_refs": DLG.world_state_refs(target).size(),
@@ -164,6 +194,17 @@ static func choices(line_id: String, world_state = {}) -> Array:
 			"warning": String(av.get("warning", "")),
 		})
 	return out
+
+
+# --- Evaluacion medida -------------------------------------------------------
+
+## La via MEDIDA (`Dialogue.evaluate_node`): cada condicion con su nombre, su
+## tipo (`bool`/`number`), `compare_by`, `who` y veredicto; mas el gate
+## `target is type`. Sin estado de mundo las condiciones quedan `sin_estado`
+## (no se inventan).
+static func evaluate(line_id: String, world_state = {}) -> Dictionary:
+	var ws: Dictionary = world_state if world_state is Dictionary else {}
+	return DLG.evaluate_node(line_id, ws)
 
 
 # --- Disponibilidad ----------------------------------------------------------
@@ -192,7 +233,8 @@ static func available(line_id: String, world_state = {}) -> Dictionary:
 # --- HUD ---------------------------------------------------------------------
 
 ## Linea del HUD para un saludo (ids cortos, sin texto del juego):
-## `P2-1 [berserkers]: linea 6071 (2 cajas, 3 condiciones) -> opciones: 13806`.
+## `P2-1 [berserkers]: linea 6071 (2 cajas, 3 condiciones) -> opciones: 13806
+##  | cond: DC_PERSONALITY_TAG, DC_I_HATE_THIS_GUY`.
 static func summary(greeting_data) -> String:
 	if not (greeting_data is Dictionary) or greeting_data.is_empty():
 		return "saludo: -"
@@ -209,7 +251,7 @@ static func summary(greeting_data) -> String:
 	for choice_id in greeting_data.get("choices", []):
 		choices_read.append(short_id(String(choice_id)))
 	var options_text := "-" if choices_read.is_empty() else ", ".join(choices_read)
-	return "%s [%s]: linea %s (%d cajas, %d condiciones) -> opciones: %s" % [
+	var line := "%s [%s]: linea %s (%d cajas, %d condiciones) -> opciones: %s" % [
 		String(greeting_data.get("npc", "")),
 		String(greeting_data.get("faction", "")),
 		short_id(String(greeting_data.get("line", ""))),
@@ -217,6 +259,16 @@ static func summary(greeting_data) -> String:
 		int(greeting_data.get("conditions", 0)),
 		options_text,
 	]
+	var named := []
+	var condition_names = greeting_data.get("condition_names", [])
+	if condition_names is Array and not condition_names.is_empty():
+		named.append("cond: " + _name_list(condition_names))
+	var effect_names = greeting_data.get("effect_names", [])
+	if effect_names is Array and not effect_names.is_empty():
+		named.append("accion: " + _name_list(effect_names))
+	if not named.is_empty():
+		line += " | " + " | ".join(named)
+	return line
 
 
 ## `6071-Dialogue.mod` -> `6071`; un id ya corto se queda igual.
@@ -239,6 +291,37 @@ static func _text_meta(node_id: String) -> Dictionary:
 		if meta.has(key):
 			out[key] = meta[key]
 	return out
+
+
+## Nombres del enum medido para las condiciones (`kind` = "condition") o los
+## efectos (`kind` = "action") de un nodo. Lo que no resuelve no se lista.
+static func _names(kind: String, node_id: String, field: String) -> Array:
+	var out := []
+	var entries: Array = DLG.conditions(node_id) if field == "conditions" \
+			else DLG.effects(node_id)
+	for entry in entries:
+		if not (entry is Dictionary):
+			continue
+		var action_id := String(entry.get("action", ""))
+		if action_id == "":
+			continue
+		var data: Dictionary = DLG.condition(action_id) if kind == "condition" \
+				else DLG.effect(action_id)
+		var name := DLG.enum_name(kind, int(data.get("name", -1)))
+		if name != "":
+			out.append(name)
+	return out
+
+
+## Lista corta para el HUD: hasta `MAX_NAMES_IN_HUD` nombres y "+N".
+static func _name_list(names: Array) -> String:
+	var out := []
+	for i in names.size():
+		if i >= MAX_NAMES_IN_HUD:
+			out.append("+%d" % (names.size() - MAX_NAMES_IN_HUD))
+			break
+		out.append(String(names[i]))
+	return ", ".join(out)
 
 
 static func _npc_label(fighter) -> String:

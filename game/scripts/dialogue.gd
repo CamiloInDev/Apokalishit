@@ -15,13 +15,25 @@ extends RefCounted
 ##       `WORLD_EVENT_STATE` del juego base no esta en el volcado).
 ##   Dialogue.pick(npc, faction, relation, seed) -> Dictionary
 ##       Elige un DIALOGUE determinista para una faccion y una relacion.
+##   Dialogue.condition_name(n) / action_name(n) / speaker_name(n) /
+##   target_type_name(n) / compare_name(n) -> String
+##       Nombre del enum medido en Ghidra (`game/data/dialogue_enums.json`).
+##       Desconocido -> "" (no se inventa ninguno).
+##   Dialogue.evaluate(cond, world_state) -> Dictionary
+##       Evalua UNA condicion con la semantica medida en el binario; las que no
+##       tienen cuerpo leido devuelven `{evaluable: false, reason: "sin_cuerpo"}`.
+##   Dialogue.evaluate_node(id, world_state) -> Dictionary
+##       Todas las condiciones de un nodo + el gate `target is type`.
+##   Dialogue.target_type_check(declarado, real, slave_state) -> Dictionary
+##       Regla medida de `target is type` (0 = cualquiera; 6 = esclavo).
 ##
 ## LO QUE NO HACE
 ## --------------
 ##   * NO devuelve texto: el JSON solo trae `text: {pages, chars, hash}`. El
 ##     guion del juego es contenido de Kenshi y no se copia (repo publico).
-##   * NO inventa el significado de los enums `condition name` / `action name`:
-##     viajan crudos y `available` solo los evalua si el llamador los conoce.
+##   * NO inventa nombres de enum: los que no estan en el medido quedan en "".
+##   * NO evalua condiciones sin cuerpo leido: las marca `sin_cuerpo` en vez de
+##     adivinar (docs/m3-dialogo-ghidra.md §9.3 lista cuales faltan).
 ##   * NO toca la arena, `fighter.gd`, `ai_director.gd` ni `world_map.gd`.
 ##
 ## MEDIDO vs DERIVADO (docs/m3-dialogo.md)
@@ -32,6 +44,34 @@ extends RefCounted
 ## hash del texto. Codigo del motor: cero.
 
 const DATA_PATH := "res://data/dialogue.json"
+const ENUMS_PATH := "res://data/dialogue_enums.json"
+
+## Condiciones cuyo cuerpo se leyo en el binario (docs/m3-dialogo-ghidra.md §4):
+## id -> "bool" | "number". El resto NO se evalua (fallback `sin_cuerpo`).
+##   bool   -> el motor calcula un bool y lo compara con `value != 0`
+##             (`compare by` no se usa).
+##   number -> se compara con `compare by`: 0 ==, 1 <, 2 >.
+const CONDITION_KIND := {
+	0: "bool", 1: "number", 2: "number", 3: "number",
+	7: "bool", 8: "bool",
+	9: "bool", 10: "number", 11: "bool", 12: "number", 13: "number",
+	14: "bool", 16: "bool", 18: "number", 19: "bool", 20: "bool",
+	23: "bool", 24: "bool", 25: "bool", 26: "bool", 27: "bool",
+	28: "bool", 29: "bool", 31: "bool", 36: "bool", 40: "number",
+	47: "number", 48: "bool", 52: "bool", 53: "bool", 54: "bool",
+	55: "bool", 56: "bool", 57: "bool", 58: "bool", 59: "bool",
+	61: "bool", 62: "bool", 63: "bool", 64: "bool", 65: "bool",
+	66: "number", 67: "bool", 70: "bool", 73: "number", 74: "number",
+	75: "bool", 76: "bool", 78: "bool",
+}
+
+## Que lee cada condicion numerica (medido en `_checkCondition`).
+const CONDITION_INPUT := {
+	1: "relation", 2: "player_money", 3: "reputation", 10: "faction_rank",
+	12: "player_tech_level", 13: "event_repeats", 18: "hours_since_last_seen",
+	40: "bounty_perceived", 47: "bounty_actual", 66: "player_money",
+	73: "town_level", 74: "town_level",
+}
 
 static var _data := {}
 static var _lines := {}
@@ -41,6 +81,8 @@ static var _packages := {}
 static var _word_swaps := {}
 static var _world_states := {}
 static var _loaded := false
+static var _enums := {}
+static var _enums_loaded := false
 
 
 # --- Carga -------------------------------------------------------------------
@@ -95,6 +137,8 @@ static func reload() -> void:
 	_word_swaps = {}
 	_world_states = {}
 	_loaded = false
+	_enums = {}
+	_enums_loaded = false
 
 
 static func data() -> Dictionary:
@@ -327,6 +371,13 @@ static func walk(node_id: String, choice = "", limit := 64) -> Array:
 ##   world_states Dictionary id de WORLD_EVENT_STATE -> bool
 ##   strict       bool; si true, una condicion desconocida NO deja pasar
 ##
+## Contrato de `flags` (el de siempre, NO el del motor): un valor bool es un
+## VEREDICTO ya aplicado por el llamador ("esta condicion pasa"); un numero es
+## el ESTADO y se compara con `compare by` (eso sigue siendo hipotesis, se marca
+## en `comparator_hypothesis`). Para la semantica medida en el binario (value 0 =
+## "espero falso", tag como mascara de bits, `who`/`target is type`) esta
+## `evaluate_node`; aqui solo se anotan los nombres (`condition_name`, `kind`).
+##
 ## Sin `flags` ni `world_states` se avisa y se deja pasar: el estado de mundo
 ## del juego base no esta en el volcado (0 registros; 152 solo de mods).
 static func available(node_id: String, world_state := {}) -> Dictionary:
@@ -348,9 +399,11 @@ static func available(node_id: String, world_state := {}) -> Dictionary:
 	var cond_list := conditions(node_id)
 	var failed := []
 	var unknown := []
+	var unknown_conditions := []
 	var passed := 0
 	var evaluated := 0
 	var hypothesis := false
+	var bodies := 0
 	for cond in cond_list:
 		if not (cond is Dictionary):
 			continue
@@ -360,9 +413,19 @@ static func available(node_id: String, world_state := {}) -> Dictionary:
 		var cond_data = act.get("condition", {})
 		if not (cond_data is Dictionary):
 			cond_data = {}
-		var state = _lookup(flags, action_id, int(cond_data.get("name", -1)))
+		var cond_id := int(cond_data.get("name", -1))
+		if has_body(cond_id):
+			bodies += 1
+		var state = _lookup(flags, action_id, cond_id)
 		if state == null:
 			unknown.append(action_id)
+			unknown_conditions.append({
+				"action": action_id,
+				"condition": cond_id,
+				"condition_name": condition_name(cond_id),
+				"kind": condition_kind(cond_id),
+				"needs": _needs(cond_id, int(cond_data.get("who", 0))),
+			})
 			continue
 		var compare_by := int(cond_data.get("compare_by", 0))
 		if state is int or state is float:
@@ -370,6 +433,13 @@ static func available(node_id: String, world_state := {}) -> Dictionary:
 		var verdict = _compare(state, compare_by, expected)
 		if verdict == null:
 			unknown.append(action_id)
+			unknown_conditions.append({
+				"action": action_id,
+				"condition": cond_id,
+				"condition_name": condition_name(cond_id),
+				"kind": condition_kind(cond_id),
+				"needs": "no_comparable",
+			})
 			hypothesis = true
 			continue
 		evaluated += 1
@@ -378,7 +448,9 @@ static func available(node_id: String, world_state := {}) -> Dictionary:
 		else:
 			failed.append({
 				"action": action_id,
-				"condition": int(cond_data.get("name", -1)),
+				"condition": cond_id,
+				"condition_name": condition_name(cond_id),
+				"kind": condition_kind(cond_id),
 				"compare_by": compare_by,
 				"expected": expected,
 				"state": state,
@@ -423,11 +495,13 @@ static func available(node_id: String, world_state := {}) -> Dictionary:
 		"passed": passed,
 		"failed": failed,
 		"unknown": unknown,
+		"unknown_conditions": unknown_conditions,
 		"world_state_failed": ws_failed,
 		"world_state_unknown": ws_unknown,
 		"unknown_total": unknown_total,
 		"strict": strict,
 		"world_state_present": present,
+		"bodies": bodies,
 		"comparator_hypothesis": hypothesis,
 		"warning": warning,
 	}
@@ -598,8 +672,8 @@ static func effect(action_id: String) -> Dictionary:
 	return value if value is Dictionary else {}
 
 
-## Todas las condiciones resueltas (accion + condicion + valor). Sirve para que
-## una capa superior decida con su propia tabla de enums.
+## Todas las condiciones resueltas (accion + condicion + valor + nombres del
+## enum medido). Sirve para que una capa superior decida con su propia tabla.
 static func resolved_conditions(node_id: String) -> Array:
 	var out := []
 	for cond in conditions(node_id):
@@ -607,13 +681,372 @@ static func resolved_conditions(node_id: String) -> Array:
 			continue
 		var action_id := _text(cond.get("action", ""))
 		var data := condition(action_id)
+		var cond_id := int(data.get("name", -1))
+		var who := int(data.get("who", 0))
+		var compare_by := int(data.get("compare_by", 0))
 		out.append({
 			"action": action_id,
 			"value": int(cond.get("value", 0)),
-			"condition": int(data.get("name", -1)),
-			"compare_by": int(data.get("compare_by", 0)),
-			"who": int(data.get("who", 0)),
+			"condition": cond_id,
+			"condition_name": condition_name(cond_id),
+			"kind": condition_kind(cond_id),
+			"compare_by": compare_by,
+			"compare_name": compare_name(compare_by),
+			"who": who,
+			"who_name": speaker_name(who),
 			"tag": int(action(action_id).get("tag", 0)),
 			"var": _text(data.get("var", "")),
 		})
 	return out
+
+
+# --- Enums medidos (Ghidra) ---------------------------------------------------
+
+## Tabla completa `{kind: {valor: nombre}}` (ver `docs/m3-dialogo-ghidra.md`).
+static func enums() -> Dictionary:
+	_load_enums()
+	return _enums
+
+
+static func _load_enums() -> void:
+	if _enums_loaded:
+		return
+	_enums_loaded = true
+	var file := FileAccess.open(ENUMS_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Dialogue: no se pudo abrir " + ENUMS_PATH)
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		push_error("Dialogue: JSON invalido en " + ENUMS_PATH)
+		return
+	_enums = parsed
+
+
+static func enum_table(kind: String) -> Dictionary:
+	_load_enums()
+	var table = _enums.get(kind, {})
+	return table if table is Dictionary else {}
+
+
+## Nombre del valor en ese enum; "" si no existe (nunca se inventa).
+static func enum_name(kind: String, value) -> String:
+	var table := enum_table(kind)
+	var key := str(int(value))
+	if table.has(key):
+		return _text(table[key])
+	return ""
+
+
+## Inverso: id del nombre en ese enum; -1 si no existe.
+static func enum_value(kind: String, name: String) -> int:
+	var table := enum_table(kind)
+	for key in table:
+		if _text(table[key]) == name:
+			return int(key)
+	return -1
+
+
+static func condition_name(value) -> String:
+	return enum_name("condition", value)
+
+
+static func action_name(value) -> String:
+	return enum_name("action", value)
+
+
+## `TalkerEnum`: vale para `speaker` y para `who` (son el mismo enum).
+static func speaker_name(value) -> String:
+	return enum_name("speaker", value)
+
+
+static func who_name(value) -> String:
+	return enum_name("who", value)
+
+
+## `CharacterTypeEnum` (`target is type`).
+static func target_type_name(value) -> String:
+	return enum_name("target_is_type", value)
+
+
+## `ComparisonEnum` (`compare by`).
+static func compare_name(value) -> String:
+	return enum_name("compare_by", value)
+
+
+## "bool" / "number" / "" (sin cuerpo leido).
+static func condition_kind(value) -> String:
+	return _text(CONDITION_KIND.get(int(value), ""))
+
+
+## True si la condicion tiene cuerpo leido y se puede evaluar aqui.
+static func has_body(value) -> bool:
+	return CONDITION_KIND.has(int(value))
+
+
+## Ids de condicion evaluables, en orden.
+static func evaluable_conditions() -> Array:
+	var out := CONDITION_KIND.keys()
+	out.sort()
+	return out
+
+
+# --- Evaluacion medida --------------------------------------------------------
+
+## Evalua UNA condicion con la semantica leida en el binario.
+##
+## `cond` puede ser:
+##   * el id de la accion (`"8218-Dialogue.mod"`), o
+##   * un Dictionary como los de `conditions(id)` ({action, value}) o
+##     `resolved_conditions(id)` ({action, value, condition, compare_by, who,
+##     tag}).
+##
+## `world_state` (misma forma que en `available`):
+##   flags         estado de las condiciones de `who == 0` (`T_ME`)
+##   target_flags  estado de las condiciones de `who != 0` (el objetivo); si no
+##                 viene, se usa `flags` y se marca `who_fallback`
+##   slave_state   1 = esclavo, 2 = escapando, 0 = no (para `target is type` 6)
+##   target_type   `CharacterTypeEnum` real del objetivo
+##   strict        no se usa aqui; lo mira `available` / `evaluate_node`
+##
+## Devuelve `{ok, evaluable, evaluated, reason, action, condition,
+## condition_name, kind, compare_by, compare_name, who, who_name, value, tag,
+## needs, who_pool, who_fallback, state, expected, source}`.
+## `reason` explica el `ok = false`: `sin_condicion`, `sin_cuerpo`,
+## `sin_estado`, `no_comparable`. Con `evaluated = false` no se ha decidido nada.
+static func evaluate(cond, world_state := {}) -> Dictionary:
+	_load()
+	var ws: Dictionary = world_state if world_state is Dictionary else {}
+	var data := _condition_data(cond)
+	var cond_id := int(data.get("condition", -1))
+	var value := int(data.get("value", 0))
+	var compare_by := int(data.get("compare_by", 0))
+	var who := int(data.get("who", 0))
+	var tag := int(data.get("tag", 0))
+	var action_id := _text(data.get("action", ""))
+	var kind := condition_kind(cond_id)
+	var out := {
+		"ok": false,
+		"evaluable": kind != "",
+		"evaluated": false,
+		"reason": "",
+		"action": action_id,
+		"condition": cond_id,
+		"condition_name": condition_name(cond_id),
+		"kind": kind,
+		"compare_by": compare_by,
+		"compare_name": compare_name(compare_by),
+		"who": who,
+		"who_name": speaker_name(who),
+		"value": value,
+		"tag": tag,
+		"needs": _needs(cond_id, who),
+		"who_pool": "",
+		"who_fallback": false,
+		"state": null,
+		"expected": value,
+		"source": "",
+	}
+	if cond_id < 0:
+		out["reason"] = "sin_condicion"
+		return out
+	if kind == "":
+		out["reason"] = "sin_cuerpo"
+		return out
+	if cond_id == 0:  # DC_NONE: el motor la da por buena sin mirar nada
+		out["ok"] = true
+		out["evaluated"] = true
+		out["source"] = "cuerpo"
+		return out
+
+	var pool = ws.get("flags", {})
+	if who != 0:
+		if ws.get("target_flags") is Dictionary:
+			pool = ws["target_flags"]
+			out["who_pool"] = "target_flags"
+		else:
+			out["who_fallback"] = true
+	if not (pool is Dictionary):
+		pool = {}
+	if out["who_pool"] == "":
+		out["who_pool"] = "flags"
+	var state = _lookup(pool, action_id, cond_id)
+	if state == null:
+		out["reason"] = "sin_estado"
+		return out
+	out["state"] = state
+	out["evaluated"] = true
+	out["source"] = "cuerpo"
+
+	if kind == "bool":
+		var got := false
+		if (cond_id == 23 or cond_id == 26) and (state is int or state is float):
+			# DC_HAS_TAG / DC_PERSONALITY_TAG: el campo es el INDICE del bit.
+			got = (int(state) & (1 << (tag & 0x1F))) != 0
+		else:
+			got = bool(state)
+		out["ok"] = got == (value != 0)
+		return out
+
+	if not (state is int or state is float):
+		out["evaluated"] = false
+		out["reason"] = "no_comparable"
+		return out
+	var verdict = _compare(state, compare_by, value)
+	if verdict == null:
+		out["evaluated"] = false
+		out["reason"] = "no_comparable"
+		return out
+	out["ok"] = bool(verdict)
+	return out
+
+
+## Todas las condiciones de un nodo + el gate `target is type`.
+##
+## Devuelve `{ok, exists, node, kind, conditions, results, passed, failed,
+## unknown, unknown_total, evaluable, bodies_used, target_is_type, warning}`.
+## Sin estado de mundo avisa igual que `available` y deja pasar lo que no se
+## puede evaluar. `results` es la lista completa (una por condicion).
+static func evaluate_node(node_id: String, world_state := {}) -> Dictionary:
+	var entry := node(node_id)
+	if entry.is_empty():
+		return {"ok": false, "exists": false, "error": "nodo_desconocido",
+				"node": node_id}
+	var ws: Dictionary = world_state if world_state is Dictionary else {}
+	var strict := bool(ws.get("strict", false))
+	var results := []
+	var failed := []
+	var unknown := []
+	var passed := 0
+	var bodies := 0
+	var unknown_total := 0
+	for cond in conditions(node_id):
+		if not (cond is Dictionary):
+			continue
+		var res := evaluate(cond, ws)
+		results.append(res)
+		if bool(res.get("evaluable", false)):
+			bodies += 1
+		if not bool(res.get("evaluated", false)):
+			unknown.append(_text(res.get("action", "")))
+			unknown_total += 1
+			continue
+		if bool(res.get("ok", false)):
+			passed += 1
+		else:
+			failed.append(res)
+
+	var gate := target_type_check(int(entry.get("target_is_type", 0)),
+			ws.get("target_type", null), int(ws.get("slave_state", -1)))
+	var ok := failed.is_empty()
+	if strict and unknown_total > 0:
+		ok = false
+	if bool(gate.get("evaluated", false)) and not bool(gate.get("ok", true)):
+		ok = false
+	var warning := ""
+	if unknown_total > 0:
+		warning = "condiciones_sin_estado_o_sin_cuerpo: %d sin decidir" % unknown_total
+	return {
+		"ok": ok,
+		"exists": true,
+		"node": node_id,
+		"kind": node_kind(node_id),
+		"conditions": results.size(),
+		"results": results,
+		"passed": passed,
+		"failed": failed,
+		"unknown": unknown,
+		"unknown_total": unknown_total,
+		"evaluable": bodies,
+		"bodies_used": results.size() - unknown_total,
+		"target_is_type": gate,
+		"strict": strict,
+		"warning": warning,
+	}
+
+
+## `target is type` con la regla medida en `checkConditions`:
+##   0 (`OT_NONE`)  -> cualquiera pasa
+##   6 (`OT_SLAVE`) -> tambien pasan los estados de esclavitud 1 y 2
+##   otro           -> igualdad con el tipo real
+## `actual` puede ser null (no se sabe) -> `evaluated = false`.
+static func target_type_check(declared, actual, slave_state := -1) -> Dictionary:
+	var want := int(declared) if declared != null else 0
+	var out := {
+		"evaluated": false,
+		"ok": true,
+		"declared": want,
+		"declared_name": target_type_name(want),
+		"actual": null,
+		"actual_name": "",
+		"reason": "",
+	}
+	if want == 0:
+		out["reason"] = "sin_filtro"
+		return out
+	if actual == null:
+		out["reason"] = "sin_tipo_objetivo"
+		return out
+	var got := int(actual)
+	out["actual"] = got
+	out["actual_name"] = target_type_name(got)
+	out["evaluated"] = true
+	if want == 6:
+		var slave := int(slave_state)
+		out["ok"] = got == 6 or slave == 1 or slave == 2
+		return out
+	out["ok"] = got == want
+	return out
+
+
+static func target_type_ok(declared, actual, slave_state := -1) -> bool:
+	return bool(target_type_check(declared, actual, slave_state).get("ok", true))
+
+
+## Resuelve la entrada de `evaluate` a los campos crudos del DIALOG_ACTION.
+static func _condition_data(cond) -> Dictionary:
+	var out := {"action": "", "value": 0, "condition": -1, "compare_by": 0,
+			"who": 0, "tag": 0}
+	var given := {}
+	if cond is String:
+		out["action"] = _text(cond)
+	elif cond is int or cond is float:
+		out["condition"] = int(cond)
+	elif cond is Dictionary:
+		given = cond
+		out["action"] = _text(cond.get("action", ""))
+		out["value"] = int(cond.get("value", 0))
+		if cond.has("condition"):
+			out["condition"] = int(cond["condition"])
+	out["condition"] = int(out["condition"])
+	if out["action"] != "":
+		var data := condition(String(out["action"]))
+		if out["condition"] < 0:
+			out["condition"] = int(data.get("name", -1))
+		if not given.has("compare_by"):
+			out["compare_by"] = int(data.get("compare_by", 0))
+		if not given.has("who"):
+			out["who"] = int(data.get("who", 0))
+		if not given.has("tag"):
+			out["tag"] = int(action(String(out["action"])).get("tag", -1))
+	if given.has("compare_by"):
+		out["compare_by"] = int(given["compare_by"])
+	if given.has("who"):
+		out["who"] = int(given["who"])
+	if given.has("tag"):
+		out["tag"] = int(given["tag"])
+	return out
+
+
+## Qué dato necesita el llamador para esta condicion (informativo).
+static func _needs(cond_id: int, who: int) -> String:
+	if cond_id == 23 or cond_id == 26:
+		return "tag_mask"
+	if CONDITION_INPUT.has(cond_id):
+		return _text(CONDITION_INPUT[cond_id])
+	if who != 0:
+		return "target"
+	if not CONDITION_KIND.has(cond_id):
+		return ""
+	return "flag"
+

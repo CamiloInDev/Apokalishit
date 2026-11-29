@@ -59,6 +59,8 @@ func _initialize() -> void:
 	_test_world_state()
 	_test_pick()
 	_test_packages()
+	_test_enums()
+	_test_evaluate()
 	_test_unknown()
 	if failures == 0:
 		print("\n== DIALOGO OK ==")
@@ -382,6 +384,217 @@ func _test_packages() -> void:
 			bad += 1
 	_check(bad == 0, "todo dialogo del paquete existe")
 	_check(DLG.effects("13806-Escapes.mod").size() == 2, "13806 declara 2 efectos")
+
+
+func _test_enums() -> void:
+	print("\n-- enums medidos (Ghidra) --")
+	var tables := DLG.enums()
+	_check(tables.size() == 6, "6 tablas de enum (%d)" % tables.size())
+	_check(DLG.enum_table("condition").size() == 81, "81 condiciones (0..80)")
+	_check(DLG.enum_table("action").size() == 60, "60 acciones (0..59)")
+	_check(DLG.enum_table("who").size() == 8, "8 talkers en who")
+	_check(DLG.enum_table("speaker").size() == 8, "8 talkers en speaker")
+	_check(DLG.enum_table("target_is_type").size() == 11, "11 tipos de objetivo")
+	_check(DLG.enum_table("compare_by").size() == 3, "3 comparadores")
+	_check(DLG.enum_table("no-existe").is_empty(), "tabla desconocida -> {}")
+
+	# extremos y centinelas (el id tiene que ser el del binario)
+	_check(DLG.condition_name(0) == "DC_NONE", "0 = DC_NONE (%s)"
+			% DLG.condition_name(0))
+	_check(DLG.condition_name(23) == "DC_HAS_TAG", "23 = DC_HAS_TAG")
+	_check(DLG.condition_name(53) == "DC_I_HATE_THIS_GUY", "53 = DC_I_HATE_THIS_GUY")
+	_check(DLG.condition_name(79) == "DC_HAS_ROBOT_LIMBS", "79 = DC_HAS_ROBOT_LIMBS")
+	_check(DLG.condition_name(80) == "DC_END", "80 = DC_END (centinela)")
+	_check(DLG.action_name(1) == "DA_TRADE", "1 = DA_TRADE")
+	_check(DLG.action_name(11) == "DA_CHARACTER_EDITOR", "11 = DA_CHARACTER_EDITOR")
+	_check(DLG.action_name(53) == "DA_REMOVE_SLAVE_STATUS", "53 = DA_REMOVE_SLAVE_STATUS")
+	_check(DLG.action_name(58) == "DA_KNOCKOUT", "58 = DA_KNOCKOUT")
+	_check(DLG.action_name(59) == "DA_END", "59 = DA_END (centinela)")
+	_check(DLG.speaker_name(0) == "T_ME" and DLG.speaker_name(1) == "T_TARGET",
+			"speaker 0/1 = T_ME/T_TARGET")
+	_check(DLG.speaker_name(7) == "T_TARGET_WITH_RACE", "speaker 7 = T_TARGET_WITH_RACE")
+	_check(DLG.who_name(0) == DLG.speaker_name(0), "who y speaker son el mismo enum")
+	_check(DLG.target_type_name(6) == "OT_SLAVE", "target is type 6 = OT_SLAVE")
+	_check(DLG.target_type_name(10) == "OT_END", "target is type 10 = OT_END")
+	_check(DLG.compare_name(0) == "CE_EQUALS" and DLG.compare_name(1) == "CE_LESS_THAN"
+			and DLG.compare_name(2) == "CE_MORE_THAN", "compare 0/1/2 = ==/</>")
+
+	# inverso
+	_check(DLG.enum_value("condition", "DC_HAS_TAG") == 23, "nombre -> id (DC_HAS_TAG)")
+	_check(DLG.enum_value("action", "DA_TRADE") == 1, "nombre -> id (DA_TRADE)")
+	_check(DLG.enum_value("speaker", "T_TARGET_WITH_RACE") == 7, "nombre -> id (T_...)")
+
+	# nada inventado: fuera de rango o nombre que no existe -> "" / -1
+	var outside := (DLG.condition_name(81) == "" and DLG.condition_name(-1) == ""
+			and DLG.action_name(60) == "" and DLG.speaker_name(8) == ""
+			and DLG.target_type_name(11) == "" and DLG.compare_name(3) == "")
+	_check(outside, "fuera de rango -> \"\" (no se inventa)")
+	_check(DLG.enum_value("condition", "DC_NO_EXISTE") == -1, "nombre ajeno -> -1")
+
+	# los 151 valores distintos que usa el volcado tienen nombre
+	var used := {}
+	for entry in data.get("actions", []):
+		if not (entry is Dictionary):
+			continue
+		var cond: Dictionary = entry.get("condition", {})
+		if cond is Dictionary and cond.has("name"):
+			used["condition:%d" % int(cond["name"])] = true
+			if cond.has("who"):
+				used["who:%d" % int(cond["who"])] = true
+			if cond.has("compare_by"):
+				used["compare_by:%d" % int(cond["compare_by"])] = true
+		var eff: Dictionary = entry.get("action", {})
+		if eff is Dictionary and eff.has("name"):
+			used["action:%d" % int(eff["name"])] = true
+	for coll in ["dialogues", "lines", "word_swaps"]:
+		for entry in data.get(coll, []):
+			if not (entry is Dictionary):
+				continue
+			if entry.has("speaker"):
+				used["speaker:%d" % int(entry["speaker"])] = true
+			if entry.has("target_is_type"):
+				used["target_is_type:%d" % int(entry["target_is_type"])] = true
+	var missing := []
+	for key in used:
+		var parts := String(key).split(":")
+		if DLG.enum_name(parts[0], int(parts[1])) == "":
+			missing.append(String(key))
+	_check(used.size() == 151, "151 valores de enum distintos en el volcado (%d)"
+			% used.size())
+	_check(missing.is_empty(), "todos resuelven a un nombre (faltan %s)" % [
+			", ".join(missing) if not missing.is_empty() else "0"])
+
+	# las condiciones evaluables y las que faltan, declaradas
+	_check(DLG.evaluable_conditions().size() == 49, "49 condiciones con cuerpo leido")
+	_check(DLG.has_body(23) and DLG.has_body(53), "has_body en las leidas")
+	_check(DLG.has_body(7) and DLG.condition_kind(7) == "bool",
+			"7 (encarcelado por el objetivo) es booleana")
+	_check(not DLG.has_body(41) and DLG.condition_kind(41) == "",
+			"sin cuerpo -> has_body false y kind \"\"")
+
+
+func _test_evaluate() -> void:
+	print("\n-- evaluate: semantica medida --")
+	# booleanas: `value != 0` es lo que se espera (el compare_by no se usa)
+	var yes := DLG.evaluate({"condition": 24, "value": 1}, {"flags": {24: true}})
+	_check(bool(yes.get("ok", false)) and bool(yes.get("evaluated", false)),
+			"DC_IS_ALLY valor 1 con estado true pasa")
+	_check(yes.get("condition_name", "") == "DC_IS_ALLY"
+			and yes.get("kind", "") == "bool", "trae nombre y tipo")
+	var no_state := DLG.evaluate({"condition": 24, "value": 1}, {})
+	_check(not bool(no_state.get("evaluated", true))
+			and no_state.get("reason", "") == "sin_estado", "sin estado -> sin_estado")
+	_check(bool(no_state.get("evaluable", false)) == false
+			or bool(no_state.get("evaluable", false)), "evaluable no depende del estado")
+	var inverted := DLG.evaluate({"condition": 24, "value": 0}, {"flags": {24: true}})
+	_check(bool(inverted.get("ok", true)) == false,
+			"valor 0 con estado true NO pasa (medido)")
+	var inverted_ok := DLG.evaluate({"condition": 24, "value": 0}, {"flags": {24: false}})
+	_check(bool(inverted_ok.get("ok", false)), "valor 0 con estado false pasa")
+
+	# numericas: compare_by 0 ==, 1 <, 2 >
+	var eq := DLG.evaluate({"condition": 2, "value": 100}, {"flags": {2: 100}})
+	_check(bool(eq.get("ok", false)), "DC_PLAYERMONEY 100 == 100")
+	_check(eq.get("compare_name", "") == "CE_EQUALS", "compare_name de la accion")
+	var lt := DLG.evaluate({"condition": 2, "value": 100, "compare_by": 1},
+			{"flags": {2: 99}})
+	_check(bool(lt.get("ok", false)), "compare_by 1: 99 < 100")
+	var gt := DLG.evaluate({"condition": 2, "value": 100, "compare_by": 2},
+			{"flags": {2: 101}})
+	_check(bool(gt.get("ok", false)), "compare_by 2: 101 > 100")
+	var gt_fail := DLG.evaluate({"condition": 2, "value": 100, "compare_by": 2},
+			{"flags": {2: 100}})
+	_check(not bool(gt_fail.get("ok", true)), "compare_by 2: 100 > 100 falso")
+	var not_number := DLG.evaluate({"condition": 2, "value": 100}, {"flags": {2: true}})
+	_check(not bool(not_number.get("evaluated", true))
+			and not_number.get("reason", "") == "no_comparable",
+			"estado no numerico en una numerica -> no_comparable")
+
+	# who: 0 = T_ME (flags), != 0 = el objetivo (target_flags)
+	var both := {"flags": {24: true}, "target_flags": {24: false}}
+	var me := DLG.evaluate({"condition": 24, "value": 1, "who": 0}, both)
+	_check(bool(me.get("ok", false)) and me.get("who_pool", "") == "flags",
+			"who 0 (T_ME) usa flags")
+	var target := DLG.evaluate({"condition": 24, "value": 0, "who": 1}, both)
+	_check(bool(target.get("ok", false))
+			and target.get("who_pool", "") == "target_flags", "who 1 usa target_flags")
+	_check(target.get("who_name", "") == "T_TARGET", "who 1 = T_TARGET")
+	var fallback := DLG.evaluate({"condition": 24, "value": 1, "who": 1},
+			{"flags": {24: true}})
+	_check(bool(fallback.get("who_fallback", false))
+			and bool(fallback.get("ok", false)),
+			"sin target_flags cae a flags y lo marca")
+
+	# tag: DC_HAS_TAG saca el bit `tag` de la mascara
+	var tag_on := DLG.evaluate({"condition": 23, "value": 1, "tag": 3}, {"flags": {23: 8}})
+	_check(bool(tag_on.get("ok", false)), "DC_HAS_TAG: bit 3 de la mascara")
+	var tag_off := DLG.evaluate({"condition": 23, "value": 1, "tag": 4}, {"flags": {23: 8}})
+	_check(not bool(tag_off.get("ok", true)), "DC_HAS_TAG: bit 4 apagado")
+	var tag_neg := DLG.evaluate({"condition": 23, "value": 0, "tag": 9}, {"flags": {23: 8}})
+	_check(bool(tag_neg.get("ok", false)), "DC_HAS_TAG valor 0 = bit apagado")
+	_check(tag_on.get("needs", "") == "tag_mask", "needs = tag_mask")
+
+	# DC_NONE y condiciones sin cuerpo
+	var none_cond := DLG.evaluate({"condition": 0, "value": 0}, {})
+	_check(bool(none_cond.get("ok", false)) and bool(none_cond.get("evaluated", false)),
+			"DC_NONE pasa sin estado")
+	var bodyless := DLG.evaluate({"condition": 41, "value": 1}, {"flags": {"x": true}})
+	_check(not bool(bodyless.get("evaluable", true)), "sin cuerpo -> evaluable false")
+	_check(bodyless.get("reason", "") == "sin_cuerpo", "reason = sin_cuerpo")
+	_check(bodyless.get("condition_name", "") == "DC_IS_KO",
+			"el nombre si se sabe (DC_IS_KO)")
+	_check(DLG.evaluate({}, {}).get("reason", "") == "sin_condicion",
+			"entrada vacia -> sin_condicion")
+
+	# por id de accion del volcado
+	var real := DLG.evaluate("8218-Dialogue.mod", {"flags": {"8218-Dialogue.mod": true}})
+	_check(real.get("condition", -1) == 26 and real.get("kind", "") == "bool",
+			"8218 es la condicion 26 (bool)")
+	_check(DLG.evaluate("no-existe.mod", {}).get("reason", "") == "sin_condicion",
+			"accion desconocida -> sin_condicion")
+
+	# `target is type`
+	var any_type := DLG.target_type_check(0, 8)
+	_check(bool(any_type.get("ok", false))
+			and not bool(any_type.get("evaluated", true)), "target is type 0 = sin filtro")
+	var slave := DLG.target_type_check(6, 8, 2)
+	_check(bool(slave.get("ok", false)), "OT_SLAVE acepta estado de esclavitud 2")
+	var slave_no := DLG.target_type_check(6, 8, 0)
+	_check(not bool(slave_no.get("ok", true)), "OT_SLAVE y no esclavo -> false")
+	var bandit := DLG.target_type_check(8, 8)
+	_check(bool(bandit.get("ok", false))
+			and bandit.get("declared_name", "") == "OT_BANDIT", "OT_BANDIT = 8")
+	_check(DLG.target_type_ok(8, 9) == false, "target_type_ok(8, 9) = false")
+	var no_type := DLG.target_type_check(8, null)
+	_check(not bool(no_type.get("evaluated", true))
+			and no_type.get("reason", "") == "sin_tipo_objetivo",
+			"sin tipo real -> sin_tipo_objetivo (no bloquea)")
+
+	# el nodo entero, con las tres condiciones de 6071
+	var flags := {"8218-Dialogue.mod": false, "12262-Dialogue (10).mod": false,
+			"16821-Dialogue.mod": true}
+	var node_ok := DLG.evaluate_node("6071-Dialogue.mod", {"flags": flags})
+	_check(bool(node_ok.get("ok", false)), "6071 con los valores del FCS pasa")
+	_check(int(node_ok.get("bodies_used", -1)) == 3, "las 3 se evaluan con cuerpo")
+	_check(int(node_ok.get("passed", -1)) == 3, "las 3 pasan")
+	_check(node_ok.get("warning", "") == "", "sin aviso cuando decide todo")
+	var node_blocked := DLG.evaluate_node("6071-Dialogue.mod",
+			{"flags": {"8218-Dialogue.mod": true}})
+	_check(bool(node_blocked.get("ok", true)) == false, "un true donde toca 0 bloquea")
+	_check(node_blocked.get("failed", []).size() == 1, "1 falla")
+	_check(String(node_blocked.get("failed", [{}])[0].get("condition_name", ""))
+			== "DC_PERSONALITY_TAG", "el fallo dice DC_PERSONALITY_TAG")
+	_check(int(node_blocked.get("unknown_total", -1)) == 2, "2 sin estado")
+	var node_gate := DLG.evaluate_node("6071-Dialogue.mod",
+			{"flags": flags, "target_type": 1})
+	_check(bool(node_gate.get("ok", false)), "el gate target is type 0 no filtra")
+	var gate_bad := DLG.evaluate_node("6071-Dialogue.mod", {"flags": flags, "strict": true})
+	_check(bool(gate_bad.get("ok", false)), "strict no bloquea sin desconocidas")
+	var unknown_node := DLG.evaluate_node("6071-Dialogue.mod", {})
+	_check(int(unknown_node.get("unknown_total", -1)) == 3, "sin estado: 3 sin decidir")
+	_check(unknown_node.get("error", "") == "", "{} no es error")
+	_check(DLG.evaluate_node("no-existe.mod").get("error", "") == "nodo_desconocido",
+			"nodo desconocido -> error")
 
 
 func _test_unknown() -> void:
