@@ -52,16 +52,10 @@ const MODS_LATERAL := [
 	"nitoryu_x_cut",
 ]
 const BASE_DESCENDENTE := [
-	"Downward combo",
 	"Downward cut",
 	"Downward cut static",
-	"heavy downcut",
-	"heavy downcut v2",
-	"heavy swing",
 ]
 const MODS_DESCENDENTE := [
-	"nitoryu_big_chop",
-	"nitoryu_big_chop_2",
 	"nitoryu_double_chop",
 	"nitoryu_leg_cut",
 	"nitoryu_main_hand_backhand",
@@ -69,18 +63,25 @@ const MODS_DESCENDENTE := [
 	"nitoryu_main_hand_level_cut",
 	"nitoryu_off_hand_backhand",
 	"nitoryu_off_hand_belly_cut",
-	"nitoryu_off_hand_combo",
 	"nitoryu_off_hand_downward_cut",
 	"nitoryu_off_hand_downward_cut_static",
 	"nitoryu_off_hand_high_cut",
 	"nitoryu_off_hand_shoulder_cut",
 	"nitoryu_one_two",
-	"nitoryu_our_rengeki",
 	"nitoryu_three_cuts",
 	"nitoryu_twin_overhead",
 	"nitoryu_twin_shear",
-	"nitoryu_two_step",
 ]
+const BASE_PESADO := ["heavy downcut", "heavy swing"]
+const MODS_PESADO := []
+const BASE_BIGCHOP := ["heavy downcut v2"]
+const MODS_BIGCHOP := [
+	"nitoryu_big_chop",
+	"nitoryu_big_chop_2",
+	"nitoryu_our_rengeki",
+]
+const BASE_COMBO := ["Downward combo"]
+const MODS_COMBO := ["nitoryu_off_hand_combo", "nitoryu_two_step"]
 
 var failures := 0
 var model_root: Node3D
@@ -149,10 +150,31 @@ func _test_classification() -> void:
 			"base: descendentes exactas (%d)" % BASE_DESCENDENTE.size())
 	_check(mods_down == MODS_DESCENDENTE,
 			"mods: descendentes exactas (%d)" % MODS_DESCENDENTE.size())
-	_check(base_down.size() == 6, "base: 6 de 44 son descendentes")
-	_check(mods_down.size() == 20, "mods: 20 de 38 son descendentes")
-	_check(base_lat.size() + base_down.size() == 8,
-			"base: 8 de 44 no son sagitales (%d)" % (base_lat.size() + base_down.size()))
+	_check(base_down.size() == 2, "base: 2 de 44 son descendentes")
+	_check(mods_down.size() == 15, "mods: 15 de 38 son descendentes")
+
+	# los tres clips nuevos: cada uno con su nombre de animacion medido
+	var base_pes := _ids_with(base, CS.CLIP_PESADO)
+	var mods_pes := _ids_with(mods, CS.CLIP_PESADO)
+	_check(base_pes == BASE_PESADO, "base: pesados exactos %s" % str(BASE_PESADO))
+	_check(mods_pes == MODS_PESADO, "mods: sin pesados (%d)" % mods_pes.size())
+
+	var base_big := _ids_with(base, CS.CLIP_BIGCHOP)
+	var mods_big := _ids_with(mods, CS.CLIP_BIGCHOP)
+	_check(base_big == BASE_BIGCHOP, "base: `bigchopv2` exacto %s" % str(BASE_BIGCHOP))
+	_check(mods_big == MODS_BIGCHOP,
+			"mods: `bigchopv2` exacto (%d)" % MODS_BIGCHOP.size())
+
+	var base_com := _ids_with(base, CS.CLIP_COMBO)
+	var mods_com := _ids_with(mods, CS.CLIP_COMBO)
+	_check(base_com == BASE_COMBO, "base: combo exacto %s" % str(BASE_COMBO))
+	_check(mods_com == MODS_COMBO, "mods: combo exacto (%d)" % MODS_COMBO.size())
+
+	_check(base_lat.size() + base_down.size() + base_pes.size() \
+			+ base_big.size() + base_com.size() == 8,
+			"base: 8 de 44 no son sagitales (%d)"
+			% (base_lat.size() + base_down.size() + base_pes.size() \
+			+ base_big.size() + base_com.size()))
 
 	# las laterales de la base: la animacion medida es `chop left` y el id no
 	# lleva la palabra, asi que la regla mira LAS DOS cosas
@@ -191,9 +213,13 @@ func _test_classification() -> void:
 		[{"id": "Nitoryu_CROSS_Slash"}, "lateral", "mayusculas"],
 		[{"id": "nitoryu_off_hand_downward_cut", "animation": "chop down"},
 				"descendente", "nitoryu_ descendente"],
-		[{"id": "heavy swing"}, "descendente", "heavy swing"],
+		[{"id": "heavy swing"}, "pesado", "heavy swing"],
 		[{"id": "heavy downcut v2", "animation": "bigchopv2"},
-				"descendente", "heavy downcut v2"],
+				"bigchop", "heavy downcut v2 -> bigchopv2"],
+		[{"id": "nitoryu_big_chop"}, "bigchop", "big_chop en el id"],
+		[{"id": "Downward combo", "animation": "downward combo"},
+				"combo", "downward combo"],
+		[{"id": "nitoryu_off_hand_combo"}, "combo", "combo en el id"],
 		[{"id": "overhead smash"}, "descendente", "overhead"],
 		[{"id": "zangeki1"}, "descendente", "zangeki"],
 		[{"id": "chop down static"}, "descendente", "chop down"],
@@ -211,13 +237,19 @@ func _test_classification() -> void:
 		var expected := CS.CLIP_SAGITAL
 		if id in BASE_LATERAL or id in MODS_LATERAL:
 			expected = CS.CLIP_LATERAL
+		elif id in BASE_COMBO or id in MODS_COMBO:
+			expected = CS.CLIP_COMBO
+		elif id in BASE_BIGCHOP or id in MODS_BIGCHOP:
+			expected = CS.CLIP_BIGCHOP
+		elif id in BASE_PESADO or id in MODS_PESADO:
+			expected = CS.CLIP_PESADO
 		elif id in BASE_DESCENDENTE or id in MODS_DESCENDENTE:
 			expected = CS.CLIP_DESCENDENTE
 		if CS.kind_of(t) != expected:
 			wrong += 1
 	_check(wrong == 0, "ninguna tecnica mal clasificada (%d)" % wrong)
-	_check(CS.CLIP_KINDS == ["sagital", "descendente", "lateral"],
-			"los tres valores de `clip`")
+	_check(CS.CLIP_KINDS == ["sagital", "descendente", "lateral", "pesado",
+			"bigchop", "combo"], "los seis valores de `clip`")
 
 
 func _ids_with(list: Array, kind: String) -> Array:
@@ -270,6 +302,28 @@ func _test_build() -> void:
 	_check(absf(float(down.duration) - float(down_tech.playback_s)) < TOL,
 			"descendente: duracion == playback_s medido (%.3f)" % float(down.duration))
 
+	# los tres clips nuevos se construyen con su tecnica y duran lo medido
+	var new_kinds := [
+		["heavy downcut", CS.CLIP_PESADO, 13, 6],
+		["heavy downcut v2", CS.CLIP_BIGCHOP, 13, 6],
+		["Downward combo", CS.CLIP_COMBO, 13, 8],
+	]
+	for row in new_kinds:
+		var tech := DATA.by_id(base, String(row[0]))
+		var c := CS.build(sk, skel_path, tech)
+		_check(String(c.clip) == String(row[1]),
+				"%s -> clip %s" % [String(row[0]), String(row[1])])
+		_check(bool(c.valid), "%s: retimer valido" % String(row[0]))
+		_check((c.anim as Animation).get_track_count() == int(row[2]),
+				"%s: %d tracks (%d)" % [String(row[0]), int(row[2]),
+				(c.anim as Animation).get_track_count()])
+		_check(absf(float(c.duration) - float(tech.playback_s)) < TOL,
+				"%s: duracion == playback_s (%.3f)" % [String(row[0]),
+				float(c.duration)])
+		_check(c.retimer.src_marks.size() == int(row[3]),
+				"%s: %d marcas (%d)" % [String(row[0]), int(row[3]),
+				c.retimer.src_marks.size()])
+
 	var sag_tech := DATA.by_id(base, "ma Double strike")
 	var sag := CS.build(sk, skel_path, sag_tech)
 	_check(String(sag.clip) == "sagital",
@@ -313,12 +367,21 @@ func _test_build() -> void:
 			% [82, bad, bad_kind, bad_len, str(counts)])
 	_check(bad == 0 and bad_kind == 0 and bad_len == 0,
 			"las 82 tecnicas construyen con el clip y la duracion correctos")
-	_check(int(counts.get(CS.CLIP_DESCENDENTE, 0)) == 26,
-			"26 de 82 tecnicas usan el clip descendente (%d)"
+	_check(int(counts.get(CS.CLIP_DESCENDENTE, 0)) == 17,
+			"17 de 82 tecnicas usan el clip descendente (%d)"
 			% int(counts.get(CS.CLIP_DESCENDENTE, 0)))
 	_check(int(counts.get(CS.CLIP_LATERAL, 0)) == 14,
 			"14 de 82 tecnicas usan el clip lateral (%d)"
 			% int(counts.get(CS.CLIP_LATERAL, 0)))
+	_check(int(counts.get(CS.CLIP_PESADO, 0)) == 2,
+			"2 de 82 usan el clip pesado (%d)"
+			% int(counts.get(CS.CLIP_PESADO, 0)))
+	_check(int(counts.get(CS.CLIP_BIGCHOP, 0)) == 4,
+			"4 de 82 usan el clip bigchop (%d)"
+			% int(counts.get(CS.CLIP_BIGCHOP, 0)))
+	_check(int(counts.get(CS.CLIP_COMBO, 0)) == 3,
+			"3 de 82 usan el clip combo (%d)"
+			% int(counts.get(CS.CLIP_COMBO, 0)))
 	_check(int(counts.get(CS.CLIP_SAGITAL, 0)) == 42,
 			"42 de 82 tecnicas siguen en el sagital (%d)"
 			% int(counts.get(CS.CLIP_SAGITAL, 0)))
@@ -380,6 +443,21 @@ func _test_uniform() -> void:
 	var dtimes := _key_times(down_uni, 0)
 	_check(dtimes.size() == dn, "uniforme descendente: %d claves (%d)"
 			% [dn, dtimes.size()])
+
+	# el control uniforme despacha tambien a los tres clips nuevos y conserva
+	# sus poses (solo cambia el reparto temporal)
+	for tech_name in ["heavy downcut", "heavy downcut v2", "Downward combo"]:
+		var tech := DATA.by_id(base, String(tech_name))
+		var measured := CS.build(sk, skel_path, tech)
+		var uni := CS.uniform_variant(measured)
+		_check(uni is Animation, "uniforme %s es Animation" % String(tech_name))
+		_check(uni.get_track_count() == (measured.anim as Animation).get_track_count(),
+				"uniforme %s conserva los tracks (%d)" % [String(tech_name),
+				uni.get_track_count()])
+		_check(absf(uni.length - float(measured.duration)) < TOL,
+				"uniforme %s dura lo mismo (%.3f)" % [String(tech_name), uni.length])
+		_check(_same_poses(measured.source, uni),
+				"uniforme %s usa las MISMAS poses" % String(tech_name))
 
 	# compatibilidad: un diccionario de BoneClip.build a secas (sin `clip`) se
 	# trata como sagital y no rompe

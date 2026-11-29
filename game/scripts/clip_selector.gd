@@ -18,8 +18,8 @@ extends RefCounted
 ## Un solo clip para 82 tecnicas mezcla tres planos de golpe; este archivo elige
 ## el que corresponde.
 ##
-## REGLA (por `animation` y `id`, en minusculas). PRIORIDAD: lateral ->
-## descendente -> sagital.
+## REGLA (por `animation` y `id`, en minusculas). PRIORIDAD: lateral -> combo ->
+## bigchop -> pesado -> descendente -> sagital.
 ##
 ## 1. LATERAL si `animation` o `id` contiene alguna de `LATERAL_KEYS`:
 ##
@@ -32,18 +32,26 @@ extends RefCounted
 ##     "fan"         abanico (`nitoryu_fan_sweep`)
 ##     "figure eight"/"figure_eight"  el 8 cruza el cuerpo dos veces
 ##
-## 2. DESCENDENTE si contiene alguna de `DOWNWARD_KEYS`:
+## 2. COMBO si contiene "combo" (`downward combo`, `nitoryu_off_hand_combo`,
+##    `nitoryu_two_step`): gesto de dos tiempos con dos picos de hoja.
+##
+## 3. BIGCHOP si contiene "bigchop"/"big chop" (`heavy downcut v2` anima
+##    `bigchopv2`, y `nitoryu_big_chop`/`_2`/`nitoryu_our_rengeki`): hacha por
+##    encima de la cabeza, punta a 2.62 m en el amago.
+##
+## 4. PESADO si contiene "heavy downcut"/"heavy swing"/"heavy": amago largo y
+##    atras con sobrepaso (`heavy downcut`, `heavy swing`).
+##
+## 5. DESCENDENTE si contiene alguna de `DOWNWARD_KEYS`:
 ##
 ##     "chop"        "chop down"/"chop down static": el corte descendente de la
 ##                   base (`Downward cut`, y casi todas las de Nitoryu)
-##     "downward"    el nombre explicito (`downward combo`,
-##                   `nitoryu_off_hand_downward_cut`)
+##     "downward"    el nombre explicito (`nitoryu_off_hand_downward_cut`)
 ##     "down"        por si la animacion se llama solo "down"
 ##     "zangeki"     el nombre japones del corte descendente (`katana_zangeki1`)
 ##     "overhead"    tajos por encima de la cabeza (`nitoryu_twin_overhead`)
-##     "heavy"       los "heavy downcut"/"heavy swing" (corte pesado de arriba)
 ##
-## 3. Cualquier otra tecnica va al clip SAGITAL (bloqueos, patadas, mordiscos,
+## 6. Cualquier otra tecnica va al clip SAGITAL (bloqueos, patadas, mordiscos,
 ##    `ma chudan`...). El prefijo `nitoryu_` NO basta: `nitoryu_spin` es lateral
 ##    y `nitoryu_beat_and_cut` se queda en el sagital. La lista exacta que sale
 ##    de esta regla esta en `docs/m0-clips.md`.
@@ -55,16 +63,22 @@ extends RefCounted
 ##     var uni := ClipSelector.uniform_variant(clip)   # control del A/B
 ##     var idle := ClipSelector.idle_animation(sk, skel_path)
 ##
-## `clip` vale "sagital", "descendente" o "lateral" y es lo que anotan el HUD y
-## el CSV del A/B.
+## `clip` vale "sagital", "descendente", "lateral", "pesado", "bigchop" o
+## "combo" y es lo que anotan el HUD y el CSV del A/B.
 
 const BC := preload("res://scripts/bone_clip.gd")
 const CD := preload("res://scripts/clip_downward.gd")
 const CL := preload("res://scripts/clip_lateral.gd")
+const CH := preload("res://scripts/clip_heavy.gd")
+const CB := preload("res://scripts/clip_bigchop.gd")
+const CC := preload("res://scripts/clip_combo.gd")
 
 const CLIP_SAGITAL := "sagital"
 const CLIP_DESCENDENTE := "descendente"
 const CLIP_LATERAL := "lateral"
+const CLIP_PESADO := "pesado"
+const CLIP_BIGCHOP := "bigchop"
+const CLIP_COMBO := "combo"
 
 ## Palabras que marcan un golpe lateral/cruzado. Se buscan en `id` + `animation`
 ## en minusculas; el orden no importa. Ver la cabecera para el porque de cada una.
@@ -92,13 +106,45 @@ const DOWNWARD_KEYS := [
 	"heavy",
 ]
 
-const CLIP_KINDS := [CLIP_SAGITAL, CLIP_DESCENDENTE, CLIP_LATERAL]
+## Palabras que marcan un combo de dos tiempos (`downward combo`). Se miran
+## ANTES que las descendentes porque "downward combo" tambien lleva "downward".
+const COMBO_KEYS := [
+	"combo",
+]
+
+## Palabras que marcan el gesto de `bigchopv2` (hacha por encima de la cabeza,
+## 6 poses, punta a 2.62 m en el amago). Se mira el campo `animation`, que es el
+## que trae el mod; el id `nitoryu_big_chop` tambien cae aqui.
+const BIGCHOP_KEYS := [
+	"bigchop",
+	"big chop",
+	"big_chop",
+]
+
+## Palabras que marcan el `heavy downcut`/`heavy swing` (amago largo y atras,
+## sobrepaso). `heavy downcut v2` ya se lo lleva `BIGCHOP_KEYS` (su animacion es
+## `bigchopv2`), asi que la prioridad bigchop -> pesado importa.
+const HEAVY_KEYS := [
+	"heavy downcut",
+	"heavy swing",
+	"heavy",
+]
+
+const CLIP_KINDS := [CLIP_SAGITAL, CLIP_DESCENDENTE, CLIP_LATERAL,
+		CLIP_PESADO, CLIP_BIGCHOP, CLIP_COMBO]
 
 
-## Clip que le toca a una tecnica: "lateral", "descendente" o "sagital".
+## Clip que le toca a una tecnica, por orden de prioridad: lateral -> combo ->
+## bigchop -> pesado -> descendente -> sagital.
 static func kind_of(tech: Dictionary) -> String:
 	if is_lateral(tech):
 		return CLIP_LATERAL
+	if _matches(tech, COMBO_KEYS):
+		return CLIP_COMBO
+	if _matches(tech, BIGCHOP_KEYS):
+		return CLIP_BIGCHOP
+	if _matches(tech, HEAVY_KEYS):
+		return CLIP_PESADO
 	if is_downward(tech):
 		return CLIP_DESCENDENTE
 	return CLIP_SAGITAL
@@ -132,6 +178,12 @@ static func build(sk: Skeleton3D, skeleton_path: String, tech: Dictionary) -> Di
 	var clip: Dictionary
 	if kind == CLIP_LATERAL:
 		clip = CL.build(sk, skeleton_path, tech)
+	elif kind == CLIP_COMBO:
+		clip = CC.build(sk, skeleton_path, tech)
+	elif kind == CLIP_BIGCHOP:
+		clip = CB.build(sk, skeleton_path, tech)
+	elif kind == CLIP_PESADO:
+		clip = CH.build(sk, skeleton_path, tech)
 	elif kind == CLIP_DESCENDENTE:
 		clip = CD.build(sk, skeleton_path, tech)
 	else:
@@ -148,6 +200,12 @@ static func uniform_variant(measured: Dictionary) -> Animation:
 	var kind := String(measured.get("clip", CLIP_SAGITAL))
 	if kind == CLIP_LATERAL:
 		return CL.uniform_variant(measured)
+	if kind == CLIP_COMBO:
+		return CC.uniform_variant(measured)
+	if kind == CLIP_BIGCHOP:
+		return CB.uniform_variant(measured)
+	if kind == CLIP_PESADO:
+		return CH.uniform_variant(measured)
 	if kind == CLIP_DESCENDENTE:
 		return CD.uniform_variant(measured)
 	return BC.uniform_variant(measured)
@@ -160,6 +218,12 @@ static func rest_animation(sk: Skeleton3D, skeleton_path: String,
 		kind: String = CLIP_SAGITAL) -> Animation:
 	if kind == CLIP_LATERAL:
 		return CL.rest_animation(sk, skeleton_path)
+	if kind == CLIP_COMBO:
+		return CC.rest_animation(sk, skeleton_path)
+	if kind == CLIP_BIGCHOP:
+		return CB.rest_animation(sk, skeleton_path)
+	if kind == CLIP_PESADO:
+		return CH.rest_animation(sk, skeleton_path)
 	if kind == CLIP_DESCENDENTE:
 		return CD.rest_animation(sk, skeleton_path)
 	return BC.rest_animation(sk, skeleton_path)

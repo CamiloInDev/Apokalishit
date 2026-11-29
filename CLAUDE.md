@@ -33,11 +33,11 @@ tiempos y fórmulas, y se reimplementa.
 - **Clip lateral propio**: `kiriharai` medido y recreado (13 tracks, arco
   lateral 0.75 m, 75 checks; `game/scripts/clip_lateral.gd`,
   `docs/m0-clip-lateral.md`). El selector por técnica está en AA.
-- **Selector de clip**: 14 técnicas laterales (2 base + 12 Nitoryu) usan
-  `ClipLateral`; arena y A/B anotan `clip` (`game/scripts/clip_selector.gd`,
-  `docs/m0-clips.md`, 89 checks).
-- **Clip descendente**: `zangeki1` recreado (90 checks); el selector reparte
-  26 descendente / 14 lateral / 42 sagital de 82 (`clip_downward.gd`,
+- **Selector de clip**: 6 clips por técnica — 42 sagital / 17 descendente /
+  14 lateral / 2 pesado / 4 bigchop / 3 combo de 82 (`clip_selector.gd`,
+  `docs/m0-clips.md`).
+- **Clip descendente**: `zangeki1` recreado (90 checks); con los seis clips el
+  descendente queda en 17 de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).
 - **Clip pesado**: `heavy downcut` con pico al 53 % y 6 poses, distinto del
   descendente (`game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md`, 123 checks).

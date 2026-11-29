@@ -5,7 +5,34 @@
 > (`clip_lateral.gd`, ver `docs/m0-clip-lateral.md`) hacía falta elegir uno u
 > otro **por técnica**: este documento fija la regla, la lista exacta de
 > técnicas laterales, cómo lo usan la arena y el A/B y qué queda fuera.
-> Última pasada: 2026-11-29. Rama `lane-aa`.
+> Última pasada: 2026-12-01 (biblioteca de seis clips). Rama `main`.
+
+## 0. Biblioteca de seis clips (2026-12-01)
+
+El selector ya no reparte solo tres planos: hay **seis clips propios** y el A/B
+compara, por fin, **animaciones distintas** (no el mismo clip retimeado).
+
+| `clip` | Módulo | Técnicas | Qué lo distingue |
+|---|---|---:|---|
+| `sagital` | `bone_clip.gd` | 42 | bloqueos, patadas, mordiscos, `ma chudan`… |
+| `descendente` | `clip_downward.gd` | 17 | `chop down` / `chop down static` |
+| `lateral` | `clip_lateral.gd` | 14 | `chop left`, `cross`, `spin`, `sweep`, `fan`… |
+| `pesado` | `clip_heavy.gd` | 2 | `heavy downcut`, `heavy swing`: pico al 53 %, amago atrás |
+| `bigchop` | `clip_bigchop.gd` | 4 | `bigchopv2`: punta a 2.62 m en el amago |
+| `combo` | `clip_combo.gd` | 3 | `downward combo`: **dos picos**, en `impact_s` e `impact2_s` |
+
+Prioridad: **lateral → combo → bigchop → pesado → descendente → sagital**. El
+orden importa: `heavy downcut v2` contiene "heavy" pero su `animation` es
+`bigchopv2` (bigchop manda) y `downward combo` lleva "down" (combo manda).
+`test_clip_selector.gd` contrasta las seis listas contra los dos JSON: **82 de
+82** técnicas construyen con el clip y la duración medidos.
+
+```bat
+:: suite 13 (dentro de re.cmd game -Test)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_clip_selector.gd
+== CLIP SELECTOR OK ==
+```
 
 ## 1. Qué hay
 

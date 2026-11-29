@@ -75,8 +75,8 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip de hueso real | ✅ 12 tracks (5 poses, pico al 55 % del hesitate, yaw y cadera), 78 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
 | Coreografía de la hoja | ✅ amago con la punta a y=1.55 y golpe a y=1.19, z=-1.47; barrido lateral 0.75 m | `bone_clip.gd` (`WRIST`, yaw) |
 | Clip lateral propio | ✅ `kiriharai` medido: 75 checks, arco lateral 0.75 m, 13 tracks | `game/scripts/clip_lateral.gd`, `docs/m0-clip-lateral.md` |
-| Selector de clip | ✅ 14 técnicas laterales (2 base + 12 Nitoryu) usan el clip lateral; 89 checks | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
-| Clip descendente propio | ✅ 90 checks; 26 descendente / 14 lateral / 42 sagital de 82 | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
+| Selector de clip | ✅ **6 clips** cableados: 42 sagital / 17 descendente / 14 lateral / 2 pesado / 4 bigchop / 3 combo | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
+| Clip descendente propio | ✅ 90 checks; el descendente queda en 17 de 82 al entrar los clips nuevos | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
 | Clip de golpe pesado | ✅ `bigchopv2`: 6 poses, 13 tracks, punta a 2.62 m; 122 checks | `game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md` |
 | Clip `heavy downcut` | ✅ pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
 | Clip combo | ✅ 7 poses, 13 tracks, **2 picos** en los dos impactos; 130 checks | `game/scripts/clip_combo.gd`, `docs/m0-clip-combo.md` |
@@ -334,10 +334,9 @@ Falta, en orden:
    2/6, descendente 7/12). No hay evidencia de que el reparto temporal se
    perciba con **un solo clip genérico**. La conclusión no es “el feel no es
    Kenshi”: es que hay que cambiar las **poses**, no solo los tiempos.
-2. **Biblioteca de clips distintos por técnica** (en curso: BE `bigchopv2`,
-   BF `heavy downcut`, BG `downward combo`): cada animación base con su propio
-   clip, para que el A/B compare de verdad. Después se repite el A/B con
-   `--mods --rounds=3`.
+2. **Biblioteca de clips distintos**: ✅ **cableada** (6 clips; 42/17/14/2/4/3).
+   La arena y el A/B ya eligen por técnica, no por un clip único. Falta repetir
+   la votación con `--mods --rounds=3` y clips densos (carril BI).
 3. **Segunda pasada del clip**: la hoja aún apunta abajo-adelante (el puño no
    permite más) y el paso no tiene IK; se ataca primero con datos.
 3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
@@ -450,6 +449,7 @@ el juego.
 | 2026-11-29 | **Clip `bigchop`** (carril BE): 6 poses, 13 tracks, punta a 2.62 m en el amago; 122 checks |
 | 2026-11-29 | **Clip combo** (carril BG): 7 poses y 2 picos que caen en `impact_s`/`impact2_s`; 130 checks |
 | 2026-11-29 | **Texto en el saludo** (carril BH): `TextPack` con hash propio y placeholders; la tecla `T` pinta la línea real; 144 checks (suite 35) |
+| 2026-11-29 | **Selector de seis clips**: pesado, bigchop y combo cableados (42/17/14/2/4/3 de 82); la suite 13 los contrasta contra los JSON |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -139,6 +139,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-30 01:00 | BE | **integrado** en `main` (`bff94c6`): clip `bigchop` (122 checks). |
 | 2026-11-30 01:15 | BG | **integrado** en `main` (`f180c7d`): clip combo de dos tiempos (130 checks), suite 34. |
 | 2026-11-30 01:35 | BH | **integrado** en `main` (`aa55aa0`): texto en el saludo (`TextPack`), 144 checks, suite 35. Resuelto el choque de `game.ps1`; la suite ya no cuenta a mano. |
+| 2026-11-30 02:00 | Coordinador | **selector de seis clips** cableado (pesado, bigchop, combo); suite 13 ampliada; 82/82 técnicas con clip y duración medidos. |
 
 ## Datos de trabajo en `lane-b`
 
