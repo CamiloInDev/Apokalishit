@@ -11,6 +11,21 @@ extends RefCounted
 ##   recovery impact_s ... playback_s
 ##   cancel   a partir de cancel_after_s
 ##   events   al tiempo exacto medido (Attack@0.551s, Footsteps, ...)
+##
+## AMAGO (feint) Y CANCELACION, dos salidas distintas
+## ------------------------------------------------
+## `hesitate_s` es el amago MEDIDO (`anim hesitate point`): el punto en el que
+## el atacante se compromete. Por eso la ventana de amago es [0, hesitate_s):
+## antes se puede abandonar sin golpe, despues ya no (`feint()` devuelve false y
+## la tecnica sigue hasta su impacto).
+##
+## `cancel_after_s` es el `acceptable end time` medido y NO sirve para el amago:
+## en las 44 tecnicas cae DESPUES de `hesitate_s` (en 15 incluso despues del
+## primer impacto), o sea es una salida de la cola, no una renuncia al golpe.
+## Se expone como `cancel()`/`CANCELLED`, separada de `FEINT`: un amago se
+## decide ANTES del compromiso y no pega; una cancelacion se cobra despues.
+##
+## Estados de salida: FEINT y CANCELLED no avanzan mas y emiten `finished`.
 
 signal phase_changed(new_phase: String)
 signal hesitate_reached
@@ -18,9 +33,13 @@ signal impact(hit_index: int)
 signal clash
 signal event_fired(event_name: String)
 signal cancel_available
+## Se abandono la tecnica en la ventana de amago: no habra impacto.
+signal feinted
+## Se cerro la tecnica en la ventana de `cancel_after_s`.
+signal cancelled
 signal finished
 
-enum State { IDLE, WINDUP, SWING, RECOVERY, CLASHED, DONE }
+enum State { IDLE, WINDUP, SWING, RECOVERY, CLASHED, FEINT, CANCELLED, DONE }
 
 const PHASE_NAMES := {
 	State.IDLE: "idle",
@@ -28,6 +47,8 @@ const PHASE_NAMES := {
 	State.SWING: "swing",
 	State.RECOVERY: "recovery",
 	State.CLASHED: "clashed",
+	State.FEINT: "feint",
+	State.CANCELLED: "cancelled",
 	State.DONE: "done",
 }
 
@@ -63,7 +84,7 @@ func start() -> void:
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	if state in [State.IDLE, State.DONE, State.CLASHED]:
+	if state in [State.IDLE, State.DONE, State.CLASHED, State.FEINT, State.CANCELLED]:
 		return
 
 	var prev := t
@@ -117,10 +138,53 @@ func advance(delta: float) -> void:
 		finished.emit()
 
 
+## Punto de compromiso medido: el amago (`anim hesitate point`). Antes de el el
+## arma todavia no esta comprometida; a partir de el, el golpe ya no se puede
+## abandonar.
+func commit_s() -> float:
+	return float(phases().get("hesitate_s", 0.0))
+
+
+## Ventana de amago en segundos: `[0, commit_s)`. En las 44 tecnicas el limite
+## superior es exactamente el `hesitate_s` exportado de `combat.json`.
+func feint_window() -> Vector2:
+	return Vector2(0.0, commit_s())
+
+
+## Se puede amagar solo en el windup y antes del compromiso.
+func can_feint() -> bool:
+	return state == State.WINDUP and t < commit_s()
+
+
+## Amaga: abandona la tecnica sin golpe. Devuelve false y NO hace nada si ya se
+## comprometio (`t >= commit_s()`), si ya golpeo o si la tecnica termino.
+## Tras un amago el estado es FEINT y `advance()` ya no mueve el reloj.
+func feint() -> bool:
+	if not can_feint():
+		return false
+	state = State.FEINT
+	feinted.emit()
+	phase_changed.emit(PHASE_NAMES[State.FEINT])
+	finished.emit()
+	return true
+
+
 func can_cancel() -> bool:
 	if state not in [State.WINDUP, State.SWING]:
 		return false
 	return t >= phases().get("cancel_after_s", 0.0)
+
+
+## Cierra la tecnica en la ventana del `acceptable end time` medido. Es una
+## salida DISTINTA del amago: se cobra despues del compromiso (ver cabecera).
+func cancel() -> bool:
+	if not can_cancel():
+		return false
+	state = State.CANCELLED
+	cancelled.emit()
+	phase_changed.emit(PHASE_NAMES[State.CANCELLED])
+	finished.emit()
+	return true
 
 
 func progress() -> float:

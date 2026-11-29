@@ -4,8 +4,13 @@ extends Node3D
 ##
 ##   re game -Play -Model        (o: godot --path game scenes/arena_model.tscn)
 ##
-##   ESP : atacar (tecnica por pesos)    C : cancelar    B : bloquear a mano
+##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
 ##   ESC : salir
+##
+## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
+## arma aun no esta comprometida: no hay impacto, no hay dano y vuelve a idle con
+## una recuperacion corta (FEINT_RECOVERY). Pasado `hesitate_s` la tecnica esta
+## comprometida y `C` NO aborta: el golpe sigue. Ver `docs/m2-combate.md`.
 ##
 ## La pose sale de un CLIP DE HUESO real (`bone_clip.gd`) reproducido por un
 ## AnimationPlayer, ya retimeado a los tiempos medidos de la tecnica. Antes se
@@ -35,6 +40,10 @@ const F := preload("res://scripts/fighter.gd")
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
 const KO_RESET_DELAY := 2.0
+## Recuperacion tras un amago: PROVISIONAL. Kenshi no expone cuanto cuesta
+## amagar; 0.25 s es mas corto que cualquier tecnica de katana (playback 0.69 s
+## en `Cut left`) y deja volver a atacar antes que si el golpe hubiera salido.
+const FEINT_RECOVERY := 0.25
 
 ## Plantillas `STATS` medidas (data/stat_presets.json). p1 pega con katana 50 y
 ## defiende 10; p2 defiende 25: la tirada de bloqueo sale ~32 %.
@@ -58,6 +67,7 @@ var hud: Label
 var hit_stop := 0.0
 var p2_block := false
 var ko_timer := 0.0
+var feint_timer := 0.0
 var status := ""
 
 
@@ -215,7 +225,10 @@ func _on_impact(_hit: int) -> void:
 	# Si el golpe esta bloqueado el dano lo cobra el clash, no el impacto: en 3
 	# tecnicas medidas el impacto cae ANTES del clash (`ground attack L/R`,
 	# `ma headbutt`) y sin esta guarda el mismo golpe pegaba dos veces.
-	if tl == null or tl.blocked or not _round_live():
+	# Un amago (o una cancelacion) tampoco hace dano: si la tecnica ya no esta
+	# viva, el impacto no cuenta.
+	if tl == null or tl.state in [TL.State.FEINT, TL.State.CANCELLED] \
+			or tl.blocked or not _round_live():
 		return
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, "chest",
 			f1.attack_skill(), consts)
@@ -248,16 +261,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		p2_block = not p2_block
 		status = "bloqueo forzado de P2: %s" % ("si" if p2_block else "no (tirada)")
 		_refresh_hud()
-	elif event.is_action_pressed("cancel_p1") and tl and tl.can_cancel():
-		status = "%s | CANCELADO t=%.3fs" % [tl.tech.id, tl.t]
-		tl = null
-		p1.ap.play("idle")
-		_refresh_hud()
+	elif event.is_action_pressed("cancel_p1"):
+		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
+		try_feint()
 	elif event.is_action_pressed("attack_p1") and ko_timer <= 0.0 \
+			and feint_timer <= 0.0 \
 			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED]):
 		p1.root.position.x = -0.9
 		p2.root.position.x = 0.9
 		_new_attack()
+
+
+## Amago del jugador. Devuelve true solo si la tecnica estaba en la ventana
+## medida `[0, hesitate_s)`; en ese caso no habra impacto ni dano. Fuera de la
+## ventana NO aborta: deja el aviso en el HUD y la tecnica sigue.
+func try_feint() -> bool:
+	if tl == null or ko_timer > 0.0 or not _round_live():
+		return false
+	# ya resuelta (amagada, cancelada, bloqueada o terminada): C no dice nada
+	if tl.state in [TL.State.FEINT, TL.State.CANCELLED, TL.State.DONE,
+			TL.State.CLASHED]:
+		return false
+	if not tl.feint():
+		status = "%s | sin amago: comprometido en %.3fs (t=%.3fs)" % [
+			tl.tech.id, tl.commit_s(), tl.t]
+		_refresh_hud()
+		return false
+	feint_timer = FEINT_RECOVERY
+	p1.ap.play("idle")
+	status = "%s | AMAGO t=%.3fs  (compromiso %.3fs, sin impacto ni dano)" % [
+		tl.tech.id, tl.t, tl.commit_s()]
+	_refresh_hud()
+	return true
 
 
 func _process(delta: float) -> void:
@@ -271,6 +306,18 @@ func _process(delta: float) -> void:
 	if hit_stop > 0.0:
 		hit_stop -= delta
 		delta = 0.0
+
+	# Amago: el reloj de la tecnica esta congelado (state FEINT). Se cuenta la
+	# recuperacion corta y, al acabar, se libera la tecnica.
+	if tl and tl.state == TL.State.FEINT:
+		feint_timer -= delta
+		p1.ap.play("idle")
+		if feint_timer <= 0.0:
+			feint_timer = 0.0
+			tl = null
+			status = "amago recuperado  -  ESP para atacar"
+			_refresh_hud()
+		return
 
 	if tl and anim:
 		if delta > 0.0:
@@ -311,6 +358,7 @@ func _reset_round() -> void:
 	f2.reset()
 	tl = null
 	ko_timer = 0.0
+	feint_timer = 0.0
 	status = "reset  -  ESP para atacar"
 	p1.root.position.x = -0.9
 	p2.root.position.x = 0.9
