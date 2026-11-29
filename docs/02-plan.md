@@ -81,6 +81,8 @@ Lo que falta extraer, por orden de valor:
          armadura 0..0.9/0..0.8, perforante multiplica.
    - [x] Gradas de arma: 10 fabricantes y 29 modelos/materiales con mods de
          precio, peso y daño (`game/data/weapon_grades.json`).
+   - [x] Instancias tipo × fabricante × modelo, con `strength_required`
+         recalculado y consumidas por `Damage` (`game/scripts/equipment.gd`).
    - [x] Mods del workshop: 74 `.mod`, 288 técnicas, 42 armas y 6.309 armaduras
          extraídas (`docs/mods-fcs.md`); Nitoryu aporta 38 técnicas usables ya.
    - [ ] Tabla clase × material → resistencia (Ghidra, segunda pasada), escala
