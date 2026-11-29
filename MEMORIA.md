@@ -44,6 +44,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gameplay | **GDScript**; C# solo para simulación pesada (M2) | velocidad de prototipado |
 | Arte | **3D low-poly**, rigs propios | el feel lo dan los tiempos, no los triángulos |
 | Arquitectura | **data-driven** (JSON de técnicas, slots de equipo) | igual que Kenshi: contenido = tablas |
+| Referencia visual | extraer mallas/esqueletos **en local** (`re/kenshi/reference/`, ignorado) solo para medir | observar proporciones y poses sin reutilizar contenido |
 | Tooling | **Python** en `scripts/` | extracción y generación de datos |
 
 ## 4. Kenshi: qué se extrajo y cómo se usa

@@ -17,8 +17,15 @@ git worktree add "C:\Users\Usuario\Desktop\apokalishit-b" -b lane-b main
 
 | Carril | Rama / carpeta | Archivos que posee | MCP |
 |---|---|---|---|
-| **A — feel M0** | `main` / repo original | `game/scripts/bone_clip.gd`, `ab_test.gd`, `arena_model.gd`, `swing_clip.gd`, `game/scenes/ab_test.tscn`, `game/scripts/test_bone_clip.gd`, `_probe_*.gd` | **Godot editor** (9080) |
-| **B — datos M1** | `lane-b` / `Desktop\apokalishit-b` | `scripts/*.py`, `re/kenshi/**` (dumps fuera de git), `docs/kenshi-*.md`, `docs/m1-*.md`, `game/data/` nuevo | **Ghidra** (HTTP 8765) |
+| **A — feel M0** | `main` / repo original | `game/scripts/bone_clip.gd`, `ab_test.gd`, `arena_model.gd`, `swing_clip.gd`, `game/scenes/ab_test.tscn`, `game/scripts/test_bone_clip.gd` | **Godot editor** (9080) |
+| **B — equipo M1** | `lane-b` / `Desktop\apokalishit-b` | `scripts/*.py`, `game/data/weapons.json`, `game/data/armors.json`, `docs/m1-equipo.md` | **Ghidra** (HTTP 8765) |
+| **C — mecánicas** | `lane-c` / `Desktop\apokalishit-c` | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json`, `scripts/validate_mechanics_index.py` | — |
+| **D — maniquí v2** | `lane-d` / `Desktop\apokalishit-d` | `blender/make_m0_mannequin.py`, `game/assets/models/m0_mannequin.glb`, `blender/renders/` | Blender (solo CLI) |
+| **E — referencia** | `lane-e` / `Desktop\apokalishit-e` | `scripts/ogre_*.py`, `docs/referencia-kenshi.md`, `re/kenshi/reference/` (ignorado) | — |
+
+Los assets de referencia (mallas, esqueletos, keyframes) se extraen **solo en
+local** a `re/kenshi/reference/` (ignorado por git) para observar y medir. Nunca
+se copian al juego ni se publican.
 
 Compartidos (`MEMORIA.md`, `CLAUDE.md`, `README.md`, este archivo): **solo se
 tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
@@ -50,8 +57,11 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 
 | Fecha/hora | Carril | Estado |
 |---|---|---|
-| 2026-11-29 09:15 | A | clip de cuerpo en `main` (`016df3b`), 5 suites verdes (47 checks en el clip). Siguiente: voto humano del A/B. |
-| 2026-11-29 09:15 | B | **en curso**: armas/armaduras a JSON + validador (`game/data/`, `docs/m1-equipo.md`, `scripts/validate_equipment.py`). Sin commits: los integra A. |
+| 2026-11-29 09:25 | A | clip de cuerpo en `main` (`016df3b`), 5 suites verdes (47 checks). Siguiente: voto humano del A/B. |
+| 2026-11-29 09:25 | B | **en curso**: armas/armaduras a JSON + validador. Sin commits: los integra A. |
+| 2026-11-29 09:25 | C | **en curso**: catálogo de mecánicas + `mechanics_index.json` + validador. Sin commits. |
+| 2026-11-29 09:25 | D | **en curso**: maniquí v2, mismo rig, solo malla/katana + renders. Sin commits. |
+| 2026-11-29 09:35 | E | **en curso**: keyframes y medidas de referencia (local, ignorado), informe en `docs/referencia-kenshi.md`. Sin commits. |
 
 ## Datos de trabajo en `lane-b`
 

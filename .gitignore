@@ -13,6 +13,8 @@ re/*/dumps/
 re/*/decomp/
 re/*/memory/
 re/*/exports/
+# referencia extraida del juego SOLO para medir (nunca se usa en el juego)
+re/*/reference/
 !re/_template/
 
 # Salidas comunes

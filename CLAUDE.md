@@ -33,7 +33,9 @@ tiempos y fórmulas, y se reimplementa.
 
 ## Reglas duras
 
-1. Nunca copiar assets, modelos, animaciones ni código de Kenshi al juego.
+1. Nunca copiar assets, modelos, animaciones ni código de Kenshi **al juego**.
+   Sí se pueden extraer en local (`re/kenshi/reference/`, ignorado) para
+   observarlos y medirlos: la referencia se estudia, no se reutiliza.
 2. No publicar dumps ni binarios: `re/*/dumps`, `tools/` están en `.gitignore`.
 3. No tocar DRM/anti-cheat. Solo copia local y legal.
 4. Las fichas describen comportamiento, no transcriben código.
