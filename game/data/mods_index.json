@@ -1,0 +1,1029 @@
+{
+ "meta": {
+  "generated_by": "scripts/mods_workshop_diff.py --index",
+  "source": "workshop de Kenshi (233860) + re/kenshi/dumps (fuera de git)",
+  "note": "solo indices: id, nombre y conteos; el contenido no se versiona"
+ },
+ "mods": [
+  {
+   "mod_id": "1358096888",
+   "name": "Reactive World",
+   "label": "1358096888",
+   "fcs_records": 3347,
+   "new": 2970,
+   "shared": 0,
+   "patched": 375,
+   "counts": {
+    "DIALOGUE_LINE": 1478,
+    "DIALOG_ACTION": 459,
+    "TOWN": 320,
+    "SQUAD_TEMPLATE": 206,
+    "WORLD_EVENT_STATE": 128,
+    "FACTION": 80,
+    "CHARACTER": 69,
+    "BUILDINGS_SWAP": 43,
+    "DIALOGUE": 42,
+    "FACTION_CAMPAIGN": 37,
+    "WORD_SWAPS": 31,
+    "BUILDING": 23,
+    "DIALOGUE_PACKAGE": 16,
+    "AI_PACKAGE": 12,
+    "ITEM": 8,
+    "VENDOR_LIST": 5,
+    "ANIMAL_CHARACTER": 4,
+    "ITEM_PLACEMENT_GROUP": 1,
+    "BUILDING_PART": 1,
+    "MATERIAL_SPEC": 1,
+    "AI_TASK": 1,
+    "MAP_ITEM": 1,
+    "WEAPON": 1,
+    "STATS": 1,
+    "RACE": 1,
+    "PERSONALITY": 1
+   }
+  },
+  {
+   "mod_id": "1396056759",
+   "name": "Peeler Machine",
+   "label": "1396056759",
+   "fcs_records": 3,
+   "new": 1,
+   "shared": 0,
+   "patched": 2,
+   "counts": {
+    "RESEARCH": 1
+   }
+  },
+  {
+   "mod_id": "1408051707",
+   "name": "MedicalBeds",
+   "label": "1408051707",
+   "fcs_records": 25,
+   "new": 18,
+   "shared": 0,
+   "patched": 7,
+   "counts": {
+    "BUILDING": 4,
+    "RESEARCH": 4,
+    "BUILDING_PART": 4,
+    "MATERIAL_SPEC": 2,
+    "ITEM": 2,
+    "MATERIAL_SPECS_CLOTHING": 2
+   }
+  },
+  {
+   "mod_id": "1450242948",
+   "name": "Hard labor uses strength",
+   "label": "1450242948",
+   "fcs_records": 17,
+   "new": 3,
+   "shared": 0,
+   "patched": 14,
+   "counts": {
+    "BUILDING_FUNCTIONALITY": 3
+   }
+  },
+  {
+   "mod_id": "1527426384",
+   "name": "The Ultimate Turret",
+   "label": "1527426384",
+   "fcs_records": 4,
+   "new": 3,
+   "shared": 0,
+   "patched": 1,
+   "counts": {
+    "BUILDING": 1,
+    "GUN_DATA": 1,
+    "RESEARCH": 1
+   }
+  },
+  {
+   "mod_id": "1589668839",
+   "name": "Crucifixion",
+   "label": "1589668839",
+   "fcs_records": 36,
+   "new": 9,
+   "shared": 1,
+   "patched": 26,
+   "counts": {
+    "BUILDING_PART": 3,
+    "MATERIAL_SPEC": 3,
+    "BUILDING_FUNCTIONALITY": 1,
+    "ANIMATION": 1,
+    "BUILDING": 1
+   }
+  },
+  {
+   "mod_id": "1592438009",
+   "name": "Defensive Gates 10x HP & 50% quicker repair",
+   "label": "1592438009",
+   "fcs_records": 5,
+   "new": 0,
+   "shared": 0,
+   "patched": 5,
+   "counts": {}
+  },
+  {
+   "mod_id": "1594139093",
+   "name": "Breadnought's Facepaints",
+   "label": "1594139093",
+   "fcs_records": 44,
+   "new": 42,
+   "shared": 0,
+   "patched": 2,
+   "counts": {
+    "HEAD": 42
+   }
+  },
+  {
+   "mod_id": "1597414408",
+   "name": "Baleur Defence Buff",
+   "label": "1597414408",
+   "fcs_records": 78,
+   "new": 0,
+   "shared": 0,
+   "patched": 78,
+   "counts": {}
+  },
+  {
+   "mod_id": "1613829988",
+   "name": "Nice Map [Zones + Zone names + Roads]",
+   "label": "1613829988",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "1615762959",
+   "name": "Martial Arts Fast Dodger",
+   "label": "1615762959",
+   "fcs_records": 2,
+   "new": 0,
+   "shared": 0,
+   "patched": 2,
+   "counts": {}
+  },
+  {
+   "mod_id": "1616003450",
+   "name": "Weaklings give XP",
+   "label": "1616003450",
+   "fcs_records": 1,
+   "new": 0,
+   "shared": 0,
+   "patched": 1,
+   "counts": {}
+  },
+  {
+   "mod_id": "1616499705",
+   "name": "Weaklings Always Give XP",
+   "label": "1616499705",
+   "fcs_records": 1,
+   "new": 0,
+   "shared": 0,
+   "patched": 1,
+   "counts": {}
+  },
+  {
+   "mod_id": "1630021836",
+   "name": "Reduced Weather Effects",
+   "label": "1630021836",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "1630760930",
+   "name": "AnimationOverhaul",
+   "label": "1630760930",
+   "fcs_records": 106,
+   "new": 38,
+   "shared": 2,
+   "patched": 66,
+   "counts": {
+    "ITEM": 15,
+    "MATERIAL_SPECS_CLOTHING": 11,
+    "ANIMATION": 11,
+    "BUILDING_FUNCTIONALITY": 1
+   }
+  },
+  {
+   "mod_id": "1631820298",
+   "name": "Better Crop Fences",
+   "label": "1631820298",
+   "fcs_records": 27,
+   "new": 6,
+   "shared": 0,
+   "patched": 21,
+   "counts": {
+    "BUILDING_PART": 4,
+    "MATERIAL_SPEC": 2
+   }
+  },
+  {
+   "mod_id": "1654903438",
+   "name": "Cannibal_Expansion",
+   "label": "1654903438",
+   "fcs_records": 90,
+   "new": 42,
+   "shared": 22,
+   "patched": 26,
+   "counts": {
+    "STATS": 8,
+    "COLOR_DATA": 6,
+    "MATERIAL_SPECS_WEAPON": 6,
+    "MATERIAL_SPECS_CLOTHING": 5,
+    "CHARACTER": 4,
+    "WEAPON": 4,
+    "SQUAD_TEMPLATE": 4,
+    "WEAPON_MANUFACTURER": 3,
+    "RESEARCH": 2
+   }
+  },
+  {
+   "mod_id": "1691422256",
+   "name": "More Combat Animation",
+   "label": "1691422256",
+   "fcs_records": 129,
+   "new": 0,
+   "shared": 97,
+   "patched": 32,
+   "counts": {}
+  },
+  {
+   "mod_id": "1740462542",
+   "name": "Slopeless",
+   "label": "1740462542",
+   "fcs_records": 542,
+   "new": 6,
+   "shared": 0,
+   "patched": 536,
+   "counts": {
+    "BUILDING": 6
+   }
+  },
+  {
+   "mod_id": "1774930987",
+   "name": "Aminals",
+   "label": "1774930987",
+   "fcs_records": 105,
+   "new": 77,
+   "shared": 12,
+   "patched": 16,
+   "counts": {
+    "DIALOGUE_LINE": 19,
+    "ANIMAL_CHARACTER": 14,
+    "DIALOG_ACTION": 13,
+    "SQUAD_TEMPLATE": 7,
+    "MATERIAL_SPECS_CLOTHING": 4,
+    "TOWN": 3,
+    "DIALOGUE": 3,
+    "CONTAINER": 2,
+    "type_86": 2,
+    "CHARACTER": 2,
+    "ATTACHMENT": 1,
+    "VENDOR_LIST": 1,
+    "DIALOGUE_PACKAGE": 1,
+    "BUILDING": 1,
+    "BUILDING_PART": 1,
+    "AI_PACKAGE": 1,
+    "FACTION": 1,
+    "STATS": 1
+   }
+  },
+  {
+   "mod_id": "1785085767",
+   "name": "NPCs Have Skeleton Repair Kits",
+   "label": "1785085767",
+   "fcs_records": 138,
+   "new": 0,
+   "shared": 0,
+   "patched": 138,
+   "counts": {}
+  },
+  {
+   "mod_id": "1839158586",
+   "name": "Little Better Farm Fences",
+   "label": "1839158586",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "1883150676",
+   "name": "Desert divers",
+   "label": "1883150676",
+   "fcs_records": 77,
+   "new": 17,
+   "shared": 6,
+   "patched": 54,
+   "counts": {
+    "SQUAD_TEMPLATE": 4,
+    "MATERIAL_SPECS_CLOTHING": 3,
+    "VENDOR_LIST": 2,
+    "RESEARCH": 2,
+    "CONTAINER": 1,
+    "WEAPON": 1,
+    "FACTION": 1,
+    "CHARACTER": 1,
+    "DIALOGUE_PACKAGE": 1,
+    "DIALOGUE": 1
+   }
+  },
+  {
+   "mod_id": "1889863101",
+   "name": "Game_Starts_+",
+   "label": "1889863101",
+   "fcs_records": 67,
+   "new": 61,
+   "shared": 0,
+   "patched": 4,
+   "counts": {
+    "CHARACTER": 20,
+    "SQUAD_TEMPLATE": 19,
+    "NEW_GAME_STARTOFF": 17,
+    "WEAPON": 2,
+    "TOWN": 2,
+    "STATS": 1
+   }
+  },
+  {
+   "mod_id": "1950231883",
+   "name": "Fix Relation(Healing)EN",
+   "label": "1950231883",
+   "fcs_records": 336,
+   "new": 317,
+   "shared": 0,
+   "patched": 19,
+   "counts": {
+    "DIALOGUE_LINE": 286,
+    "DIALOG_ACTION": 29,
+    "DIALOGUE": 2
+   }
+  },
+  {
+   "mod_id": "1975098793",
+   "name": "More Combat Animation",
+   "label": "1975098793__more-combat-animation",
+   "fcs_records": 300,
+   "new": 151,
+   "shared": 97,
+   "patched": 52,
+   "counts": {
+    "COMBAT_TECHNIQUE": 95,
+    "ANIMATION": 54,
+    "ANIMATION_EVENT": 1,
+    "ANIMATION_FILE": 1
+   }
+  },
+  {
+   "mod_id": "1975098793",
+   "name": "MCA Extended Edition patch",
+   "label": "1975098793__root",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "2456724002",
+   "name": "megakick_anim_fix",
+   "label": "2456724002",
+   "fcs_records": 2,
+   "new": 0,
+   "shared": 0,
+   "patched": 2,
+   "counts": {}
+  },
+  {
+   "mod_id": "2508412096",
+   "name": "RadiantFaces",
+   "label": "2508412096",
+   "fcs_records": 301,
+   "new": 203,
+   "shared": 3,
+   "patched": 87,
+   "counts": {
+    "DIALOGUE_LINE": 87,
+    "HEAD": 77,
+    "DIALOG_ACTION": 25,
+    "DIALOGUE": 11,
+    "CHARACTER": 1,
+    "SQUAD_TEMPLATE": 1,
+    "DIALOGUE_PACKAGE": 1
+   }
+  },
+  {
+   "mod_id": "2692142481",
+   "name": "Immersive non-combat animations",
+   "label": "2692142481",
+   "fcs_records": 32,
+   "new": 1,
+   "shared": 2,
+   "patched": 29,
+   "counts": {
+    "ANIMATION": 1
+   }
+  },
+  {
+   "mod_id": "2725549481",
+   "name": "Great Anims Mod",
+   "label": "2725549481",
+   "fcs_records": 100,
+   "new": 56,
+   "shared": 1,
+   "patched": 43,
+   "counts": {
+    "COMBAT_TECHNIQUE": 55,
+    "ANIMATION": 1
+   }
+  },
+  {
+   "mod_id": "2810262017",
+   "name": "sleepanim",
+   "label": "2810262017",
+   "fcs_records": 39,
+   "new": 5,
+   "shared": 1,
+   "patched": 33,
+   "counts": {
+    "ANIMATION": 3,
+    "ITEM": 1,
+    "MATERIAL_SPECS_CLOTHING": 1
+   }
+  },
+  {
+   "mod_id": "2922713981",
+   "name": "DigCombatAnimation",
+   "label": "2922713981",
+   "fcs_records": 34,
+   "new": 7,
+   "shared": 1,
+   "patched": 26,
+   "counts": {
+    "COMBAT_TECHNIQUE": 7
+   }
+  },
+  {
+   "mod_id": "3033792471",
+   "name": "ORA attack animation",
+   "label": "3033792471",
+   "fcs_records": 17,
+   "new": 1,
+   "shared": 1,
+   "patched": 15,
+   "counts": {
+    "COMBAT_TECHNIQUE": 1
+   }
+  },
+  {
+   "mod_id": "3042247461",
+   "name": "MCA Battle Fury",
+   "label": "3042247461",
+   "fcs_records": 138,
+   "new": 0,
+   "shared": 96,
+   "patched": 42,
+   "counts": {}
+  },
+  {
+   "mod_id": "3066628535",
+   "name": "Animation - Collection Pack",
+   "label": "3066628535",
+   "fcs_records": 8775,
+   "new": 8555,
+   "shared": 98,
+   "patched": 122,
+   "counts": {
+    "ARMOUR": 6257,
+    "RACE": 1873,
+    "CONTAINER": 157,
+    "ANIMATION_FILE": 130,
+    "ITEM": 73,
+    "LIMB_REPLACEMENT": 34,
+    "COLOR_DATA": 18,
+    "ATTACHMENT": 9,
+    "MATERIAL_SPECS_CLOTHING": 2,
+    "BUILDING": 2
+   }
+  },
+  {
+   "mod_id": "3227496718",
+   "name": "KnightsOfBD",
+   "label": "3227496718",
+   "fcs_records": 414,
+   "new": 347,
+   "shared": 43,
+   "patched": 24,
+   "counts": {
+    "DIALOGUE_LINE": 102,
+    "DIALOG_ACTION": 97,
+    "CHARACTER": 25,
+    "SQUAD_TEMPLATE": 23,
+    "DIALOGUE": 14,
+    "LIMB_REPLACEMENT": 14,
+    "AI_PACKAGE": 12,
+    "BUILDING": 11,
+    "DIALOGUE_PACKAGE": 7,
+    "MATERIAL_SPECS_CLOTHING": 7,
+    "MATERIAL_SPECS_WEAPON": 7,
+    "VENDOR_LIST": 5,
+    "BUILDING_PART": 4,
+    "WEAPON": 4,
+    "WEAPON_MANUFACTURER": 3,
+    "TOWN": 2,
+    "AI_TASK": 2,
+    "FACTION": 1,
+    "COLOR_DATA": 1,
+    "ITEMS_CULTURE": 1,
+    "ITEM": 1,
+    "MATERIAL_SPEC": 1,
+    "BUILDING_FUNCTIONALITY": 1,
+    "NEW_GAME_STARTOFF": 1,
+    "ARMOUR": 1
+   }
+  },
+  {
+   "mod_id": "3289699139",
+   "name": "GROUNDED2 Combat Animations",
+   "label": "3289699139",
+   "fcs_records": 141,
+   "new": 105,
+   "shared": 2,
+   "patched": 34,
+   "counts": {
+    "COMBAT_TECHNIQUE": 92,
+    "ANIMATION": 13
+   }
+  },
+  {
+   "mod_id": "3404778105",
+   "name": "GROUNDED 2 Remove Blowbacks",
+   "label": "3404778105",
+   "fcs_records": 1,
+   "new": 0,
+   "shared": 1,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3622978817",
+   "name": "Yet More Idle Animations",
+   "label": "3622978817",
+   "fcs_records": 176,
+   "new": 146,
+   "shared": 1,
+   "patched": 29,
+   "counts": {
+    "ANIMATION": 146
+   }
+  },
+  {
+   "mod_id": "3623708350",
+   "name": "Yet More Idle Animations AGO Edition",
+   "label": "3623708350",
+   "fcs_records": 55,
+   "new": 26,
+   "shared": 0,
+   "patched": 29,
+   "counts": {
+    "ANIMATION": 25,
+    "ANIMATION_FILE": 1
+   }
+  },
+  {
+   "mod_id": "3638161797",
+   "name": "KenshiExtensionPlugin",
+   "label": "3638161797",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3657926994",
+   "name": "New Aesthetic Idle Animations",
+   "label": "3657926994",
+   "fcs_records": 26,
+   "new": 26,
+   "shared": 0,
+   "patched": 0,
+   "counts": {
+    "ANIMATION": 26
+   }
+  },
+  {
+   "mod_id": "3675880187",
+   "name": "SentientSands",
+   "label": "3675880187",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3703458265",
+   "name": "Dust",
+   "label": "3703458265",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3728608989",
+   "name": "SpeedTweaks",
+   "label": "3728608989",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3730136323",
+   "name": "GatePushFix",
+   "label": "3730136323",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3731036037",
+   "name": "AttachmentOptimization",
+   "label": "3731036037",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3737815826",
+   "name": "=Dead body=",
+   "label": "3737815826",
+   "fcs_records": 44,
+   "new": 38,
+   "shared": 0,
+   "patched": 6,
+   "counts": {
+    "BUILDING": 18,
+    "BUILDING_PART": 18,
+    "MATERIAL_SPEC": 1,
+    "RESEARCH": 1
+   }
+  },
+  {
+   "mod_id": "3744328951",
+   "name": "KenshiAITweaks",
+   "label": "3744328951",
+   "fcs_records": 949,
+   "new": 167,
+   "shared": 0,
+   "patched": 782,
+   "counts": {
+    "AI_PACKAGE": 140,
+    "DIALOG_ACTION": 14,
+    "AI_TASK": 5,
+    "DIALOGUE_LINE": 5,
+    "DIALOGUE": 2,
+    "DIALOGUE_PACKAGE": 1
+   }
+  },
+  {
+   "mod_id": "3771480738",
+   "name": "MultiXPMining",
+   "label": "3771480738",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3774745195",
+   "name": "Proving Grounds",
+   "label": "3774745195",
+   "fcs_records": 600,
+   "new": 590,
+   "shared": 0,
+   "patched": 10,
+   "counts": {
+    "DIALOGUE_LINE": 211,
+    "SQUAD_TEMPLATE": 61,
+    "CHARACTER": 59,
+    "STATS": 29,
+    "DIALOGUE": 28,
+    "MATERIAL_SPECS_CLOTHING": 27,
+    "BUILDING": 23,
+    "WEAPON_MANUFACTURER": 20,
+    "BUILDING_PART": 18,
+    "ARMOUR": 18,
+    "MATERIAL_SPECS_WEAPON": 18,
+    "DIALOGUE_PACKAGE": 17,
+    "MATERIAL_SPEC": 15,
+    "DIALOG_ACTION": 14,
+    "WEAPON": 8,
+    "BUILDING_FUNCTIONALITY": 5,
+    "ITEM": 5,
+    "AI_PACKAGE": 4,
+    "RESEARCH": 2,
+    "NEW_GAME_STARTOFF": 2,
+    "VENDOR_LIST": 2,
+    "TOWN": 1,
+    "FACTION": 1,
+    "LIGHT": 1,
+    "MAP_ITEM": 1
+   }
+  },
+  {
+   "mod_id": "3775632320",
+   "name": "Live Streets ENG",
+   "label": "3775632320",
+   "fcs_records": 822,
+   "new": 735,
+   "shared": 0,
+   "patched": 87,
+   "counts": {
+    "DIALOGUE_LINE": 501,
+    "DIALOG_ACTION": 117,
+    "DIALOGUE": 42,
+    "SQUAD_TEMPLATE": 28,
+    "DIALOGUE_PACKAGE": 27,
+    "CHARACTER": 11,
+    "VENDOR_LIST": 7,
+    "AI_PACKAGE": 2
+   }
+  },
+  {
+   "mod_id": "3778746024",
+   "name": "HarvestOrgans",
+   "label": "3778746024",
+   "fcs_records": 4,
+   "new": 4,
+   "shared": 0,
+   "patched": 0,
+   "counts": {
+    "ITEM": 4
+   }
+  },
+  {
+   "mod_id": "3779464387",
+   "name": "KillCounter",
+   "label": "3779464387",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3782553319",
+   "name": "European Weapons Pack",
+   "label": "3782553319",
+   "fcs_records": 148,
+   "new": 58,
+   "shared": 0,
+   "patched": 90,
+   "counts": {
+    "WEAPON": 22,
+    "RESEARCH": 16,
+    "CHARACTER": 8,
+    "SQUAD_TEMPLATE": 7,
+    "WORLD_EVENT_STATE": 3,
+    "COLOR_DATA": 1,
+    "TOWN": 1
+   }
+  },
+  {
+   "mod_id": "3786090885",
+   "name": "Kenshi200Lvl",
+   "label": "3786090885",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3791565594",
+   "name": "FallDamage",
+   "label": "3791565594",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3792126203",
+   "name": "BetterPhysics",
+   "label": "3792126203",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3797113265",
+   "name": "CannibalismTask",
+   "label": "3797113265",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3801938260",
+   "name": "Cool Ragdolls",
+   "label": "3801938260",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3802456502",
+   "name": "KEO",
+   "label": "3802456502",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3812165089",
+   "name": "Nitoryu",
+   "label": "3812165089",
+   "fcs_records": 53,
+   "new": 52,
+   "shared": 0,
+   "patched": 1,
+   "counts": {
+    "COMBAT_TECHNIQUE": 38,
+    "SQUAD_TEMPLATE": 5,
+    "BUILDING": 3,
+    "RESEARCH": 3,
+    "VENDOR_LIST": 2,
+    "ANIMATION_FILE": 1
+   }
+  },
+  {
+   "mod_id": "3828506872",
+   "name": "Visceral Blood",
+   "label": "3828506872",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "3828708454",
+   "name": "SlaverMod",
+   "label": "3828708454",
+   "fcs_records": 12,
+   "new": 10,
+   "shared": 0,
+   "patched": 2,
+   "counts": {
+    "SQUAD_TEMPLATE": 3,
+    "CHARACTER": 2,
+    "NEW_GAME_STARTOFF": 1,
+    "AI_PACKAGE": 1,
+    "MATERIAL_SPECS_CLOTHING": 1,
+    "ARMOUR": 1,
+    "ITEM": 1
+   }
+  },
+  {
+   "mod_id": "3836387765",
+   "name": "Drifter's Wasteland Armor Pack",
+   "label": "3836387765",
+   "fcs_records": 49,
+   "new": 38,
+   "shared": 0,
+   "patched": 11,
+   "counts": {
+    "ARMOUR": 32,
+    "MATERIAL_SPECS_CLOTHING": 6
+   }
+  },
+  {
+   "mod_id": "3837720391",
+   "name": "Gore Profundo",
+   "label": "3837720391",
+   "fcs_records": 44,
+   "new": 29,
+   "shared": 0,
+   "patched": 15,
+   "counts": {
+    "ITEM": 20,
+    "MATERIAL_SPECS_CLOTHING": 9
+   }
+  },
+  {
+   "mod_id": "3838294517",
+   "name": "BowMod",
+   "label": "3838294517",
+   "fcs_records": 75,
+   "new": 33,
+   "shared": 0,
+   "patched": 42,
+   "counts": {
+    "ANIMATION": 6,
+    "MATERIAL_SPECS_WEAPON": 6,
+    "CROSSBOW": 6,
+    "CHARACTER": 6,
+    "RESEARCH": 3,
+    "ITEM": 2,
+    "ANIMATION_FILE": 1,
+    "MATERIAL_SPECS_CLOTHING": 1,
+    "SQUAD_TEMPLATE": 1,
+    "NEW_GAME_STARTOFF": 1
+   }
+  },
+  {
+   "mod_id": "3838915159",
+   "name": "Brutality",
+   "label": "3838915159",
+   "fcs_records": 0,
+   "new": 0,
+   "shared": 0,
+   "patched": 0,
+   "counts": {}
+  },
+  {
+   "mod_id": "705119823",
+   "name": "256 Squad Limit",
+   "label": "705119823",
+   "fcs_records": 1,
+   "new": 0,
+   "shared": 0,
+   "patched": 1,
+   "counts": {}
+  },
+  {
+   "mod_id": "775181254",
+   "name": "Faction Caravans",
+   "label": "775181254",
+   "fcs_records": 79,
+   "new": 43,
+   "shared": 0,
+   "patched": 36,
+   "counts": {
+    "SQUAD_TEMPLATE": 21,
+    "ITEM": 17,
+    "CHARACTER": 2,
+    "ANIMAL_CHARACTER": 1,
+    "WORLD_EVENT_STATE": 1,
+    "AI_PACKAGE": 1
+   }
+  },
+  {
+   "mod_id": "801086218",
+   "name": "Fast xp",
+   "label": "801086218",
+   "fcs_records": 1,
+   "new": 0,
+   "shared": 0,
+   "patched": 1,
+   "counts": {}
+  },
+  {
+   "mod_id": "897201090",
+   "name": "shops have more blueprint +",
+   "label": "897201090",
+   "fcs_records": 70,
+   "new": 0,
+   "shared": 5,
+   "patched": 65,
+   "counts": {}
+  },
+  {
+   "mod_id": "937096807",
+   "name": "shops have more items +",
+   "label": "937096807",
+   "fcs_records": 185,
+   "new": 0,
+   "shared": 5,
+   "patched": 180,
+   "counts": {}
+  }
+ ]
+}
