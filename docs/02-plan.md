@@ -48,14 +48,21 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] Blender 5.2.5 LTS + addon MCP instalado y habilitado
 - [x] **Retiming**: mapa de tiempos `src_marks → dst_marks` que remapea y recorta
       cualquier `Animation`; testeado con las 44 técnicas (`test_retiming.gd`)
-- [x] **Modelo low-poly** propio por script: 204 tris, 20 huesos, katana en
-      `BoneAttachment3D` (`blender/make_m0_mannequin.py` → `.glb`)
+- [x] **Modelo low-poly** propio por script: maniquí v2 de 1.848 tris, 20 huesos,
+      katana y ropa, en `BoneAttachment3D` (`blender/make_m0_mannequin.py` → `.glb`)
 - [x] Arena con el modelo (`arena_model.gd`, `re game -Play -Model`)
-- [ ] Ajuste visual del modelo en pantalla (ejes/signos del brazo)
-- [ ] Animación de hueso keyframeada propia en Blender (sustituir el arco de nodos)
-- [ ] Test A/B ciego: ¿se siente Kenshi sin decirle al jugador qué es?
+- [x] Ajuste visual del modelo en pantalla (ejes/signos resueltos; `test_arm.gd`)
+- [x] **Clip de hueso propio** (9 tracks: brazo, torso y piernas) retimeado a los
+      tiempos medidos (`bone_clip.gd`); autoría en Blender queda como opción
+- [x] **Referencia medida**: 564 animaciones / 997k keyframes de Kenshi
+      (`ogre_keyframes.py`), 14 clips de katana volcados y comparados
+- [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
+      iguales", análisis binomial): falta el voto humano
+- [ ] Pasar el test A/B ciego y corregir el clip con la referencia (amago 69°,
+      torso 34°, rodilla 50° de desvío; ver `docs/referencia-kenshi.md`)
 
 ### Criterio de salida
+
 Alguien que haya jugado Kenshi nota el feel sin que se lo digan. Si no,
 ajustar con los datos, no a ojo.
 
@@ -63,13 +70,19 @@ ajustar con los datos, no a ojo.
 
 Lo que falta extraer, por orden de valor:
 
-1. **Daño**: `cut/blunt/pierce` × armadura por zona × `power` × skill
-   (`LOCATIONAL_DAMAGE`, `ARMOUR`, `STATS`, `CONSTANTS` ya están en CSV;
-   falta la fórmula del exe)
-2. **Bloqueo**: probabilidad y quién retrocede
+1. **Daño**: `cut/blunt/pierce` × armadura por zona × `power` × skill.
+   - [x] Constantes medidas (`type_27`) y esqueleto `damage.gd` con 46 checks.
+   - [x] Equipo volcado: 48 armas y 144 armaduras con mods, exportador y
+         validador (`game/data/weapons.json`, `armors.json`).
+   - [ ] Tabla clase × material → resistencia (Ghidra), escala de `reach` y
+         curva skill→daño confirmada.
+2. **Bloqueo**: probabilidad y quién retrocede (hoy `damage.gd` tiene una
+   hipótesis; el carril F busca la fórmula).
 3. **Selección de ataque**: pesos (`chance`), distancia (`attack distance`),
-   skill gate (`min/max skill`)
-4. **Escalado por stat**: `toughness`, `dexterity`, `strength`
+   skill gate (`min/max skill`); el catálogo `docs/mecanicas-catalogo.md` marca
+   `chance=1.0` en 37/44 técnicas, así que el selector real usa más factores.
+4. **Escalado por stat**: `toughness`, `dexterity`, `strength`; el carril G
+   extrae las 62 plantillas `STATS` y las 33 skills.
 
 Método: Ghidra MCP + validar los 771 símbolos candidatos; para lo que no
 alcance, medición de caja negra (variando stats en juego y ajustando).
