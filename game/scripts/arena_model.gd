@@ -1,9 +1,11 @@
 extends Node3D
-## Arena M0 con el MODELO low-poly propio (blender/make_m0_mannequin.py).
+## Arena M0 con el MODELO low-poly propio (blender/make_m0_mannequin.py) y
+## combate minimo con consecuencias (M2).
 ##
 ##   re game -Play -Model        (o: godot --path game scenes/arena_model.tscn)
 ##
-##   ESP : atacar (tecnica por pesos)    C : cancelar    B : bloquear
+##   ESP : atacar (tecnica por pesos)    C : cancelar    B : bloquear a mano
+##   ESC : salir
 ##
 ## La pose sale de un CLIP DE HUESO real (`bone_clip.gd`) reproducido por un
 ## AnimationPlayer, ya retimeado a los tiempos medidos de la tecnica. Antes se
@@ -14,14 +16,34 @@ extends Node3D
 ## Cada luchador tiene su propio AnimationPlayer:
 ##   p1  "idle" (pose de reposo) y "swing" (golpe de la tecnica en curso)
 ##   p2  "idle" siempre (todavia no ataca)
+##
+## COMBATE (M2): el golpe ya no es solo hit-stop. Al iniciar la tecnica se tira
+## el bloqueo del rival con `Damage.block_chance` (skills medidas de
+## `stat_presets.json`); si no bloquea, en el impacto se aplica `Damage.hit()` al
+## pecho y baja su vida; si bloquea, en el clash entra el mismo golpe escalado
+## por el factor PROVISIONAL de `fighter.gd`. A 0 de vida: KO, pose de caida y
+## reinicio a los ~2 s. Lo que sigue siendo provisional esta en
+## `docs/m2-combate.md`.
 
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
 const BC := preload("res://scripts/bone_clip.gd")
+const DMG := preload("res://scripts/damage.gd")
+const F := preload("res://scripts/fighter.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
+const KO_RESET_DELAY := 2.0
+
+## Plantillas `STATS` medidas (data/stat_presets.json). p1 pega con katana 50 y
+## defiende 10; p2 defiende 25: la tirada de bloqueo sale ~32 %.
+const P1_PRESET := "ninja_40"
+const P2_PRESET := "retired_soldier"
+const P1_WEAPON := "katana"
+const P2_WEAPON := "katana"
+const P1_ARMOR := "armoured_rags"
+const P2_ARMOR := "armoured_rags"
 
 var techs: Array = []
 var selector
@@ -29,9 +51,14 @@ var tl
 var anim: Animation
 var p1: Dictionary
 var p2: Dictionary
+var f1
+var f2
+var consts: Dictionary
 var hud: Label
 var hit_stop := 0.0
 var p2_block := false
+var ko_timer := 0.0
+var status := ""
 
 
 func _ready() -> void:
@@ -39,6 +66,7 @@ func _ready() -> void:
 	if techs.is_empty():
 		push_error("arena_model: sin combat.json")
 	selector = SEL.new(techs, 777)
+	consts = DMG.load_constants()
 	_build_scene()
 	_new_attack()
 
@@ -65,12 +93,20 @@ func _build_scene() -> void:
 	p1 = _spawn_fighter(Color(0.85, 0.35, 0.25), Vector3(-0.9, 0, 0), -PI / 2.0)
 	p2 = _spawn_fighter(Color(0.25, 0.65, 0.35), Vector3(0.9, 0, 0), PI / 2.0)
 
+	var presets := F.load_presets()
+	f1 = F.new("P1", P1_WEAPON, P1_ARMOR, F.preset_values(P1_PRESET, presets),
+			F.PROVISIONAL_MAX_HP, 101)
+	# el rival conserva su propio dado: la tirada de bloqueo es reproducible
+	f2 = F.new("P2", P2_WEAPON, P2_ARMOR, F.preset_values(P2_PRESET, presets),
+			F.PROVISIONAL_MAX_HP, 202)
+
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = Label.new()
 	hud.position = Vector2(16, 12)
 	hud.add_theme_font_size_override("font_size", 18)
 	layer.add_child(hud)
+	_refresh_hud()
 
 
 func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
@@ -149,19 +185,44 @@ func _new_attack() -> void:
 	p1.ap.play("swing")
 	p1.ap.seek(0.0, true)
 
+	# Tirada de bloqueo del rival con las skills medidas. B (block_p2) la fuerza
+	# al 100 % para poder mirar el clash a mano.
+	var blocked := false
+	if p2_block:
+		blocked = true
+		f2.last_block_chance = 100.0
+	else:
+		blocked = f2.block_roll(f1.attack_skill(), consts)
+
 	tl = TL.new(tech)
-	tl.blocked = p2_block
+	tl.blocked = blocked
 	tl.impact.connect(_on_impact)
 	tl.clash.connect(_on_clash)
-	tl.phase_changed.connect(
-		func(ph): hud.text = "%s | %s  t=%.3fs" % [tech.id, ph, tl.t]
-	)
+	tl.phase_changed.connect(_on_phase)
 	tl.start()
+
+
+func _on_phase(ph: String) -> void:
+	if tl == null:
+		return
+	status = "%s | %s  t=%.3fs  (bloqueo rival %.0f%%)" % [
+		tl.tech.id, ph, tl.t, f2.last_block_chance]
+	_refresh_hud()
 
 
 func _on_impact(_hit: int) -> void:
 	hit_stop = HIT_STOP
-	hud.text = "%s | IMPACTO t=%.3fs" % [tl.tech.id, tl.t]
+	# Si el golpe esta bloqueado el dano lo cobra el clash, no el impacto: en 3
+	# tecnicas medidas el impacto cae ANTES del clash (`ground attack L/R`,
+	# `ma headbutt`) y sin esta guarda el mismo golpe pegaba dos veces.
+	if tl == null or tl.blocked or not _round_live():
+		return
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, "chest",
+			f1.attack_skill(), consts)
+	var res: Dictionary = f2.take_hit(dmg)
+	status = "%s | IMPACTO  -%.1f  (P2 %s)  t=%.3fs" % [
+		tl.tech.id, float(res.applied), f2.hp_text(), tl.t]
+	_check_ko()
 
 
 func _on_clash() -> void:
@@ -169,17 +230,30 @@ func _on_clash() -> void:
 	var dir: Vector3 = (p1.root.position - p2.root.position).normalized()
 	p1.root.position += dir * 0.25
 	p2.root.position -= dir * 0.25
-	hud.text = "%s | CLASH t=%.3fs (bloqueo)" % [tl.tech.id, tl.t]
+	if tl == null or not _round_live():
+		return
+	# El bloqueo no anula el golpe: entra el mismo `Damage.hit()` escalado por el
+	# factor PROVISIONAL de fighter.gd.
+	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor, "chest",
+			f1.attack_skill(), consts)
+	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
+	var res: Dictionary = f2.take_hit(reduced)
+	status = "%s | CLASH  -%.1f  (bloqueo, P2 %s)  t=%.3fs" % [
+		tl.tech.id, float(res.applied), f2.hp_text(), tl.t]
+	_check_ko()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("block_p2"):
 		p2_block = not p2_block
+		status = "bloqueo forzado de P2: %s" % ("si" if p2_block else "no (tirada)")
+		_refresh_hud()
 	elif event.is_action_pressed("cancel_p1") and tl and tl.can_cancel():
-		hud.text = "%s | CANCELADO t=%.3fs" % [tl.tech.id, tl.t]
+		status = "%s | CANCELADO t=%.3fs" % [tl.tech.id, tl.t]
 		tl = null
 		p1.ap.play("idle")
-	elif event.is_action_pressed("attack_p1") \
+		_refresh_hud()
+	elif event.is_action_pressed("attack_p1") and ko_timer <= 0.0 \
 			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED]):
 		p1.root.position.x = -0.9
 		p2.root.position.x = 0.9
@@ -187,6 +261,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
+	if ko_timer > 0.0:
+		ko_timer -= delta
+		if ko_timer <= 0.0:
+			_reset_round()
+		return
+
 	if hit_stop > 0.0:
 		hit_stop -= delta
 		delta = 0.0
@@ -194,6 +275,9 @@ func _process(delta: float) -> void:
 	if tl and anim:
 		if delta > 0.0:
 			tl.advance(delta)
+		if tl == null:
+			# KO durante el avance: no hay linea de tiempo que muestrear
+			return
 		# el clip se reproduce por tiempo (seek) para que el hit-stop congele
 		# exactamente el frame del impacto, sin acumular deriva
 		p1.ap.seek(minf(tl.t, anim.length), true)
@@ -201,3 +285,43 @@ func _process(delta: float) -> void:
 			p1.ap.play("idle")
 	elif tl == null:
 		p1.ap.play("idle")
+
+
+## Hay pelea mientras nadie este KO.
+func _round_live() -> bool:
+	return not f1.is_ko() and not f2.is_ko()
+
+
+func _check_ko() -> void:
+	if _round_live():
+		_refresh_hud()
+		return
+	var loser = f1 if f1.is_ko() else f2
+	var visual = p1 if f1.is_ko() else p2
+	ko_timer = KO_RESET_DELAY
+	tl = null
+	visual.model.rotation_degrees.z = 75.0
+	visual.ap.play("idle")
+	status = "%s KO  -  reinicio en %.0f s" % [loser.label, KO_RESET_DELAY]
+	_refresh_hud()
+
+
+func _reset_round() -> void:
+	f1.reset()
+	f2.reset()
+	tl = null
+	ko_timer = 0.0
+	status = "reset  -  ESP para atacar"
+	p1.root.position.x = -0.9
+	p2.root.position.x = 0.9
+	p1.model.rotation_degrees.z = 0.0
+	p2.model.rotation_degrees.z = 0.0
+	p1.ap.play("idle")
+	_refresh_hud()
+
+
+func _refresh_hud() -> void:
+	if hud == null or f1 == null or f2 == null:
+		return
+	hud.text = "%s %s     %s %s\n%s" % [
+		f1.label, f1.hp_text(), f2.label, f2.hp_text(), status]
