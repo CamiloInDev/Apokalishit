@@ -71,6 +71,9 @@ const RACES_PATH := "res://data/race_stats.json"
 ## botiquines. Se carga PEREZOSAMENTE (solo al primer tratamiento): 740 KB que
 ## no hacen falta para pelear.
 const ECONOMY_PATH := "res://data/economy.json"
+## Version del bloque de condicion de `serialize_combat()` (carril AR). Es
+## independiente de la version del archivo de guardado (`GameState.VERSION`).
+const COMBAT_STATE_VERSION := 1
 
 ## Vida inicial: PROVISIONAL, ver cabecera. Con la tabla clase x material
 ## medida (`damage.gd` v3) un golpe de katana a skill 50 hace 7-17 segun la
@@ -1500,6 +1503,163 @@ func load_state(state: Dictionary) -> bool:
 	else:
 		equip_set([])
 	return ok
+
+
+# --- Estado de COMBATE persistible (guardado de partida, carril AR) ---------
+## `serialize()` es el PERSONAJE (equipo e inventario); esto es la PARTIDA: lo
+## que le ha pasado al cuerpo. Va en un bloque aparte (`player.combat` del
+## guardado, `docs/m2-guardado.md` §2) para que el personaje se pueda reutilizar
+## intacto en otra partida o en la arena.
+##
+##   var cond := f.serialize_combat()   # Dictionary: copia, sin referencias vivas
+##   f.load_combat(cond)                # true si TODO se pudo aplicar
+##
+## QUE VIAJA: vida por parte (`part_damage`/`part_severed`), `hp`, `max_hp`
+## (necesario para que el dano por parte signifique lo mismo), `race_id` (de ahi
+## sale la sangre maxima), `blood`, `bleed_rate`, `blood_loss_accum`,
+## `blood_ko_timer` (el UNICO reloj de KO del modelo: 75 s + heridas; no existe
+## un `ko_timer` aparte), `ko_by_blood`, `ko_by_stun`, `stun`, `ko_buildup`,
+## `stagger_timer` (tambaleo) y `wound_bleed_mult` (sin el, el sangrado en curso
+## se cortaria al cargar). `last_damage`/`last_block_chance` NO: describen el
+## ultimo golpe, no la condicion.
+func serialize_combat() -> Dictionary:
+	return {
+		"version": COMBAT_STATE_VERSION,
+		"max_hp": max_hp,
+		"hp": hp,
+		"race_id": race_id,
+		"part_damage": part_damage.duplicate(true),
+		"part_severed": part_severed.duplicate(true),
+		"blood": blood,
+		"bleed_rate": bleed_rate,
+		"blood_loss_accum": blood_loss_accum,
+		"blood_ko_timer": blood_ko_timer,
+		"ko_by_blood": ko_by_blood,
+		"ko_by_stun": ko_by_stun,
+		"stun": stun,
+		"ko_buildup": ko_buildup,
+		"stagger_timer": stagger_timer,
+		"wound_bleed_mult": wound_bleed_mult,
+	}
+
+
+## Restaura lo que devuelve `serialize_combat()`.
+##
+## **Valida ENTERO antes de tocar nada**: si falta un campo, un tipo no es el
+## esperado, `max_hp <= 0` o un dano por parte es negativo, devuelve `false` y el
+## luchador queda **exactamente** como estaba. Asi un bloque de combate corrupto
+## no deja media condicion aplicada.
+##
+## Al aplicar, las invariantes del motor mandan: `hp` se RECALCULA siempre como
+## `max_hp - suma(part_damage)` (el `hp` guardado solo tiene que ser numerico),
+## `bleed_rate` se recalcula desde `wound_bleed_mult` y las partes destruidas, y
+## si `max_hp` cambia se rehace `part_max` con `PART_HP_FRACTION`. Una `race_id`
+## desconocida se descarta (se conserva la del luchador) y devuelve `false`.
+##
+## Devuelve `false` tambien si algun escalar llegaba negativo y hubo que
+## recortarlo (el resto del estado SI se aplica: es "lo malo se descarta").
+func load_combat(state) -> bool:
+	if not (state is Dictionary):
+		return false
+	var block: Dictionary = state
+
+	# --- validacion completa en locales: nada se aplica si algo no cuadra ----
+	var version = block.get("version", null)
+	if not _is_number(version) or float(version) != float(int(version)):
+		return false
+	if int(version) != COMBAT_STATE_VERSION:
+		return false
+	var new_max_hp = block.get("max_hp", null)
+	if not _is_number(new_max_hp) or float(new_max_hp) <= 0.0:
+		return false
+	var new_hp = block.get("hp", null)
+	if not _is_number(new_hp) or float(new_hp) < 0.0:
+		return false
+	var new_race = block.get("race_id", null)
+	if not (new_race is String):
+		return false
+	var raw_damage = block.get("part_damage", null)
+	var raw_severed = block.get("part_severed", null)
+	if not (raw_damage is Dictionary) or not (raw_severed is Dictionary):
+		return false
+	var clean_damage := {}
+	var clean_severed := {}
+	for part in PARTS:
+		if not (raw_damage as Dictionary).has(part) \
+				or not (raw_severed as Dictionary).has(part):
+			return false
+		var damage = (raw_damage as Dictionary)[part]
+		if not _is_number(damage) or float(damage) < 0.0:
+			return false
+		if not ((raw_severed as Dictionary)[part] is bool):
+			return false
+		clean_damage[part] = float(damage)
+		clean_severed[part] = bool((raw_severed as Dictionary)[part])
+	var scalars := {}
+	for key in ["blood", "bleed_rate", "blood_loss_accum", "blood_ko_timer",
+			"stun", "ko_buildup", "stagger_timer", "wound_bleed_mult"]:
+		var value = block.get(key, null)
+		if not _is_number(value):
+			return false
+		scalars[key] = float(value)
+	var flags := {}
+	for key in ["ko_by_blood", "ko_by_stun"]:
+		var value = block.get(key, null)
+		if not (value is bool):
+			return false
+		flags[key] = bool(value)
+
+	# --- commit (ya validado) -------------------------------------------------
+	var ok := true
+	var target_max := maxf(0.0, float(new_max_hp))
+	if not is_equal_approx(max_hp, target_max):
+		max_hp = target_max
+		for part in PARTS:
+			part_max[part] = max_hp * float(PART_HP_FRACTION.get(part, 0.0))
+	part_damage = clean_damage
+	part_severed = clean_severed
+	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
+
+	var race_text := String(new_race)
+	if race_text != race_id:
+		if race_text != "" and data().get("races", {}).has(race_text):
+			race_id = race_text
+		else:
+			ok = false   # raza desconocida: se conserva la que tenia
+	blood = float(scalars["blood"])
+	if float(scalars["bleed_rate"]) < 0.0:
+		ok = false
+	if float(scalars["blood_loss_accum"]) < 0.0:
+		ok = false
+	blood_loss_accum = maxf(0.0, float(scalars["blood_loss_accum"]))
+	if float(scalars["blood_ko_timer"]) < 0.0:
+		ok = false
+	blood_ko_timer = maxf(0.0, float(scalars["blood_ko_timer"]))
+	ko_by_blood = bool(flags["ko_by_blood"])
+	ko_by_stun = bool(flags["ko_by_stun"])
+	if float(scalars["stun"]) < 0.0:
+		ok = false
+	stun = maxf(0.0, float(scalars["stun"]))
+	if float(scalars["ko_buildup"]) < 0.0:
+		ok = false
+	ko_buildup = maxf(0.0, float(scalars["ko_buildup"]))
+	if float(scalars["stagger_timer"]) < 0.0:
+		ok = false
+	stagger_timer = maxf(0.0, float(scalars["stagger_timer"]))
+	if float(scalars["wound_bleed_mult"]) < 0.0:
+		ok = false
+	wound_bleed_mult = maxf(0.0, float(scalars["wound_bleed_mult"]))
+	bleed_rate = compute_bleed_rate()
+
+	last_damage = {}
+	last_block_chance = 0.0
+	return ok
+
+
+## Numero utilizable (int o float finito). `is_finite` revienta con no-numeros,
+## asi que el tipo se comprueba antes.
+static func _is_number(value) -> bool:
+	return (value is int or value is float) and is_finite(float(value))
 
 
 ## KO = vida total a 0, segundo umbral de aturdimiento o una parte con bandera

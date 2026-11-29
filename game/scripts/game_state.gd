@@ -4,9 +4,12 @@ extends RefCounted
 ## versionado en `user://` con lo que el juego SABE serializar hoy:
 ##
 ##   {
-##     "version": 1,
+##     "version": 2,
 ##     "created": "2026-11-29T18:40:12",          # UTC, se conserva al re-guardar
-##     "player": { ...Fighter.serialize()... },    # FUENTE DE VERDAD del personaje
+##     "player": {                                 # FUENTE DE VERDAD del personaje
+##       ...Fighter.serialize()...,
+##       "combat": { ...Fighter.serialize_combat()... }   # condicion (v2)
+##     },
 ##     "equipment": {"weapon_id", "armor_id", "armor_set"},   # espejo de lectura
 ##     "inventory": {"id": qty},                              # espejo de lectura
 ##     "world": {                                  # solo si hay algo que guardar
@@ -18,18 +21,22 @@ extends RefCounted
 ## QUE HACE (y que NO)
 ## -------------------
 ##   GameState.save(path, fighter, world?) -> Dictionary
-##   GameState.load(path, fighter?)        -> Dictionary   (aplica `Fighter.load_state`)
+##   GameState.load(path, fighter?)        -> Dictionary   (aplica el personaje)
 ##   GameState.exists(path)                -> bool
 ##   GameState.clear(path)                 -> bool
 ##   GameState.metadata(path)              -> Dictionary   (resumen sin aplicar nada)
 ##
-## - **No toca vida, sangre, stun ni heridas**: solo pasa el bloque `player` a
-##   `Fighter.load_state()`, que por contrato guarda equipo e inventario
-##   (`docs/m2-combate.md` §1.10). El estado de combate de la partida no esta
-##   modelado todavia (ver `docs/m2-guardado.md` §5).
-## - **No revienta**: un JSON corrupto, un archivo vacio, un `null` o una version
-##   desconocida devuelven `{ok: false, error, message}` y dejan al luchador como
-##   estaba. Los campos desconocidos se ignoran con un aviso en `warnings`.
+## - **Personaje y partida van separados.** `player` (menos `combat`) es el
+##   PERSONAJE (`Fighter.serialize()/load_state()`: equipo e inventario) y
+##   `player.combat` es la PARTIDA (`Fighter.serialize_combat()/load_combat()`:
+##   vida por parte, heridas, sangre, stun y KO). Cargar aplica los dos.
+## - **v1 se migra**: un archivo de la version 1 no trae `combat`; se carga el
+##   equipo y se deja al luchador **sano** (`Fighter.reset()`), con el aviso
+##   `migrado_v1` y `migrated = true`.
+## - **No revienta**: un JSON corrupto, un archivo vacio, un `null`, una version
+##   desconocida o un bloque `combat` mal formado devuelven
+##   `{ok: false, error, message}` y dejan al luchador como estaba. Los campos
+##   desconocidos se ignoran con un aviso en `warnings`.
 ## - **No duplica la verdad**: `player` manda; `equipment`/`inventory` existen
 ##   para leer el guardado sin conocer el formato del `Fighter` y, si faltara
 ##   `player` (archivo escrito a mano o de otro origen), se reconstruye el estado
@@ -37,7 +44,8 @@ extends RefCounted
 ##   avisa.
 ## - **No valida ids contra los catalogos**: eso lo hace `load_state` (descarta
 ##   lo que no existe y devuelve `false`). Aqui solo se valida la ESTRUCTURA
-##   (tipos y rangos), que es lo que puede reventar el parseo.
+##   (tipos y rangos), que es lo que puede reventar el parseo. La condicion se
+##   valida ENTERA antes de tocar al luchador.
 ##
 ## `world` es un contenedor: `faction_relations` usa la clave `"a|b"` de
 ## `Faction._pair_key` con valores -100..100 (fuera de rango se recorta) y
@@ -50,24 +58,50 @@ extends RefCounted
 ## `.tmp`): si el proceso muere justo durante `store_string`, el archivo queda
 ## invalido y `load()` lo informa sin romper (basta volver a guardar).
 
-const VERSION := 1
-## Version mas vieja que este codigo sabe leer. Solo existe la 1.
+## Version del ARCHIVO. 2 = anade `player.combat` (condicion de la partida).
+const VERSION := 2
+## Version mas vieja que este codigo sabe leer y migrar: la 1 (sin combate).
 const MIN_VERSION := 1
 
 const DEFAULT_PATH := "user://save.json"
 
 ## Claves que entiende cada bloque. Cualquier otra se ignora con aviso.
 const ROOT_KEYS := ["version", "created", "player", "equipment", "inventory", "world"]
-const PLAYER_KEYS := ["version", "label", "weapon_id", "armor_id", "armor_set", "inventory"]
+const PLAYER_KEYS := ["version", "label", "weapon_id", "armor_id", "armor_set",
+		"inventory", "combat"]
 const EQUIPMENT_KEYS := ["weapon_id", "armor_id", "armor_set"]
 const WORLD_KEYS := ["faction_relations", "town_state"]
+
+## Esquema del bloque `player.combat` (espejo de `Fighter.serialize_combat()`).
+## Version propia: sube si cambia la lista de campos de la condicion.
+const COMBAT_VERSION := 1
+## Copia de `Fighter.PARTS`: el guardado exige las 7 partes. El test comprueba
+## que las dos listas coinciden (si se anade una parte al motor, falla ahi).
+const BODY_PARTS := ["head", "chest", "stomach", "left_arm", "right_arm",
+		"left_leg", "right_leg"]
+## Copia de `Fighter.PART_HP_FRACTION` y de las partes con bandera `death`
+## (`body_parts.json`), solo para resumir la condicion en `metadata()` sin
+## instanciar un `Fighter`. El test comprueba que coinciden con el motor.
+const PART_HP_FRACTION := {
+	"head": 0.12, "chest": 0.25, "stomach": 0.18, "left_arm": 0.10,
+	"right_arm": 0.10, "left_leg": 0.125, "right_leg": 0.125,
+}
+const DEATH_PARTS := ["head", "chest", "stomach"]
+const COMBAT_KEYS := ["version", "max_hp", "hp", "race_id", "part_damage",
+		"part_severed", "blood", "bleed_rate", "blood_loss_accum",
+		"blood_ko_timer", "ko_by_blood", "ko_by_stun", "stun", "ko_buildup",
+		"stagger_timer", "wound_bleed_mult"]
+const COMBAT_NUMBERS := ["max_hp", "hp", "blood", "bleed_rate", "blood_loss_accum",
+		"blood_ko_timer", "stun", "ko_buildup", "stagger_timer", "wound_bleed_mult"]
+const COMBAT_FLAGS := ["ko_by_blood", "ko_by_stun"]
 
 
 # --- API publica -------------------------------------------------------------
 
-## Escribe el guardado. `fighter` tiene que exponer `serialize()` (un `Fighter`);
-## `world` es opcional y vacio = no se escribe el bloque. Devuelve
-## `{ok, path, version, created, bytes, warnings, player, world, error, message}`.
+## Escribe el guardado. `fighter` tiene que exponer `serialize()` y
+## `serialize_combat()` (un `Fighter`); `world` es opcional y vacio = no se
+## escribe el bloque. Devuelve `{ok, path, version, created, bytes, warnings,
+## player, combat, world, error, message}`.
 ##
 ## Si ya habia un guardado VALIDO en `path`, conserva su `created` (es la fecha
 ## de creacion de la partida, no la del ultimo guardado).
@@ -77,11 +111,20 @@ static func save(path: String, fighter, world := {}) -> Dictionary:
 		return _fail(out, "ruta_vacia", "la ruta del guardado esta vacia")
 	if not (fighter is Object) or not fighter.has_method("serialize"):
 		return _fail(out, "sin_luchador", "save() necesita un Fighter")
+	if not fighter.has_method("serialize_combat"):
+		return _fail(out, "luchador_no_serializable",
+				"Fighter.serialize_combat() no existe: no se puede guardar la partida")
 	var player = fighter.serialize()
 	if not (player is Dictionary):
 		return _fail(out, "luchador_no_serializable",
 				"Fighter.serialize() no devolvio un Dictionary")
+	var combat = fighter.serialize_combat()
+	if not (combat is Dictionary) or (combat as Dictionary).is_empty():
+		return _fail(out, "luchador_no_serializable",
+				"Fighter.serialize_combat() no devolvio un Dictionary con estado")
 	var player_state: Dictionary = (player as Dictionary).duplicate(true)
+	var combat_state: Dictionary = (combat as Dictionary).duplicate(true)
+	player_state["combat"] = combat_state
 	var warnings: Array = []
 	var clean_world := _clean_world(world, warnings)
 	var root := {
@@ -105,31 +148,58 @@ static func save(path: String, fighter, world := {}) -> Dictionary:
 	out["bytes"] = json.to_utf8_buffer().size()
 	out["warnings"] = warnings
 	out["player"] = player_state
+	out["combat"] = combat_state
 	out["equipment"] = _equipment_block(player_state)
 	out["inventory"] = _inventory_block(player_state)
 	out["world"] = clean_world
 	return out
 
 
-## Lee un guardado y, si se pasa un `fighter`, le aplica el bloque `player` con
-## `Fighter.load_state()` (equipo e inventario; NO vida ni sangre).
+## Lee un guardado y, si se pasa un `fighter`, le aplica el personaje
+## (`Fighter.load_state`) y la condicion (`Fighter.load_combat`).
 ##
 ## Devuelve `{ok, path, error, message, version, created, warnings, state,
-## player, equipment, inventory, world, applied, fighter_ok}`. `state` es el
-## objeto JSON crudo (util para depurar); `player` es lo que se aplico.
+## player, combat, equipment, inventory, world, applied, fighter_ok, combat_ok,
+## migrated, migrated_from}`. `state` es el objeto JSON crudo (util para
+## depurar); `player` es lo que se aplico.
+##
+## v1 (sin `player.combat`) se MIGRA: se aplica el equipo y se deja al luchador
+## sano (`Fighter.reset()`), con `migrated = true` y el aviso `migrado_v1`.
+## v2 sin `combat` o con `combat` mal formado es un archivo invalido: error
+## `combate` y el luchador NO se toca.
 static func load(path: String, fighter = null) -> Dictionary:
 	var out := _read(path)
 	if not bool(out.get("ok", false)):
 		return out
-	if fighter != null:
-		if not (fighter is Object) or not fighter.has_method("load_state"):
-			return _fail(out, "sin_luchador",
-					"load() recibio un objeto sin load_state(): " + str(fighter))
-		out["applied"] = true
-		out["fighter_ok"] = bool(fighter.load_state(out["player"]))
-		if not out["fighter_ok"]:
+	if fighter == null:
+		return out
+	if not (fighter is Object) or not fighter.has_method("load_state"):
+		return _fail(out, "sin_luchador",
+				"load() recibio un objeto sin load_state(): " + str(fighter))
+	# Capacidades comprobadas ANTES de tocar nada: si falta una, el luchador no
+	# se queda a medio cargar.
+	if not fighter.has_method("load_combat"):
+		return _fail(out, "sin_luchador",
+				"load() recibio un objeto sin load_combat(): " + str(fighter))
+	var migrated := bool(out.get("migrated", false))
+	if migrated and not fighter.has_method("reset"):
+		return _fail(out, "sin_luchador",
+				"load() necesito Fighter.reset() para migrar un guardado v1")
+	if migrated:
+		fighter.reset()
+	var fighter_ok := bool(fighter.load_state(out["player"]))
+	if not fighter_ok:
+		(out["warnings"] as Array).append(
+				"el equipo o el inventario traian ids que no existen: se descarto lo malo")
+	out["applied"] = true
+	out["fighter_ok"] = fighter_ok
+	out["combat_ok"] = true
+	var combat: Dictionary = out.get("combat", {})
+	if not combat.is_empty():
+		out["combat_ok"] = bool(fighter.load_combat(combat))
+		if not out["combat_ok"]:
 			(out["warnings"] as Array).append(
-					"el equipo o el inventario traian ids que no existen: se descarto lo malo")
+					"la condicion traia valores que no se pudieron aplicar: se descarto lo malo")
 	return out
 
 
@@ -149,14 +219,21 @@ static func clear(path: String) -> bool:
 ## Resumen del guardado sin aplicarlo a nadie. Nunca falla en silencio:
 ## `{ok: false, error, message}` si el archivo no esta o no se puede leer.
 ##   {ok, path, error, message, exists, version, created, bytes, player_label,
-##    weapon_id, armor_slots, inventory_ids, inventory_units, faction_relations,
-##    towns, warnings}
+##    weapon_id, armor_slots, inventory_ids, inventory_units,
+##    hp, max_hp, blood, parts_damaged, parts_severed, ko, migrated,
+##    faction_relations, towns, warnings}
+##
+## `migrated` = el archivo es v1 (sin combate) y se cargara sano. `ko` es el
+## estado guardado (vida a 0, parte mortal, KO por sangre o por stun), no una
+## simulacion: en v1 siempre es `false` porque no hay condicion que leer.
 static func metadata(path: String) -> Dictionary:
 	var out := {
 		"ok": false, "path": path, "error": "", "message": "", "exists": false,
 		"version": 0, "created": "", "bytes": 0, "player_label": "",
 		"weapon_id": "", "armor_slots": 0, "inventory_ids": 0,
-		"inventory_units": 0, "faction_relations": 0, "towns": 0, "warnings": [],
+		"inventory_units": 0, "hp": 0.0, "max_hp": 0.0, "blood": 0.0,
+		"parts_damaged": 0, "parts_severed": 0, "ko": false,
+		"migrated": false, "faction_relations": 0, "towns": 0, "warnings": [],
 	}
 	out["exists"] = exists(path)
 	if not out["exists"]:
@@ -173,6 +250,7 @@ static func metadata(path: String) -> Dictionary:
 	out["version"] = int(read.get("version", 0))
 	out["created"] = String(read.get("created", ""))
 	out["bytes"] = _size(path)
+	out["migrated"] = bool(read.get("migrated", false))
 	var player: Dictionary = read.get("player", {})
 	out["player_label"] = String(player.get("label", ""))
 	out["weapon_id"] = String(player.get("weapon_id", ""))
@@ -187,12 +265,43 @@ static func metadata(path: String) -> Dictionary:
 			if qty is int or qty is float:
 				units += int(qty)
 		out["inventory_units"] = units
+	_summarize_combat(out, read.get("combat", {}))
 	var world: Dictionary = read.get("world", {})
 	var relations = world.get("faction_relations", {})
 	out["faction_relations"] = (relations as Dictionary).size() if relations is Dictionary else 0
 	var towns = world.get("town_state", {})
 	out["towns"] = (towns as Dictionary).size() if towns is Dictionary else 0
 	return out
+
+
+## Rellena hp/max_hp/blood/partes/KO del resumen con el bloque ya validado.
+## `ko` = vida a 0, KO por sangre/aturdimiento o una parte `death` destruida: el
+## mismo criterio que `Fighter.is_ko()`, aqui sin instanciar el luchador.
+static func _summarize_combat(out: Dictionary, combat: Dictionary) -> void:
+	if combat.is_empty():
+		return
+	out["hp"] = float(combat.get("hp", 0.0))
+	out["max_hp"] = float(combat.get("max_hp", 0.0))
+	out["blood"] = float(combat.get("blood", 0.0))
+	var damage: Dictionary = combat.get("part_damage", {})
+	var severed: Dictionary = combat.get("part_severed", {})
+	var damaged := 0
+	var severed_count := 0
+	for part in BODY_PARTS:
+		if float(damage.get(part, 0.0)) > 0.0:
+			damaged += 1
+		if bool(severed.get(part, false)):
+			severed_count += 1
+	out["parts_damaged"] = damaged
+	out["parts_severed"] = severed_count
+	var ko := float(out["hp"]) <= 0.0 or bool(combat.get("ko_by_blood", false)) \
+			or bool(combat.get("ko_by_stun", false))
+	var max_hp := float(out["max_hp"])
+	for part in DEATH_PARTS:
+		var capacity := max_hp * float(PART_HP_FRACTION.get(part, 0.0))
+		if capacity > 0.0 and float(damage.get(part, 0.0)) >= capacity:
+			ko = true
+	out["ko"] = ko
 
 
 # --- Lectura (compartida por load() y metadata()) -----------------------------
@@ -231,6 +340,9 @@ static func _read(path: String) -> Dictionary:
 		return _fail(out, "version", "la version no es un numero: " + str(raw_version))
 	if not is_finite(float(raw_version)):
 		return _fail(out, "version", "la version no es un numero finito")
+	if float(raw_version) != float(int(raw_version)):
+		return _fail(out, "version",
+				"la version no es un entero: " + str(raw_version))
 	var version := int(raw_version)
 	if version < MIN_VERSION:
 		return _fail(out, "version",
@@ -307,11 +419,35 @@ static func _read(path: String) -> Dictionary:
 
 	var world := _clean_world(root.get("world", {}), warnings)
 
+	# Condicion de la partida (v2). Un v1 no la trae: se migra a sano.
+	var combat := {}
+	var migrated := false
+	var combat_block = player.get("combat", null)
+	if combat_block == null:
+		if version < 2:
+			migrated = true
+			warnings.append(
+					"migrado_v1: el guardado no traia combate; se carga el personaje entero")
+		else:
+			return _fail(out, "combate",
+					"la version %d necesita el bloque player.combat" % version)
+	elif not (combat_block is Dictionary):
+		return _fail(out, "combate", "player.combat no es un objeto")
+	else:
+		var checked := _validate_combat(combat_block, warnings)
+		if not bool(checked.get("ok", false)):
+			return _fail(out, "combate", String(checked.get("error", "")))
+		combat = checked.get("combat", {})
+
 	out["warnings"] = warnings
 	out["player"] = player
+	out["combat"] = combat
 	out["equipment"] = equipment
 	out["inventory"] = inventory
 	out["world"] = world
+	out["migrated"] = migrated
+	out["migrated_from"] = 1 if migrated else 0
+	out["combat_ok"] = true
 	out["ok"] = true
 	return out
 
@@ -328,6 +464,121 @@ static func _player_from_mirrors(equipment: Dictionary, inventory: Dictionary) -
 	if armor_set is Dictionary and not (armor_set as Dictionary).is_empty():
 		player["armor_set"] = (armor_set as Dictionary).duplicate(true)
 	return player
+
+
+# --- Condicion de la partida: validacion estricta antes de aplicar ------------
+
+## Valida `player.combat` y devuelve `{ok, error, combat}`. **Estricto**: falta
+## un campo, un tipo no es el esperado, `max_hp <= 0`, un dano por parte negativo
+## o falta una de las 7 partes -> `ok = false` y `GameState.load` falla sin tocar
+## al luchador. Lo que sobra (campo o parte desconocidos) se ignora con aviso.
+##
+## El bloque limpio solo lleva las claves del esquema y las 7 partes conocidas;
+## `hp` incoherente con las partes NO invalida (se recalcula al aplicar, que es
+## lo que hace `Fighter.load_combat`) pero se avisa.
+static func _validate_combat(raw, warnings: Array) -> Dictionary:
+	var bad := {"ok": false, "error": "", "combat": {}}
+	if not (raw is Dictionary):
+		bad["error"] = "player.combat no es un objeto"
+		return bad
+	var block: Dictionary = raw
+	for key in block:
+		if not COMBAT_KEYS.has(String(key)):
+			warnings.append("campo desconocido en combat: " + String(key))
+
+	if not block.has("version"):
+		bad["error"] = "combat sin version"
+		return bad
+	var version = block["version"]
+	if not (version is int or version is float) or not is_finite(float(version)):
+		bad["error"] = "combat.version no es un numero"
+		return bad
+	if float(version) != float(int(version)):
+		bad["error"] = "combat.version no es un entero"
+		return bad
+	if int(version) != COMBAT_VERSION:
+		bad["error"] = "combat de version %d (se entiende la %d)" % [
+				int(version), COMBAT_VERSION]
+		return bad
+
+	for key in COMBAT_NUMBERS:
+		if not block.has(key):
+			bad["error"] = "combat sin " + String(key)
+			return bad
+		var value = block[key]
+		if not (value is int or value is float) or not is_finite(float(value)):
+			bad["error"] = "combat.%s no es un numero" % String(key)
+			return bad
+	if float(block["max_hp"]) <= 0.0:
+		bad["error"] = "combat.max_hp tiene que ser > 0"
+		return bad
+	if float(block["hp"]) < 0.0:
+		bad["error"] = "combat.hp no puede ser negativo"
+		return bad
+
+	if not block.has("race_id") or not (block["race_id"] is String):
+		bad["error"] = "combat.race_id no es texto"
+		return bad
+
+	for key in COMBAT_FLAGS:
+		if not block.has(key):
+			bad["error"] = "combat sin " + String(key)
+			return bad
+		if not (block[key] is bool):
+			bad["error"] = "combat.%s no es booleano" % String(key)
+			return bad
+
+	if not block.has("part_damage") or not (block["part_damage"] is Dictionary):
+		bad["error"] = "combat.part_damage no es un objeto"
+		return bad
+	if not block.has("part_severed") or not (block["part_severed"] is Dictionary):
+		bad["error"] = "combat.part_severed no es un objeto"
+		return bad
+	var raw_damage: Dictionary = block["part_damage"]
+	var raw_severed: Dictionary = block["part_severed"]
+	var damage := {}
+	var severed := {}
+	var total := 0.0
+	for part in BODY_PARTS:
+		if not raw_damage.has(part):
+			bad["error"] = "combat.part_damage sin la parte " + String(part)
+			return bad
+		var value = raw_damage[part]
+		if not (value is int or value is float) or not is_finite(float(value)):
+			bad["error"] = "combat.part_damage.%s no es un numero" % String(part)
+			return bad
+		if float(value) < 0.0:
+			bad["error"] = "combat.part_damage.%s es negativo" % String(part)
+			return bad
+		damage[part] = float(value)
+		total += float(value)
+		if not raw_severed.has(part):
+			bad["error"] = "combat.part_severed sin la parte " + String(part)
+			return bad
+		if not (raw_severed[part] is bool):
+			bad["error"] = "combat.part_severed.%s no es booleano" % String(part)
+			return bad
+		severed[part] = bool(raw_severed[part])
+	for part in raw_damage:
+		if not BODY_PARTS.has(String(part)):
+			warnings.append("combat.part_damage: parte desconocida %s (se ignora)"
+					% String(part))
+	for part in raw_severed:
+		if not BODY_PARTS.has(String(part)):
+			warnings.append("combat.part_severed: parte desconocida %s (se ignora)"
+					% String(part))
+
+	var expected_hp := clampf(float(block["max_hp"]) - total, 0.0, float(block["max_hp"]))
+	if absf(float(block["hp"]) - expected_hp) > 0.5:
+		warnings.append("combat.hp no coincide con las partes (se recalcula)")
+
+	var clean := {"version": COMBAT_VERSION, "race_id": String(block["race_id"]),
+			"part_damage": damage, "part_severed": severed}
+	for key in COMBAT_NUMBERS:
+		clean[String(key)] = float(block[key])
+	for key in COMBAT_FLAGS:
+		clean[String(key)] = bool(block[key])
+	return {"ok": true, "error": "", "combat": clean}
 
 
 # --- Mundo: solo la forma, nunca los ids -------------------------------------
@@ -463,8 +714,9 @@ static func _result(path: String) -> Dictionary:
 	return {
 		"ok": false, "path": path, "error": "", "message": "",
 		"version": 0, "created": "", "bytes": 0, "warnings": [],
-		"state": {}, "player": {}, "equipment": {}, "inventory": {}, "world": {},
-		"applied": false, "fighter_ok": false,
+		"state": {}, "player": {}, "combat": {}, "equipment": {}, "inventory": {},
+		"world": {}, "applied": false, "fighter_ok": false, "combat_ok": false,
+		"migrated": false, "migrated_from": 0,
 	}
 
 
