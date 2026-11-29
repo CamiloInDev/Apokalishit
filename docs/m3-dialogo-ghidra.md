@@ -395,8 +395,8 @@ correspondencia sin tocar código.
    `switch` que no se abrió; el **id y el nombre** no cambian, solo falta el
    detalle de qué leen.
 3. **Acciones sin cuerpo leído** (probables): 22, 26, 27, 31, 44, 45, 46, 50, 51.
-   Ojo: los **nombres** de las 60 acciones están; lo que falta es el efecto, que
-   no se aplica en el juego (ver §12).
+   Ojo: los **nombres** de las 60 acciones están; lo que falta es el efecto. El
+   prototipo aplica un subconjunto (`sin_cuerpo` para estas 9) en §13.
 4. **`who` con valor 6/7 dentro de una condición**: nunca aparece en el dato, así
    que no se ha podido comprobar si `checkConditions` los trata como el objetivo
    o como «yo».
@@ -495,5 +495,57 @@ FCS (`false, false, true`) la línea pasa. El test lo cubre en los dos sentidos.
   número = estado comparado). No se toca para no cambiar el comportamiento de
   quien ya lo usa; ahora anota `condition_name`, `kind` y `bodies` por condición y
   la vía medida es `evaluate_node`.
-- **Efectos**: los 60 nombres se usan para leer y pintar, pero no se aplican
-  (`_doActions` no se reimplementa).
+- **Efectos**: los 60 nombres se usan para leer y pintar; `DialogueEffects`
+  (carril AY, §13) aplica el subconjunto que este juego puede modelar y marca
+  `sin_cuerpo` / `sin_modelo` para el resto. `_doActions` completo no se
+  reimplementa.
+
+---
+
+## 13. Efectos de línea: `give item` y `change relations` (carril AY)
+
+Este carril no volvió a analizar `_doActions`: usó lo ya medido en §5 y añadió
+**dos anclas nuevas** para los campos de línea que el volcado de mods trae y el
+base no:
+
+| campo FCS | cadena | VA | xref | qué se concluye |
+|---|---|---|---|---|
+| `ref.give item` | `give item` | `0x141700060` | `FUN_14067B070` (constructor de `DialogLineData`) en `0x14067C196` | el build **lee el campo** y lo materializa en la línea |
+| `ref.change relations` | `change relations` | `0x1417001F8` | `FUN_14067D260` en `0x14067D6CD` | idem: otro constructor/lector de línea |
+
+Comprobado con `scripts/ghidra/pe_xref.py grep "^give item$" "^change relations$"`.
+Los dos `xref` son `DATA`: el nombre del campo se busca por cadena en el mapa del
+registro (mismo patrón que `condition name`, §2.1).
+
+**Qué queda sin verificar**: quién *consume* los campos ya materializados al
+ejecutar la línea. Ese punto no se decompiló. Por eso:
+
+- la **cantidad** de `give item` (`params[0]`) y el **delta con signo** de
+  `change relations` salen del dato, no de una suposición;
+- la **dirección** de `give item` se deriva del hablante (`TalkerEnum`, §6:
+  `T_ME` = dueño de la línea, `T_TARGET` = objetivo) y está marcada como
+  derivada en `DialogueEffects`;
+- `change relations` se aplica a la pareja **facción de la línea | facción del
+  jugador** con la escala de `Faction` (−100..100), que es la que ya usa
+  `GameState`.
+
+Semántica de las acciones cableadas (una línea cada una, sin código):
+
+| acción | evidencia | aplicación |
+|---|---|---|
+| 4 `DA_AFFECT_RELATIONS` | §5: llama al método de relaciones del objeto de facción | con los refs `change relations` de la línea (el parámetro del efecto es la magnitud espejo) |
+| 8 `DA_TAKE_MONEY` | §5: avisa del importe y toca el dinero; `DC_PLAYERMONEY` lee `+0x88` | resta `params[0]` si hay fondos |
+| 9 `DA_GIVE_MONEY` | §5: mismo campo de dinero que `DC_PLAYERMONEY` | suma `params[0]` |
+| 36 `DA_LOCK_THIS_DIALOG` | §5: bloquea la conversación en curso | `world.dialogue_locked` |
+| 59 `DA_END` | centinela del enum; 0 usos | cierra el hilo |
+
+Todo lo demás (comercio, editor, IA, escuadra, esclavitud, guerra, recompensas)
+tiene cuerpo medido pero **no sistema** en el prototipo: `sin_modelo`, sin
+mutación. Las 9 acciones sin cuerpo (22, 26, 27, 31, 44, 45, 46, 50, 51) siguen
+`sin_cuerpo` (§9.3.3).
+
+**Siguiente paso exacto** para cerrar la dirección: buscar quién lee los
+descriptores que rellenan `FUN_14067B070` / `FUN_14067D260` (campo a campo, no
+por nombre) y comprobar si `give item` se resuelve contra el hablante o contra el
+objetivo. Mientras tanto, el test usa `T_ME` real (39/39 líneas del volcado) y un
+`T_TARGET` sintético para la dirección contraria.

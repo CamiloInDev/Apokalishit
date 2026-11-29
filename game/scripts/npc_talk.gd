@@ -22,6 +22,10 @@ extends RefCounted
 ##   NpcTalk.summary(greeting) -> String
 ##       La linea del HUD: `P2-1 [berserkers]: linea 6071 (2 cajas, 3
 ##       condiciones) -> opciones: 13806 | cond: DC_..., DC_...`.
+##   NpcTalk.apply_choice(line_id, choice_id, ctx) -> Dictionary
+##       Avanza con `Dialogue.next` y aplica los efectos del nodo elegido con
+##       `DialogueEffects.apply_node` (transaccional). `ctx` = {fighter, world,
+##       relation, npc, player_faction}.
 ##
 ## LO QUE NO HACE
 ## --------------
@@ -31,6 +35,8 @@ extends RefCounted
 ##     quedan fuera de las listas ("" en `Dialogue.*_name`).
 ##   * No evalua condiciones sin cuerpo leido: `evaluate` las marca `sin_cuerpo`.
 ##   * No toca el combate: `arena_model.gd` solo lo llama al pulsar `T`.
+##   * No aplica efectos: eso es `DialogueEffects` (`docs/m3-dialogo.md` §12);
+##     `apply_choice` solo lo invoca y resume el resultado.
 ##   * No inventa el estado de mundo: si el llamador no lo pasa, se avisa.
 ##
 ## RELACION
@@ -42,6 +48,7 @@ extends RefCounted
 
 const DLG := preload("res://scripts/dialogue.gd")
 const FACTION := preload("res://scripts/faction.gd")
+const EFFECTS := preload("res://scripts/dialogue_effects.gd")
 
 ## Claves que puede traer el nodo de texto: solo metadatos, nunca la frase.
 const TEXT_KEYS := ["pages", "chars", "hash"]
@@ -194,6 +201,116 @@ static func choices(line_id: String, world_state = {}) -> Array:
 			"warning": String(av.get("warning", "")),
 		})
 	return out
+
+
+# --- Elegir y aplicar --------------------------------------------------------
+
+## Aplica la opcion `choice_id` de `line_id`. `choice_id` puede ser el id de la
+## salida (String), su indice (int) o "" (la primera). Devuelve:
+##   `{ok, line, choice, next, end, effects, applied, skipped, failed, changes,
+##     summary, note}`.
+## Los efectos del nodo DESTINO se aplican con `DialogueEffects.apply_node` en
+## una transaccion; si alguno falla, no se muta nada y `ok = false` (pero el
+## grafo `next` se informa igual). Un `world.dialogue_locked` bloquea la
+## eleccion (`DA_LOCK_THIS_DIALOG`).
+static func apply_choice(line_id: String, choice_id = "", ctx := {}) -> Dictionary:
+	var context: Dictionary = ctx if ctx is Dictionary else {}
+	var out := {
+		"ok": false, "line": line_id, "choice": "", "next": "", "end": false,
+		"effects": 0, "applied": [], "skipped": [], "failed": [], "changes": [],
+		"summary": "efectos: -", "note": "",
+	}
+	var world = context.get("world", null)
+	if world is Dictionary and bool(world.get("dialogue_locked", false)):
+		out["note"] = "dialogo_bloqueado: DA_LOCK_THIS_DIALOG ya se aplico"
+		out["summary"] = _effects_line(out)
+		return out
+	if DLG.node(line_id).is_empty():
+		out["note"] = "linea_desconocida"
+		out["summary"] = _effects_line(out)
+		return out
+	var options: Array = DLG.choices(line_id)
+	var picked := ""
+	if choice_id is int or choice_id is float:
+		var index := int(choice_id)
+		if index >= 0 and index < options.size():
+			picked = String(options[index])
+	elif choice_id is String:
+		var text := String(choice_id)
+		if text == "" and not options.is_empty():
+			picked = String(options[0])
+		elif options.has(text):
+			picked = text
+	if picked == "":
+		out["note"] = "opcion_desconocida"
+		out["summary"] = _effects_line(out)
+		return out
+	out["choice"] = picked
+	var step: Dictionary = DLG.next(line_id, picked)
+	if step.is_empty():
+		out["note"] = "enlace_desconocido"
+		out["summary"] = _effects_line(out)
+		return out
+	if bool(step.get("end", false)):
+		out["ok"] = true
+		out["end"] = true
+		out["note"] = "fin del hilo"
+		out["summary"] = "efectos: fin del hilo"
+		return out
+	var target := String(step.get("id", ""))
+	out["next"] = target
+	if DLG.node(target).is_empty():
+		out["note"] = "siguiente_desconocido"
+		out["summary"] = _effects_line(out)
+		return out
+	var result: Dictionary = EFFECTS.apply_node(target, context)
+	out["effects"] = int(result.get("effects", 0))
+	out["applied"] = result.get("applied", [])
+	out["skipped"] = result.get("skipped", [])
+	out["failed"] = result.get("failed", [])
+	out["changes"] = result.get("changes", [])
+	out["end"] = bool(result.get("end", false)) or DLG.choices(target).is_empty()
+	out["ok"] = bool(result.get("ok", false))
+	out["note"] = "efectos aplicados" if out["ok"] else String(
+			result.get("note", "efectos_no_aplicados"))
+	out["summary"] = _effects_line(out)
+	return out
+
+
+## Resumen de efectos de un resultado de `apply_choice` (o de
+## `DialogueEffects.apply_node`). Sin texto del juego.
+static func effects_summary(result) -> String:
+	if not (result is Dictionary) or result.is_empty():
+		return "efectos: -"
+	if result.has("node") and not result.has("line"):
+		return EFFECTS.summary(result)
+	return _effects_line(result)
+
+
+static func _effects_line(result: Dictionary) -> String:
+	var applied = result.get("applied", [])
+	var skipped = result.get("skipped", [])
+	var failed = result.get("failed", [])
+	if not (applied is Array):
+		applied = []
+	if not (skipped is Array):
+		skipped = []
+	if not (failed is Array):
+		failed = []
+	var names := []
+	for plan in applied:
+		if plan is Dictionary:
+			var name := String(plan.get("name", plan.get("action", "")))
+			if name != "":
+				names.append(name)
+	var line := "efectos: %d aplicado(s), %d omitido(s), %d fallo(s)" % [
+		applied.size(), skipped.size(), failed.size(),
+	]
+	if not names.is_empty():
+		line += " | " + ", ".join(names)
+	if bool(result.get("end", false)):
+		line += " | fin"
+	return line
 
 
 # --- Evaluacion medida -------------------------------------------------------

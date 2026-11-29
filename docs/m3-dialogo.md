@@ -26,6 +26,10 @@ python scripts\validate_dialogue.py
 :: saludo de PNJ + tecla T de la arena (headless; suite 28, SI va en game.ps1)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_npc_talk.gd
+
+:: efectos de dialogo aplicados (headless; suite 29, SI va en game.ps1)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_dialogue_effects.gd
 ```
 
 Salida esperada:
@@ -36,6 +40,7 @@ Salida esperada:
 | validador | `== DIALOGO OK == (12 negativos, 0 errores)`, exit 0 |
 | test Godot | `216 checks`, `== DIALOGO OK ==`, exit 0 |
 | test del saludo | `149 checks`, `== SALUDO OK ==`, exit 0 |
+| test de efectos | `131 checks`, `== EFECTOS OK ==`, exit 0 |
 
 Salidas: `game/data/dialogue.json` (6,2 MB, compacto) y
 `game/scripts/dialogue.gd`.
@@ -365,7 +370,9 @@ HUD: `docs/m2-combate.md` §1.11.
    del mundo propio. La tabla de enums ya está (§11) y 49 de 81 condiciones se
    evalúan con la semántica del motor.
 3. **UI de opciones**: elegir respuesta, avanzar con `Dialogue.next`/`walk`,
-   aplicar `effects` y cerrar el hilo. Hoy `T` solo **muestra** el grafo.
+   aplicar `effects` y cerrar el hilo. `NpcTalk.apply_choice` ya avanza y aplica
+   los efectos cableados (§12), pero la tecla `T` sigue **mostrando** el grafo:
+   falta la tecla/UI que llame a `apply_choice` y pinte el resultado.
 4. **Vínculo por personaje y pueblo**: `is_character`/`in_town_of` viven en las
    líneas, no en `DIALOGUE`; `pick` no puede atar una conversación a un PNJ
    concreto (lo dice en `note`).
@@ -438,5 +445,136 @@ evaluate_node("6071-Dialogue.mod", {flags: {8218: true, ...}})
   número = estado). No se cambia para no romper a quien ya lo usa; la vía medida
   es `evaluate_node`, y `available` ahora anota `condition_name`/`kind`/`bodies`
   por condición.
-- Las **acciones** tienen nombre (60) pero **no se aplican**: `_doActions` no se
-  reimplementa. Un efecto se puede leer con `action_name` y sus `refs`.
+- Las **acciones** tienen nombre (60) y **se aplica un subconjunto** con
+  `DialogueEffects` (§12); `_doActions` completo no se reimplementa: lo que el
+  motor hace en sistemas que este juego no tiene se marca `sin_modelo` y no muta.
+
+## 12. Efectos aplicados: `dialogue_effects.gd` (carril AY)
+
+`game/scripts/dialogue_effects.gd` es la única capa que **muta** el estado a
+partir del volcado. No añade semántica: aplica lo que el campo y el enum dicen, y
+lo que no tiene cuerpo medido o no tiene sistema en este juego **no se aplica**.
+
+```gdscript
+DialogueEffects.apply(action, ctx)        # un efecto (estricto)
+DialogueEffects.apply_node(node_id, ctx)  # effects + refs del nodo, transaccional
+DialogueEffects.treat(ctx, item_id, part) # curar con un item del inventario
+DialogueEffects.summary(result)           # línea de HUD
+DialogueEffects.modeled_actions()         # tabla cableada
+DialogueEffects.action_evidence(action)   # evidencia escrita de cada acción
+```
+
+`ctx` = `{fighter, world, relation, npc, player_faction, speaker}`. `world` es un
+Dictionary mutable: `faction_relations` (la forma exacta de `GameState.save`:
+`{"a|b": -100..100}`), `money` y `dialogue_locked`.
+
+### 12.1 Qué se aplica y con qué evidencia
+
+| acción / campo | qué hace | evidencia | requisito |
+|---|---|---|---|
+| `4 DA_AFFECT_RELATIONS` | cambia la relación de facción | `m3-dialogo-ghidra.md` §5 (4 llama al método de relaciones) + `ref.change relations` (facción + delta con signo) | `player_faction` y los refs de la línea |
+| `8 DA_TAKE_MONEY` | resta `params[0]` del dinero | §5 (8 toca el dinero y avisa del importe) | `world.money` y fondos |
+| `9 DA_GIVE_MONEY` | suma `params[0]` | §5 (9 usa el mismo campo que `DC_PLAYERMONEY`) | `world.money` |
+| `36 DA_LOCK_THIS_DIALOG` | bloquea el hilo | §5 (36 bloquea la conversación en curso) | `world` |
+| `59 DA_END` | cierra el hilo | centinela del enum; **0 usos** en el volcado | — |
+| `ref.give item` | entrega `params[0]` unidades al inventario (o las saca) | campo de `DIALOGUE_LINE` (presente en los mods, materializado por el constructor `0x14067B070`); dirección **derivada** del hablante | `fighter` |
+| `ref.change relations` | aplica cada facción con su delta y recorta a −100..100 | campo de `DIALOGUE_LINE` leído por `FUN_14067D260`; params −100..+200 en el volcado | `player_faction` |
+
+La dirección de `give item` es la única pieza **derivada** de esta tabla: el
+hablante de la línea entrega (`T_ME` → entra al inventario del jugador;
+`T_TARGET` → el jugador entrega y sale). El volcado solo usa `T_ME` (39/39
+líneas con `give item`); la dirección contraria se admite por `speaker` y se
+prueba con un ctx sintético. El punto exacto de aplicación en runtime no se ha
+decompilado (ver `m3-dialogo-ghidra.md` §13).
+
+`DA_AFFECT_RELATIONS` **no se aplica dos veces**: cuando la línea declara
+`ref.change relations`, el parámetro del efecto es el espejo de la magnitud y se
+aplican los refs; el plan queda en `skipped` con `delegado_a_refs`.
+
+### 12.2 Qué NO se aplica (y por qué)
+
+| motivo | acciones | efecto |
+|---|---|---|
+| `desconocida` | id que no resuelve en `dialogue_enums.json` | aborta el nodo, no muta |
+| `descartada_por_el_constructor` | `0 DA_NONE` | no muta (el constructor la salta) |
+| `sin_cuerpo` | 22, 26, 27, 31, 44, 45, 46, 50, 51 | no muta (falta leer su rama) |
+| `sin_modelo` | 1, 3, 5, 6, 7, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 28, 29, 30, 32–35, 37–43, 47–58 | no muta: comercio, editor, IA, escuadra, esclavitud, guerra, recompensas… no existen en el prototipo |
+
+`apply()` es **estricto**: una acción `sin_modelo` devuelve `ok = false` con su
+razón y cero cambios. `apply_node()` **omite** las `sin_modelo` (las lista en
+`skipped`) y solo aborta si una acción es desconocida o si una acción cableada
+falla (item que no existe, fondos insuficientes, sin `player_faction`). En ese
+caso **no se commitea nada**: se planifica sobre un sandbox y se aplica al final.
+
+### 12.3 Curar / venda
+
+**No hay acción de curar ni de venda en los 60 nombres** del enum. No se inventa
+una: `DialogueEffects.treat(ctx, item_id, part)` reutiliza
+`Fighter.apply_treatment` (venda `basic_first_aid_kit`, botiquín
+`standard_/advanced_first_aid_kit`) y gasta **una unidad** del inventario. Si el
+tratamiento falla, el item no se gasta. Es la primitiva para el guion propio, no
+un efecto del volcado.
+
+### 12.4 Ejemplo real (solo ids y números)
+
+```text
+apply_node("51005-Dialogue.mod", {world:{}, player_faction:"united_cities"})
+  ok = true, applied = 1 (change_relations), changes = 2
+  flotsam_ninjas|united_cities  -75   (base 0)
+  the_holy_nation|united_cities -25   (base -100 +75)
+  segunda pasada con la pareja holy a 90 -> +100 y clipped = true
+
+apply_node("60137-Dialogue.mod", {fighter})
+  ok = true, applied = 1 (give_item)
+  building_material x5
+
+apply_node("1534124-__Fixes.mod", {fighter, world:{}})
+  ok = true, applied = 3: give_item grog x1, give_item sake x1, lock
+  world.dialogue_locked = true  (apply_choice posterior -> dialogo_bloqueado)
+
+apply_node("15319-Dialogue.mod", {world:{money:1000}})
+  ok = true: 1000 - 300 = 700
+
+apply_node("15319-Dialogue.mod", {world:{money:100}})
+  ok = false, reason = sin_dinero, money = 100 (sin mutar)
+```
+
+### 12.5 `NpcTalk.apply_choice`
+
+```gdscript
+NpcTalk.apply_choice(line_id, choice_id, ctx) -> Dictionary
+NpcTalk.effects_summary(result) -> String
+```
+
+`choice_id` es id de salida, índice o `""` (la primera). Valida con
+`Dialogue.choices`, avanza con `Dialogue.next` y aplica los efectos del **nodo
+destino** con `DialogueEffects.apply_node`. Devuelve `{ok, line, choice, next,
+end, effects, applied, skipped, failed, changes, summary, note}`. `end` es
+verdadero si el nodo destino no tiene salidas o si trae `DA_END`. Un
+`world.dialogue_locked` corta la elección (`dialogo_bloqueado`). Si algo falla,
+`next` se informa pero **no se muta nada** (`ok = false`).
+
+### 12.6 Suite 29
+
+`game/scripts/test_dialogue_effects.gd` (**131 checks**, en `re game -Test`):
+item entra/sale, relación cambia y se recorta, dinero, bloqueo y fin, venda y
+botiquín, desconocida/`sin_cuerpo`/`sin_modelo` sin mutar, transacción del nodo,
+`apply_choice`, barrido de las 60 acciones y de los 196 refs reales (45
+`give_item` + 151 `change_relations`), y ley (ni texto ni `name`).
+
+### 12.7 Límites y qué sigue
+
+1. **Dinero**: `Fighter` no tiene monedero y `GameState.save` solo conserva
+   `faction_relations` y `town_state`; `world.money` y `dialogue_locked` viven
+   en la sesión. Persistirlos exige ampliar `GameState` (otro carril).
+2. **Quests/campañas**: `trigger campaign` sigue con `strid` crudo (tc 93 no
+   exportado). No hay efecto de misión que aplicar.
+3. **Reputación, IA, escuadra, comercio, esclavitud, guerra**: cableados en
+   `_doActions` pero sin sistema en el prototipo; quedan `sin_modelo`.
+4. **UI**: `apply_choice` existe, pero la tecla `T` de la arena todavía solo
+   muestra el grafo; falta la tecla/panel que elija y pinte el resumen.
+5. **Confirmar la dirección de `give item`/`change relations`** en el runtime
+   (Ghidra: quién lee los campos que materializan los constructores
+   `0x14067B070` y `0x14067D260`). Hoy la dirección de `give item` está marcada
+   como derivada.
+
