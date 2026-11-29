@@ -61,6 +61,7 @@ extends RefCounted
 
 const DMG := preload("res://scripts/damage.gd")
 const EQ := preload("res://scripts/equipment.gd")
+const FP := preload("res://scripts/faction_profile.gd")
 
 const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
@@ -269,9 +270,20 @@ var stun_ko_enabled := ENABLE_STUN_KO
 ## Datos medidos de `body_parts.json` (partes + constantes de stun).
 var body: Dictionary = {}
 
+## --- Facción (carril BA): una sola especie humana --------------------------
+## Identidad de combate de un humano: la faccion del tema (`world_theme.json`).
+## Con `faction_id` NO vacio, `max_blood`, `attack_slots`, las skills (por
+## `skill_preset`) y los multiplicadores +-10 % salen del PERFIL, no de la raza
+## (`docs/m3-colombia.md` §4). Vacio = comportamiento medido de siempre: la
+## raza decide (animales y maquinas) y no hay multiplicadores.
+var faction_id := ""
+## Plantilla `STATS` que trajo el perfil ("" si no hay faccion).
+var skill_preset_id := ""
+
 ## --- Sangre (el KO medido de Kenshi) --------------------------------------
 ## Raza del luchador: de `race_stats.json` salen `max_blood` y el multiplicador
-## racial de sangrado. "human" = 150 de sangre y x1.0.
+## racial de sangrado. "human" = 150 de sangre y x1.0. Para un humano CON
+## faccion la sangre base sale del perfil (la especie humana, 150).
 var race_id := "human"
 ## Bolsa de sangre: arranca en `blood_max()`, baja sangrando y puede pasar de 0
 ## (el KO es a -25, no a 0).
@@ -289,7 +301,8 @@ var wound_bleed_mult := 0.0
 
 
 func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
-		p_skills := {}, p_max_hp := PROVISIONAL_MAX_HP, p_seed := 0) -> void:
+		p_skills := {}, p_max_hp := PROVISIONAL_MAX_HP, p_seed := 0,
+		p_faction_id := "") -> void:
 	label = p_label
 	max_hp = maxf(0.0, p_max_hp)
 	hp = max_hp
@@ -297,6 +310,10 @@ func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
 		skills = p_skills.duplicate(true)
 	else:
 		skills = {}
+	# La faccion se aplica ANTES de repartir la vida: `blood_max()` y los slots
+	# ya salen del perfil. Si llega la plantilla vacia, se carga la del perfil.
+	if p_faction_id != "":
+		set_faction(p_faction_id, (skills as Dictionary).is_empty())
 	seed_rng(p_seed)
 	equip(p_weapon_id, p_armor_id)
 	_init_parts()
@@ -323,6 +340,112 @@ func seed_rng(p_seed: int) -> void:
 		rng.randomize()
 	else:
 		rng.seed = p_seed
+
+
+# --- Facción (carril BA) -----------------------------------------------------
+
+## Adopta la faccion del tema (`world_theme.json`): doctrina, equipo y
+## `skill_preset` dejan de venir de la raza. `false` si el id no existe (no
+## toca nada). `apply_preset` carga las 33 skills de la plantilla del perfil.
+##
+## Un humano SIEMPRE es de la especie `human` (150 de sangre): la faccion no
+## cambia el cuerpo, solo la doctrina y +-10 % de stats EFECTIVAS.
+func set_faction(p_faction_id: String, apply_preset := true) -> bool:
+	if p_faction_id == "":
+		clear_faction()
+		return true
+	var prof := FP.profile(p_faction_id)
+	if prof.is_empty():
+		return false
+	faction_id = p_faction_id
+	race_id = FP.HUMAN_RACE_ID
+	skill_preset_id = String(prof.get("skill_preset", ""))
+	if apply_preset and skill_preset_id != "":
+		var values := FP.preset_values(skill_preset_id)
+		if not values.is_empty():
+			skills = values
+	# La bolsa de sangre no puede superar el maximo de la especie.
+	if blood > 0.0:
+		blood = minf(blood, blood_max())
+	return true
+
+
+## Deja de tener faccion: vuelve al comportamiento por raza (animales/maquinas)
+## y SIN multiplicadores. No toca las skills ya cargadas.
+func clear_faction() -> void:
+	faction_id = ""
+	skill_preset_id = ""
+
+
+func is_factional() -> bool:
+	return faction_id != ""
+
+
+## Perfil resuelto (copia) o `{}` sin faccion.
+func faction_profile() -> Dictionary:
+	return FP.profile(faction_id) if is_factional() else {}
+
+
+## Doctrina de la faccion (`aggression/block/feint/morale/retreat/group`).
+func doctrine() -> Dictionary:
+	return FP.doctrine(faction_id) if is_factional() else {}
+
+
+## Cambia la raza (SOLO animales y maquinas; los humanos ya no se distinguen por
+## biologia). `false` si el id no esta en `race_stats.json` o es "human".
+func set_race(p_race_id: String) -> bool:
+	if p_race_id == "" or p_race_id == FP.HUMAN_RACE_ID:
+		return false
+	if not FP.has_creature_race(p_race_id):
+		return false
+	race_id = p_race_id
+	faction_id = ""
+	skill_preset_id = ""
+	if blood > 0.0:
+		blood = minf(blood, blood_max())
+	return true
+
+
+## Multiplicador de doctrina que toca a esa skill (1.0 sin faccion).
+func stat_multiplier(skill_id: String) -> float:
+	return FP.stat_multiplier(faction_id, skill_id) if is_factional() else 1.0
+
+
+## Skill EFECTIVA = base de la plantilla x multiplicador del perfil. Es lo que
+## consume el combate (ataque, defensa, toughness, velocidad); `skills` queda
+## intacto para que el guardado y los tests sigan viendo el dato medido.
+func effective_skill(skill_id: String) -> float:
+	return clampf(skill(skill_id) * stat_multiplier(skill_id), 0.0, 100.0)
+
+
+## Fuerza EFECTIVA: es la que `Damage` usa para el dano contundente y para el
+## minimo de corte. La arena todavia pasa `strength = 50` (valor por defecto de
+## `Damage.hit`), asi que hoy muerde sobre todo por la skill de arma; queda
+## expuesta para cablearla sin tocar `damage.gd`.
+func strength_stat() -> float:
+	return effective_skill("strength")
+
+
+## Slots de ataque simultaneos del luchador. Con faccion manda la tactica de
+## grupo del perfil (sobre la base medida 1); sin faccion, el `extra_attack_slots`
+## de la raza (humano 0, beak_thing 3, leviathan 4).
+func attack_slots() -> int:
+	var base := base_attack_slots()
+	if is_factional():
+		return FP.attack_slots(faction_id, base)
+	var extra := int(race_data().get("extra_attack_slots", 0))
+	return clampi(base + extra, 1, FP.ATTACK_SLOTS_CAP)
+
+
+## Base medida de slots (`combat.max_num_attack_slots` = 1) si esta en
+## `constants.json`; 1 si el export no la trae.
+func base_attack_slots() -> int:
+	var combat = data().constants.get("combat", {})
+	if combat is Dictionary and (combat as Dictionary).has("max_num_attack_slots"):
+		var value = (combat as Dictionary)["max_num_attack_slots"]
+		if (value is int or value is float) and float(value) >= 1.0:
+			return int(value)
+	return FP.BASE_ATTACK_SLOTS
 
 
 ## Constantes, armas y armaduras se cargan una vez por proceso.
@@ -698,22 +821,36 @@ func skill(skill_id: String) -> float:
 	return float(skills.get(skill_id, PROVISIONAL_SKILL))
 
 
-## `toughness2` es el campo del FCS de toughness (`skills.json`).
+## `toughness2` es el campo del FCS de toughness (`skills.json`). El `ko_skill_factor`
+## usa su valor EFECTIVO (con el multiplicador de aguante de la faccion).
 func toughness() -> float:
 	return skill("toughness2")
 
 
+func toughness_effective() -> float:
+	return effective_skill("toughness2")
+
+
+## Skill de arma que se usa para pegar ("" si el arma no tiene categoria propia).
+func weapon_skill_id() -> String:
+	var cat := "unarmed" if weapon.is_empty() else String(weapon.get("category", "unarmed"))
+	return String(WEAPON_SKILL[cat]) if WEAPON_SKILL.has(cat) else ""
+
+
 ## Skill que se usa para pegar: la de la categoria del arma (katana 50, ...).
 func attack_skill() -> float:
-	var cat := "unarmed" if weapon.is_empty() else String(weapon.get("category", "unarmed"))
-	if not WEAPON_SKILL.has(cat):
-		# animal/robot o categoria nueva: no hay skill de arma, se usa la base
-		return skill("attack")
-	return skill(String(WEAPON_SKILL[cat]))
+	var id := weapon_skill_id()
+	return skill(id) if id != "" else skill("attack")
 
 
 func defence_skill() -> float:
 	return skill("defence")
+
+
+## Defensa EFECTIVA (con el multiplicador de aguante del perfil): es la que
+## entra en la tirada de bloqueo. Sin faccion vale lo mismo que la base.
+func defence_skill_effective() -> float:
+	return effective_skill("defence")
 
 
 func dodge_skill() -> float:
@@ -772,18 +909,22 @@ func arm_skill_factor(part: String) -> float:
 			0.0, 1.0)
 
 
-## Skill de ataque ya penalizada por el brazo que empuna (`WEAPON_HAND`). Un brazo
-## destruido **deshabilita** el ataque (no es un multiplicador: es el bitmask
+## Skill de ataque ya penalizada por el brazo que empuna (`WEAPON_HAND`) y por el
+## multiplicador de fuerza del perfil de faccion. Un brazo destruido
+## **deshabilita** el ataque (no es un multiplicador: es el bitmask
 ## `collapse part`, carril X §4.4).
 func attack_skill_effective() -> float:
 	if not is_usable(WEAPON_HAND):
 		return 0.0
-	return attack_skill() * arm_skill_factor(WEAPON_HAND)
+	var id := weapon_skill_id()
+	var base := effective_skill(id) if id != "" else effective_skill("attack")
+	return base * arm_skill_factor(WEAPON_HAND)
 
 
-## Factor de velocidad 0..1. Con una pierna no usable el personaje esta **prono**
+## Factor 0..1 de velocidad. Con una pierna no usable el personaje esta **prono**
 ## (velocidad 0, medido por `collapse part`); si esta entero, solo el estomago
-## aporta su coeficiente medido de `type_16` (0.3).
+## aporta su coeficiente medido de `type_16` (0.3). Con faccion se multiplica
+## ademas por la velocidad EFECTIVA del perfil (feint, +-10 %: PROVISIONAL).
 func move_speed_factor() -> float:
 	if is_collapsed():
 		return 0.0
@@ -791,15 +932,16 @@ func move_speed_factor() -> float:
 	for part in PARTS:
 		var coef := part_coef(part, "affects_move_speed")
 		factor *= 1.0 - clampf(coef, 0.0, 1.0) * part_fraction(part)
-	return clampf(factor, 0.0, 1.0)
+	return clampf(factor, 0.0, 1.0) * stat_multiplier("athletics")
 
 
 ## `knockout mult` por toughness (medido: 4.0 a skill 1 -> 1.0 a 99). Un
-## personaje con poca toughness acumula mas aturdimiento.
+## personaje con poca toughness acumula mas aturdimiento. Usa la toughness
+## EFECTIVA (multiplicador de aguante del perfil de faccion).
 func ko_skill_factor() -> float:
 	var lo := stun_const("knockout_mult_1", 4.0)
 	var hi := stun_const("knockout_mult_99", 1.0)
-	return lerpf(lo, hi, clampf((toughness() - 1.0) / 98.0, 0.0, 1.0))
+	return lerpf(lo, hi, clampf((toughness_effective() - 1.0) / 98.0, 0.0, 1.0))
 
 
 func stun_const(key: String, fallback := 0.0) -> float:
@@ -910,12 +1052,19 @@ func race_data() -> Dictionary:
 ## Sangre maxima de la raza (`RACE.max blood`). El motor interpola entre
 ## `min_blood` y `max_blood` con un `t` de stats que no esta en el volcado; aqui
 ## se usa el maximo (documentado: es el extremo favorable).
+## Un humano CON faccion toma la sangre de la ESPECIE (perfil, 150): la faccion
+## no cambia el cuerpo (`docs/m3-colombia.md` §4.1).
 func blood_max() -> float:
+	if is_factional():
+		return FP.human_max_blood()
 	return maxf(1.0, float(race_data().get("max_blood", 150.0)))
 
 
 ## `bleed rate` de la raza: en el FCS es un MULTIPLICADOR (0.1..1.0), no puntos/s.
+## Con faccion, el de la especie humana (1.0); la doctrina no cambia la sangre.
 func race_bleed_mult() -> float:
+	if is_factional():
+		return FP.human_bleed_rate()
 	return maxf(0.0, float(race_data().get("bleed_rate", 1.0)))
 
 
@@ -992,9 +1141,10 @@ func parts_text() -> String:
 
 
 ## Probabilidad (0..100) de bloquear un golpe de `attacker_skill_value`.
-## Delega entero en `Damage.block_chance`: aqui no hay formula propia.
+## Delega entero en `Damage.block_chance`: aqui no hay formula propia. La
+## defensa que entra es la EFECTIVA (multiplicador de aguante de la faccion).
 func block_chance(attacker_skill_value: float, consts: Dictionary) -> float:
-	return DMG.block_chance(attacker_skill_value, defence_skill(), consts)
+	return DMG.block_chance(attacker_skill_value, defence_skill_effective(), consts)
 
 
 ## Tirada de bloqueo del golpe en curso. Deja la probabilidad usada en

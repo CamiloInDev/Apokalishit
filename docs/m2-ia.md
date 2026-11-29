@@ -496,3 +496,165 @@ idénticas.
   humanoides con más slots, no la bestia.
 * **dificultad**: sin valores medidos de agresividad/moral, los umbrales de esta
   sección son los primeros que hay que tocar con el test A/B de la escuadra.
+
+## 10. Facciones > razas: la doctrina en el motor (carril BA)
+
+> `game/scripts/faction_profile.gd` (nuevo), `fighter.gd`, `enemy_ai.gd` y
+> `ai_director.gd`; suite 31 `game/scripts/test_faction_profile.gd` (186 checks).
+> Datos de SOLO LECTURA: `world_theme.json`, `race_stats.json`,
+> `stat_presets.json`, `factions.json`, `squads.json`. No se toca
+> `damage.gd`, `equipment.gd` ni `game/data/`.
+
+### 10.1 La regla
+
+Una sola especie humana. Un humano con `faction_id` saca de su **perfil**
+(`world_theme.json`) la doctrina, el `skill_preset`, los slots de ataque y la
+sangre de la especie; la **raza** (`race_stats.json`) queda para animales y
+máquinas. Sin `faction_id` todo se comporta igual que en §1–§9: ese es el
+contrato de compatibilidad y lo comprueba la suite 31.
+
+```gdscript
+const FP := preload("res://scripts/faction_profile.gd")
+const AIDirector := preload("res://scripts/ai_director.gd")
+const EnemyAI := preload("res://scripts/enemy_ai.gd")
+
+FP.profile("procesion_del_clavo")      # doctrina, gear, preset, multiplicadores
+FP.doctrine("cortocircuito")           # {aggression, block, feint, morale, retreat, group}
+FP.tactics("cortocircuito")            # {group, attack_slots, standoff, cooldown_mult...}
+FP.multipliers("los_terrazos")         # {strength, endurance, speed} en 0.9..1.1
+FP.attack_slots("guardia_del_llano")   # 2 (base 1 + carga)
+FP.creature_race("beak_thing")         # fila de race_stats.json ({} para "human")
+
+var f := Fighter.new("P2", "katana", "", {}, 150.0, 7, "procesion_del_clavo")
+f.attack_slots()                       # 2
+f.effective_skill("katana")            # base x 1.04 (nunca toca `skills`)
+var ai := EnemyAI.new(1, CombatData.load_all())
+ai.set_faction("procesion_del_clavo")   # opcional: si no, adopta el del Fighter
+
+AIDirector.squad_for("procesion_del_clavo", "default", 2)  # -> the_holy_nation
+AIDirector.attack_slots("cortocircuito", "human")          # 3, del perfil
+```
+
+`profile(...)["gear"]` trae las etiquetas del tema y, en `weapon_classes` /
+`armor_slots`, su clase medida (`weapons.json.category`) y su slot real
+(`armors.json.slot`): `machete_de_penitencia -> hackers`, `cadena_con_clavo ->
+blunt`, `tunica_acolchada -> body`. El mapeo es por nombre y va marcado
+`gear.provisional = true`; no es todavía un id de catálogo ni una instancia.
+
+### 10.2 Qué mueve cada campo (fórmulas, todas PROVISIONAL salvo los slots base)
+
+| campo del tema | consumidor | cómo entra |
+|---|---|---|
+| `aggression` | `EnemyAI.contact_distance` | margen de alcance × `(0.5 + agresión/100)`; también empuja el `standoff` del grupo `+0.001` por punto |
+| `block` | `EnemyAI.block_bias` | tirada de `Fighter.block_chance` × `(0.6 + 0.8 × bloqueo/100)`, recortada a 0..100 |
+| `feint` | `EnemyAI.feint_chance` | se **expone** en la decisión (0..100). La IA todavía no ejecuta amagos |
+| `morale` + `retreat` | `EnemyAI.retreat_*_threshold` | umbrales × `(0.5 + retirada/100) × (1.5 − moral/100)`; con 50/50 vale 1.0, el de siempre |
+| `group` | `Fighter.attack_slots`, `EnemyAI.contact_distance`, `EnemyAI.attack_started` | slots base 1 + extra de la táctica; `standoff` y multiplicador de cooldown por grupo |
+| doctrina (3 ejes) | `Fighter.stat_multiplier` | fuerza = agresión, aguante = moral, velocidad = amago; `1 + (valor − 50) × 0.002`, recortado a **0.9..1.1** |
+
+Los multiplicadores se aplican a la stat **efectiva** (`effective_skill`,
+`attack_skill_effective`, `defence_skill_effective`, `toughness_effective`,
+`move_speed_factor`, `strength_stat`); el diccionario `skills` conserva el dato
+medido de la plantilla para guardado y comparación.
+
+Tácticas de grupo (tabla `GROUP_TACTICS`, PROVISIONAL):
+
+| grupo | slots extra | standoff | cooldown |
+|---|---:|---:|---:|
+| `solo` | 0 | 0.80 | ×1.00 |
+| `pair` | 1 | 0.80 | ×1.00 |
+| `squad` | 0 | 0.80 | ×1.00 |
+| `line` | 1 | 0.78 | ×1.00 |
+| `wall` | 1 | 0.72 | ×1.00 |
+| `swarm` | 2 | 0.85 | ×0.85 |
+| `charge` | 1 | 0.95 | ×0.90 |
+| `siege` | 0 | 0.90 | ×1.05 |
+| `ambush` | 0 | 0.60 | ×1.00 |
+
+### 10.3 Las 12 facciones y su efecto mecánico
+
+Alcance de plantada con katana (1.05 m) y umbral de retirada por vida; el de
+sangre es el mismo factor sobre 0.35. `bias` = sesgo de bloqueo. `F/A/V` =
+multiplicadores de fuerza/aguante/velocidad.
+
+| facción | grupo | slots | retirada (vida) | bias bloq. | amago | plantada | F/A/V |
+|---|---|---:|---:|---:|---:|---:|---|
+| Los Velados | `line` | 2 | 10.8 % | 1.00 | 25 | 1.26 m | 1.04/1.08/0.95 |
+| Los Tóxicos | `swarm` | 3 | 31.5 % | 0.84 | 60 | 1.29 m | 1.02/1.00/1.02 |
+| La Banda del Sur | `wall` | 2 | 14.6 % | 0.96 | 35 | 1.24 m | 1.06/1.05/0.97 |
+| Los Faros | `squad` | 1 | 21.7 % | 1.12 | 30 | 1.14 m | 0.98/1.03/0.96 |
+| Los Salineros | `squad` | 1 | 24.3 % | 1.04 | 40 | 1.10 m | 0.96/1.02/0.98 |
+| El Consejo de Aguas | `line` | 2 | 19.2 % | 1.12 | 25 | 1.10 m | 0.97/1.04/0.95 |
+| Los Terrazos | `wall` | 2 | 16.9 % | 1.16 | 20 | 1.02 m | 0.96/1.05/0.94 |
+| La Contaduría | `siege` | 1 | 21.6 % | 1.12 | 40 | 1.32 m | 1.01/1.02/0.98 |
+| Los Fundidores | `squad` | 1 | 21.4 % | 1.08 | 25 | 1.24 m | 1.02/1.01/0.95 |
+| Los Consejos de Marea | `ambush` | 1 | 22.8 % | 1.00 | 55 | 0.87 m | 0.95/1.04/1.01 |
+| La Casa de la Niebla | `ambush` | 1 | 26.8 % | 0.92 | 60 | 0.84 m | 0.94/1.03/1.02 |
+| La Guardia del Llano | `charge` | 2 | 15.8 % | 0.96 | 35 | 1.42 m | 1.03/1.05/0.97 |
+
+Lectura: Los Velados pelean hasta el final y golpean más fuerte; Los Tóxicos
+traen un atacante más, amagan y se retiran antes; La Casa de la Niebla espera
+muy cerca (emboscada) pero huye pronto; La Guardia del Llano se planta lejos y
+carga; la Contaduría asedia (espera más entre golpes, bloquea más).
+
+### 10.4 Escuadras: del tema a los datos medidos
+
+`AIDirector.resolve_faction()` acepta un id del tema y devuelve su homónima
+medida (`factions.json`); `squad_for()` la usa y rellena `faction_theme`,
+`faction_requested` y `faction_source`. `attack_slots()` con un id del tema sale
+del perfil (`slots_source = "faction_profile"`): la raza se ignora a propósito.
+
+| facción propia | medida | ¿exacta? |
+|---|---|---|
+| Los Velados | `the_holy_nation` | sí |
+| Los Tóxicos | `flotsam_ninjas` | sí |
+| La Banda del Sur | `dead_cat` | sí |
+| Los Faros | `patriotic_militia` | **no** (gremio armado, no mantenedores) |
+| Los Salineros | `traders_guild` | sí |
+| El Consejo de Aguas | `fisher` | **no** (pescadores de ribera) |
+| Los Terrazos | `empire_peasants` | sí |
+| La Contaduría | `united_cities` | sí |
+| Los Fundidores | `free_traders` | **no** (gremio de comercio) |
+| Los Consejos de Marea | `swampers` | sí |
+| La Casa de la Niebla | `western_hive` | sí |
+| La Guardia del Llano | `shek_kingdom` | sí |
+
+Las doce encuentran escuadra con el rol `default` (cadena de reserva incluida);
+las tres aproximadas se marcan con `exact = false` y su `note`.
+
+### 10.5 Verificación
+
+```bat
+re.cmd game -Test
+:: == FACCIONES OK == (suite 31, test_faction_profile.gd, 186 checks)
+```
+
+Cubre el catálogo (12 facciones, regiones, paletas), la doctrina y sus rangos,
+los multiplicadores (dentro de 0.9..1.1 y derivados), gear (etiquetas, clases y
+slots) y presets, humano por facción vs animal por raza, el comportamiento
+intacto sin facción, las stats efectivas, Velados vs Tóxicos (retirada, bloqueo,
+amago, plantada, cooldown), los slots por táctica, el arbitro con ids del tema y
+un humo de duelo con daño real por `Damage.hit` + `Fighter.take_hit`.
+
+### 10.6 Qué falta (carril BA)
+
+1. **Cablear la arena**: `arena_model.gd` sigue con `P2_FACTION = "berserkers"`
+   y `P2_PRESET`; un `p2_faction_theme` opcional aplicaría el perfil a la
+   escuadra sin tocar el resto de la demo.
+2. **Amago ejecutado**: `feint_chance` se calcula y se publica, pero P2 no
+   abre la ventana `AttackTimeline.FEINT/CANCELLED`; falta decidir cuándo.
+3. **Moral real**: los umbrales son de doctrina; no leen bajas de la escuadra,
+   líder caído, stun acumulado ni estado de mundo. La moral "de grupo" necesita
+   el estado de mundo de `docs/m3-colombia.md` §9.3.
+4. **Gear a instancias**: el mapeo etiqueta -> clase/slot ya existe
+   (`gear.weapon_classes` / `gear.armor_slots`, PROVISIONAL por nombre), pero
+   falta elegir el id REAL de `weapons.json`/`armors.json` y su grada/calidad.
+   Hoy todos usan el equipo de la demo.
+5. **Fuerza en el daño**: `Fighter.strength_stat()` existe, pero la arena sigue
+   llamando `Damage.hit(..., skill)` sin el 6.º argumento (fuerza 50); el
+   multiplicador de fuerza muerde por la skill de arma, no por la fuerza real.
+6. **Persistencia**: `serialize_combat()` no guarda `faction_id` (el esquema
+   estricto de `game_state.gd` no lo admite sin subir la versión). Al cargar una
+   partida hay que volver a llamar `Fighter.set_faction()`.
+7. **Aprobación humana**: nombres, símbolos y números de doctrina son propuesta
+   de diseño; se ajustan con el A/B de escuadra.

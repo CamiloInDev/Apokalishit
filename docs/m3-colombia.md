@@ -291,7 +291,8 @@ Cómo se jugaría sin código nuevo (cuando toque):
 | `retreat` | `enemy_ai.gd` | peso de `retreat` con vida baja |
 | `group` | `ai_director.gd` | formación y reparto de `attack_slots` |
 
-Nada de esto se implementa en este carril: se deja el dato y el contrato.
+Nada de esto se implementa en este carril: se deja el dato y el contrato. El
+carril **BA** los cableó al motor; ver §11 y `docs/m2-ia.md` §10.
 
 ### 4.4 Las tres pedidas
 
@@ -788,13 +789,49 @@ re.cmd game -Test
    fronteras; sin eso no hay mapa propio.
 3. **Estado de mundo**: llaves de §9.3 y su evaluación con `Dialogue.evaluate`.
 4. **Guion**: texto propio por nodo y por facción; hoy solo hay arquetipos.
-5. **Doctrina a motor**: llevar `aggression/block/feint/morale/retreat/group` a
-   `enemy_ai.gd` y `ai_director.gd` con pruebas; hoy es propuesta de diseño.
-6. **Equipo a instancias**: mapear `gear.weapons`/`gear.armor` a las clases
-   medidas (`sabre`, `hackers`, `blunt`, `polearm`, `heavy`; slots
-   `head/body/legs/feet/shirt`) sin inventar stats.
+5. **Doctrina a motor**: llevada por el carril BA (§11): `aggression/block/feint/
+   morale/retreat/group` sesgan `enemy_ai.gd`, `fighter.gd` y `ai_director.gd`.
+   Falta el amago ejecutado, la moral de grupo y el gear a instancias.
+6. **Equipo a instancias**: las clases y slots ya se declaran por etiqueta
+   (`gear.weapon_classes` / `gear.armor_slots`, carril BA); falta elegir el id
+   real de `weapons.json`/`armors.json` y su grada/calidad sin inventar stats.
 7. **Animales y máquinas**: usar `race_stats.json` solo para ellos y decidir
    qué queda de la Pausa (perro, caballo, caimán, jaguar, autómata de servicio).
 8. **Aprobación humana**: esta biblia es una propuesta; los nombres, los
    símbolos y el tono se validan con el dueño del proyecto antes de convertirse
    en contenido.
+
+## 11. La doctrina en el motor (carril BA)
+
+> `game/scripts/faction_profile.gd` (nuevo) + cambios en `fighter.gd`,
+> `enemy_ai.gd` y `ai_director.gd`. Suite 31 (`test_faction_profile.gd`, 186
+> checks) y detalle completo en `docs/m2-ia.md` §10. `world_theme.json` sigue
+> siendo de SOLO LECTURA: el perfil es una capa de lectura por `id`.
+
+Lo que ya está cerrado:
+
+- **Una sola especie**: `Fighter.faction_id` manda sobre `race_id`. La sangre,
+  los slots y el `skill_preset` salen del perfil; `race_stats.json` queda para
+  animales y máquinas (`FactionProfile.creature_race`, 53 criaturas).
+- **Doctrina aplicada**: agresividad → distancia de plantada; bloqueo → sesgo
+  de la tirada; moral+retirada → umbrales de huida con histéresis; táctica de
+  grupo → slots simultáneos, `standoff` y cooldown; amago → se publica en la
+  decisión (todavía no se ejecuta).
+- **Multiplicadores +-10 %**: fuerza = agresión, aguante = moral, velocidad =
+  amago, sobre las stats EFECTIVAS. Las base de la plantilla no se tocan.
+- **Slots por perfil**: 1 (medido) + extra del grupo: enjambre 3, línea/muro/
+  carga 2, escuadra/asedio/emboscada 1. Un humano con facción ignora la raza.
+- **Escuadras**: `AIDirector` acepta el id del tema y pide la plantilla a su
+  homónima medida (§4.8); las tres aproximadas van marcadas `exact = false`.
+- **Gear con clase**: cada etiqueta de arma/armadura declara su clase medida y
+  su slot (`gear.weapon_classes` / `gear.armor_slots`), por nombre y PROVISIONAL.
+- **Compatibilidad**: sin `faction_id` todo se comporta como antes (lo prueba
+  la suite 31 y siguen verdes las 30 anteriores).
+
+Qué falta (resumen; detalle en `docs/m2-ia.md` §10.6): cablear la arena a una
+facción del tema, ejecutar el amago, moral de grupo con estado de mundo, elegir
+los ids reales de `weapons.json`/`armors.json` para el gear, pasar la fuerza
+efectiva a `Damage.hit` y persistir `faction_id` en el guardado.
+
+Tabla de las 12 con su efecto mecánico (slots, umbral de retirada, sesgo de
+bloqueo, amago, plantada y multiplicadores): `docs/m2-ia.md` §10.3.

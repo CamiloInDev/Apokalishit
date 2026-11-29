@@ -49,9 +49,16 @@ extends RefCounted
 ##     debajo del `size.min` declarado. El motor podria usar `max squad size`
 ##     para otra cosa: no esta confirmado en Ghidra.
 ##
-## La arena NO lo usa todavia: `fighter.gd` / `arena_model.gd` no se tocan.
+## La arena pide composicion y slots (`squad_for`/`attack_slots`), pero este
+## arbitro no ejecuta goals: el comportamiento por miembro es `enemy_ai.gd`.
+##
+## **Carril BA (mundo colombiano)**: las facciones propias de `world_theme.json`
+## se aceptan como id en `squad_for()` (se piden a su homonima medida declarada
+## en `faction_profile.gd`) y en `attack_slots()`, donde su doctrina de grupo
+## manda sobre la raza porque los humanos son una sola especie.
 
 const FACTION := preload("res://scripts/faction.gd")
+const FP := preload("res://scripts/faction_profile.gd")
 
 const RACES_PATH := "res://data/race_stats.json"
 const CONSTANTS_PATH := "res://data/constants.json"
@@ -123,6 +130,27 @@ static func race_ids() -> Array:
 
 # --- Escuadra ----------------------------------------------------------------
 
+## Resuelve un id de faccion: MEDIDA (`factions.json`) o PROPIA del tema
+## (`world_theme.json` -> homonima medida, `docs/m3-colombia.md` §4.8).
+## Devuelve `{id, theme, source, measured, exact}`; `id` = "" si no existe.
+static func resolve_faction(faction_id: String) -> Dictionary:
+	if FACTION.has_faction(faction_id):
+		return {"id": faction_id, "theme": "", "source": "measured",
+				"measured": true, "exact": true}
+	var mapped := FP.measured_faction(faction_id)
+	if mapped.is_empty():
+		return {"id": "", "theme": faction_id, "source": "desconocida",
+				"measured": false, "exact": false}
+	return {
+		"id": String(mapped.get("id", "")),
+		"theme": faction_id,
+		"source": "theme:" + String(mapped.get("source", "")),
+		"measured": true,
+		"exact": bool(mapped.get("exact", false)),
+		"note": String(mapped.get("note", "")),
+	}
+
+
 ## Ref del rol pedido. `role == "any"` junta todos los roles de la faccion,
 ## deduplicado por id (una plantilla puede estar en `bar` y en `roaming`).
 static func _refs_for_role(faction_id: String, role: String) -> Array:
@@ -191,15 +219,22 @@ static func _error(out: Dictionary, code: String) -> Dictionary:
 
 
 ## Arbitro de composicion. Devuelve SIEMPRE la misma forma (con `ok`/`error`):
-##   {ok, error, faction, role_requested, role_used, seed, template,
+##   {ok, error, faction, faction_requested, faction_theme, faction_source,
+##    role_requested, role_used, seed, template,
 ##    template_name, members:[{id,count,role,animal[,age]}], leader, leaders,
 ##    size, size_uncapped, size_cap, capped, size_range:{min,max},
 ##    ai_packages, conditions, warning}
 static func squad_for(faction_id: String, role := "default", seed := 0) -> Dictionary:
+	# La faccion puede ser MEDIDA (`factions.json`) o PROPIA (`world_theme.json`,
+	# carril BA): una faccion propia se pide a su homonima medida declarada.
+	var resolved := resolve_faction(faction_id)
 	var out := {
 		"ok": false,
 		"error": "",
-		"faction": faction_id,
+		"faction": String(resolved.get("id", faction_id)),
+		"faction_requested": faction_id,
+		"faction_theme": String(resolved.get("theme", "")),
+		"faction_source": String(resolved.get("source", "")),
 		"role_requested": role,
 		"role_used": role,
 		"seed": int(seed),
@@ -214,7 +249,8 @@ static func squad_for(faction_id: String, role := "default", seed := 0) -> Dicti
 		"conditions": [],
 		"warning": "",
 	}
-	if not FACTION.has_faction(faction_id):
+	var measured := String(out["faction"])
+	if measured == "" or not FACTION.has_faction(measured):
 		return _error(out, "faccion_desconocida")
 	var known_roles := SQUAD_ROLES.duplicate()
 	known_roles.append("any")
@@ -222,12 +258,12 @@ static func squad_for(faction_id: String, role := "default", seed := 0) -> Dicti
 	if not role in known_roles:
 		return _error(out, "rol_desconocido")
 
-	var refs := _refs_for_role(faction_id, role)
+	var refs := _refs_for_role(measured, role)
 	var role_used := role
 	for fallback_role in _fallback_chain(role):
 		if not refs.is_empty():
 			break
-		refs = _refs_for_role(faction_id, String(fallback_role))
+		refs = _refs_for_role(measured, String(fallback_role))
 		role_used = String(fallback_role)
 	out["role_used"] = role_used
 	if refs.is_empty():
@@ -485,16 +521,38 @@ static func squad_size_cap() -> int:
 
 
 ## Cuantos rivales pueden golpear a la vez a esta raza.
-## `faction_id` se acepta para trazabilidad: en los datos medidos ninguna
-## faccion altera los slots (no hay campo por faccion), asi que no cambia nada.
+## Con una faccion PROPIA (`world_theme.json`) manda su perfil (carril BA); con
+## una faccion medida o ninguna, el `extra_attack_slots` de la raza.
 static func attack_slots(faction_id: String, race_id: String, consts := {}) -> int:
 	return int(attack_slots_breakdown(faction_id, race_id, consts)["slots"])
 
 
 ## Igual que `attack_slots` pero con el desglose (base, extra, fuente, tope).
+## Con una faccion PROPIA (`world_theme.json`) los slots salen del perfil
+## (tactica de grupo) y NO de la raza: los humanos son una sola especie. Con una
+## faccion medida o sin faccion, la raza sigue decidiendo como siempre.
 static func attack_slots_breakdown(faction_id: String, race_id: String, consts := {}) -> Dictionary:
 	_load_tables()
 	var base := _base_slots(consts)
+	if FP.has_faction(faction_id):
+		var pb := FP.attack_slots_breakdown(faction_id, int(base["value"]))
+		var resolved := resolve_faction(faction_id)
+		return {
+			"slots": int(pb["slots"]),
+			"base": int(pb["base"]),
+			"extra": int(pb["extra"]),
+			"raw": int(pb["raw"]),
+			"cap": int(pb["cap"]),
+			"capped": bool(pb["capped"]),
+			"source": String(base["source"]),
+			"theme": faction_id,
+			"group": String(pb["group"]),
+			"slots_source": "faction_profile",
+			"race": race_id,
+			"race_known": _races.has(race_id),
+			"faction": String(resolved.get("id", "")),
+			"faction_known": String(resolved.get("id", "")) != "",
+		}
 	var race_known := _races.has(race_id)
 	var extra := 0
 	if race_known:
@@ -509,6 +567,9 @@ static func attack_slots_breakdown(faction_id: String, race_id: String, consts :
 		"cap": MAX_ATTACK_SLOTS_CAP,
 		"capped": raw != slots,
 		"source": String(base["source"]),
+		"theme": "",
+		"group": "",
+		"slots_source": "race",
 		"race": race_id,
 		"race_known": race_known,
 		"faction": faction_id,
