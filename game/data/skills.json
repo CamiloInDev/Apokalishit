@@ -1,0 +1,316 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "scripts/export_skills_json.py",
+  "source": "re/kenshi/dumps/stats.csv (typecode 25 = STATS) + mods/{rebirth,Newwworld,Dialogue}/stats.csv",
+  "counts": {
+   "skills": 33,
+   "by_tipo": {
+    "atributo": 4,
+    "combate": 12,
+    "no_combate": 16,
+    "sin_clasificar": 1
+   },
+   "by_familia": {
+    "armas_cuerpo": 6,
+    "armas_rango": 2,
+    "artes_marciales": 1,
+    "artesania": 3,
+    "atributos": 4,
+    "combate_base": 3,
+    "medicina": 1,
+    "movimiento": 2,
+    "produccion": 3,
+    "robo": 2,
+    "sigilo": 2,
+    "sin_clasificar": 1,
+    "tecnica": 3
+   }
+  },
+  "familia_tipo": {
+   "armas_cuerpo": "combate",
+   "armas_rango": "combate",
+   "artes_marciales": "combate",
+   "artesania": "no_combate",
+   "atributos": "atributo",
+   "combate_base": "combate",
+   "medicina": "no_combate",
+   "movimiento": "no_combate",
+   "produccion": "no_combate",
+   "robo": "no_combate",
+   "sigilo": "no_combate",
+   "sin_clasificar": "sin_clasificar",
+   "tecnica": "no_combate"
+  },
+  "field_types": {
+   "raw_prefix": "float.",
+   "value_type": "float",
+   "declared_range": [
+    0.0,
+    100.0
+   ],
+   "default_value": 1.0
+  },
+  "legacy_fields": [
+   "float.endurance",
+   "float.evasion",
+   "float.warrior spirit",
+   "float.xp",
+   "long.free attribute points",
+   "float.fitness",
+   "float.intelligence",
+   "float.labour",
+   "float.mass combat",
+   "float.move speed",
+   "float.speed",
+   "float.sword defence",
+   "float.sword skill",
+   "long.free skill points",
+   "float.flowing",
+   "float.sword skill attack",
+   "float.sword skill defence"
+  ],
+  "notes": [
+   "una skill = una columna float.* de STATS; `raw_field` conserva el nombre exacto",
+   "`familia` agrupa por tema y solo cuando el nombre del campo lo dice; si no, sin_clasificar",
+   "`tipo` separa combate / atributo / no_combate / sin_clasificar",
+   "no existe una skill de bloqueo: block_chance sale de `defence` (ver docs/m1-skills.md)",
+   "`toughness2` es la columna real de toughness (el 2 viene del esquema del FCS)",
+   "los campos de `legacy_fields` son de un build viejo del editor y NO se exportan",
+   "no se copian descripciones de Kenshi: solo nombres de campo y numeros"
+  ]
+ },
+ "skills": [
+  {
+   "id": "armour_smith",
+   "name": "armour smith",
+   "familia": "artesania",
+   "raw_field": "float.armour smith",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "assassin",
+   "name": "assassin",
+   "familia": "sigilo",
+   "raw_field": "float.assassin",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "athletics",
+   "name": "athletics",
+   "familia": "movimiento",
+   "raw_field": "float.athletics",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "attack",
+   "name": "attack",
+   "familia": "combate_base",
+   "raw_field": "float.attack",
+   "tipo": "combate"
+  },
+  {
+   "id": "blunt",
+   "name": "blunt",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.blunt",
+   "tipo": "combate"
+  },
+  {
+   "id": "bow",
+   "name": "bow",
+   "familia": "armas_rango",
+   "raw_field": "float.bow",
+   "tipo": "combate"
+  },
+  {
+   "id": "bow_smith",
+   "name": "bow smith",
+   "familia": "artesania",
+   "raw_field": "float.bow smith",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "cooking",
+   "name": "cooking",
+   "familia": "produccion",
+   "raw_field": "float.cooking",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "defence",
+   "name": "defence",
+   "familia": "combate_base",
+   "raw_field": "float.defence",
+   "tipo": "combate"
+  },
+  {
+   "id": "dexterity",
+   "name": "dexterity",
+   "familia": "atributos",
+   "raw_field": "float.dexterity",
+   "tipo": "atributo"
+  },
+  {
+   "id": "dodge",
+   "name": "dodge",
+   "familia": "combate_base",
+   "raw_field": "float.dodge",
+   "tipo": "combate"
+  },
+  {
+   "id": "engineer",
+   "name": "engineer",
+   "familia": "tecnica",
+   "raw_field": "float.engineer",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "farming",
+   "name": "farming",
+   "familia": "produccion",
+   "raw_field": "float.farming",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "ff",
+   "name": "ff",
+   "familia": "sin_clasificar",
+   "raw_field": "float.ff",
+   "tipo": "sin_clasificar"
+  },
+  {
+   "id": "hackers",
+   "name": "hackers",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.hackers",
+   "tipo": "combate"
+  },
+  {
+   "id": "heavy_weapons",
+   "name": "heavy weapons",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.heavy weapons",
+   "tipo": "combate"
+  },
+  {
+   "id": "katana",
+   "name": "katana",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.katana",
+   "tipo": "combate"
+  },
+  {
+   "id": "labouring",
+   "name": "labouring",
+   "familia": "produccion",
+   "raw_field": "float.labouring",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "lockpicking",
+   "name": "lockpicking",
+   "familia": "robo",
+   "raw_field": "float.lockpicking",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "medic",
+   "name": "medic",
+   "familia": "medicina",
+   "raw_field": "float.medic",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "perception",
+   "name": "perception",
+   "familia": "atributos",
+   "raw_field": "float.perception",
+   "tipo": "atributo"
+  },
+  {
+   "id": "poles",
+   "name": "poles",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.poles",
+   "tipo": "combate"
+  },
+  {
+   "id": "robotics",
+   "name": "robotics",
+   "familia": "tecnica",
+   "raw_field": "float.robotics",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "sabres",
+   "name": "sabres",
+   "familia": "armas_cuerpo",
+   "raw_field": "float.sabres",
+   "tipo": "combate"
+  },
+  {
+   "id": "science",
+   "name": "science",
+   "familia": "tecnica",
+   "raw_field": "float.science",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "stealth",
+   "name": "stealth",
+   "familia": "sigilo",
+   "raw_field": "float.stealth",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "strength",
+   "name": "strength",
+   "familia": "atributos",
+   "raw_field": "float.strength",
+   "tipo": "atributo"
+  },
+  {
+   "id": "swimming",
+   "name": "swimming",
+   "familia": "movimiento",
+   "raw_field": "float.swimming",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "thievery",
+   "name": "thievery",
+   "familia": "robo",
+   "raw_field": "float.thievery",
+   "tipo": "no_combate"
+  },
+  {
+   "id": "toughness2",
+   "name": "toughness2",
+   "familia": "atributos",
+   "raw_field": "float.toughness2",
+   "tipo": "atributo"
+  },
+  {
+   "id": "turrets",
+   "name": "turrets",
+   "familia": "armas_rango",
+   "raw_field": "float.turrets",
+   "tipo": "combate"
+  },
+  {
+   "id": "unarmed",
+   "name": "unarmed",
+   "familia": "artes_marciales",
+   "raw_field": "float.unarmed",
+   "tipo": "combate"
+  },
+  {
+   "id": "weapon_smith",
+   "name": "weapon smith",
+   "familia": "artesania",
+   "raw_field": "float.weapon smith",
+   "tipo": "no_combate"
+  }
+ ]
+}
