@@ -4,9 +4,7 @@
 #   re game -Play      -> jugar la arena (ESC para salir)
 #   re game -Play -Model -> arena con el modelo low-poly propio (.glb)
 #   re game -Play -AB    -> test A/B ciego (measured vs uniform)
-<<<<<<< HEAD
 #   re game -Test      -> tests headless (combate + retiming + modelo + brazo + clip de hueso + dano + luchador + amago + instancias + tecnicas de mods)
->>>>>>> 12610e7 (feat(M0): 38 tecnicas Nitoryu jugables + suite 9)
 #
 # No toca nada del proyecto: solo lanza el ejecutable de %USERPROFILE%\rea-tools.
 
@@ -30,9 +28,7 @@ if (-not (Test-Path $Godot)) {
 
 if ($Test) {
     $failed = 0
-<<<<<<< HEAD
     foreach ($suite in @('test_combat.gd', 'test_retiming.gd', 'test_model.gd', 'test_arm.gd', 'test_bone_clip.gd', 'test_damage.gd', 'test_fighter.gd', 'test_feint.gd', 'test_equipment.gd', 'test_combat_mods.gd')) {
->>>>>>> 12610e7 (feat(M0): 38 tecnicas Nitoryu jugables + suite 9)
         Write-Host "`n=== $suite ==="
         & $Godot --headless --path $Game -s "scripts/$suite"
         if ($LASTEXITCODE -ne 0) { $failed++ }
