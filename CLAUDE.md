@@ -18,9 +18,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Equipo M1**: 48 armas (36 jugables) + 144 armaduras con mods, con exportador
   reproducible y validador (`game/data/weapons.json`, `armors.json`,
   `docs/m1-equipo.md`).
-- **Daño M1 (esqueleto)**: constantes medidas de `type_27` (20→100 por skill,
-  ×0.75, resistencia ±0.5) y fórmula marcada como hipótesis hasta Ghidra
-  (`game/scripts/damage.gd`, `docs/m1-dano.md`).
+- **Daño M1**: estructura confirmada en Ghidra (topes efectivos 15/75, corte
+  por skill, contundente por fuerza, armadura 0..0.9/0..0.8, perforante
+  multiplica); modelo v2 en curso (`game/scripts/damage.gd`,
+  `docs/m1-formula-ghidra.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
   con rig articulado. 6 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y

@@ -71,11 +71,14 @@ ajustar con los datos, no a ojo.
 Lo que falta extraer, por orden de valor:
 
 1. **Daño**: `cut/blunt/pierce` × armadura por zona × `power` × skill.
-   - [x] Constantes medidas (`type_27`) y esqueleto `damage.gd` con 46 checks.
+   - [x] Constantes medidas (`type_27`) y esqueleto `damage.gd`.
    - [x] Equipo volcado: 48 armas y 144 armaduras con mods, exportador y
          validador (`game/data/weapons.json`, `armors.json`).
-   - [ ] Tabla clase × material → resistencia (Ghidra), escala de `reach` y
-         curva skill→daño confirmada.
+   - [x] Estructura confirmada en Ghidra (`docs/m1-formula-ghidra.md`): 0.75 al
+         cargar (topes 15/75), corte por skill, contundente por fuerza,
+         armadura 0..0.9/0..0.8, perforante multiplica.
+   - [ ] Tabla clase × material → resistencia (Ghidra, segunda pasada), escala
+         de `reach` y `weapon_base`/`mul_char` medidos.
 2. **Bloqueo**: probabilidad y quién retrocede (hoy `damage.gd` tiene una
    hipótesis; el carril F busca la fórmula).
 3. **Selección de ataque**: pesos (`chance`), distancia (`attack distance`),

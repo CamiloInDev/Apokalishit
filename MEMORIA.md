@@ -23,7 +23,8 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Animaciones medidas | ✅ 564 animaciones, duración real en segundos | `re/kenshi/dumps/anim_all.csv` |
 | Técnicas de combate | ✅ 44 únicas con tiempos absolutos y eventos | `re/kenshi/dumps/combat_timings.csv` |
 | Equipo M1 | ✅ 48 armas (36 jugables) + 144 armaduras con mods, JSON + exportador + validador | `game/data/weapons.json`, `armors.json`, `docs/m1-equipo.md` |
-| Daño M1 | ⚠️ esqueleto con constantes medidas y fórmula hipótesis, 46 checks | `game/scripts/damage.gd`, `docs/m1-dano.md` |
+| Daño M1 | ⏳ modelo v2 en curso (carril L) con la estructura confirmada en Ghidra | `game/scripts/damage.gd`, `docs/m1-dano.md` |
+| Fórmula de daño (Ghidra) | ✅ estructura confirmada: 0.75 al cargar (topes 15/75), corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8; tabla clase×material pendiente | `docs/m1-formula-ghidra.md`, `scripts/ghidra/` |
 | Skills/atributos M1 | ✅ 33 skills, 51 plantillas, 54 razas y 647 personajes (con mods) | `game/data/skills.json`, `stat_presets.json`, `race_stats.json`, `docs/m1-skills.md` |
 | Catálogo de mecánicas | ✅ 62 mecánicas en 7 familias, índice máquina-legible + validador | `docs/mecanicas-catalogo.md`, `game/data/mechanics_index.json` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |

@@ -68,7 +68,9 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 10:05 | F | **en curso**: fórmula de daño, tabla clase×material y escala de reach en Ghidra. Sin commits. |
 | 2026-11-29 10:30 | C | **integrado** en `main` (`bc72ff9`): 62 mecánicas en 7 familias + índice + validador; top-10 al final del doc |
 | 2026-11-29 10:30 | D | **integrado** en `main` (`1d595e5`): maniquí v2 (1.848 tris, katana 96), 6 suites verdes; renders en `blender/renders/` (ignorado) |
-| 2026-11-29 11:00 | G | **integrado** en `main` (`6108b08`): 33 skills, 51 plantillas, 54 razas, 647 personajes; `python scripts/validate_skills.py` -> SKILLS OK |
+| 2026-11-29 11:20 | G | **integrado** en `main` (`6108b08`): 33 skills, 51 plantillas, 54 razas, 647 personajes; `python scripts/validate_skills.py` -> SKILLS OK |
+| 2026-11-29 11:40 | F | **integrado** en `main` (`14dcd83`): fórmula de daño/armadura confirmada en Ghidra; helpers en `scripts/ghidra/` |
+| 2026-11-29 11:40 | L | **en curso**: `damage.gd` v2 con la fórmula de F (topes 15/75, corte por skill, contundente por fuerza, armadura 0..0.9/0..0.8). Sin commits. |
 
 ## Datos de trabajo en `lane-b`
 
