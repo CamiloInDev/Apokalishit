@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """ogre_skeleton.py - extrae animaciones y duraciones de un .skeleton de OGRE.
 
+Solo mide duraciones (inventario historico). Para POSES y keyframes esta
+`scripts/ogre_keyframes.py`, que recorre los mismos chunks pero lee los huesos y
+los keyframes completos; este se conserva porque `docs/kenshi-datos.md` y los
+dumps antiguos se generan con el.
+
 Formato (OgreSkeletonFileFormat.h):
     chunk = uint16 id + uint32 length (incluye cabecera) + datos
     0x1000 SKELETON_HEADER  (cabecera antigua: string hasta '\\n')
