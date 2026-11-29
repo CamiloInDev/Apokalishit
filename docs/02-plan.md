@@ -78,10 +78,14 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
       selector; sin volcado local cae al clip de 5 poses
 - [x] **Katana del maniquí** a escala real: 1.246 m, hoja 0.968 m, guarda
       0.110 m, 152 tris (carril AH)
-- [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
+- **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran
       iguales", análisis binomial)
 - [x] **A/B ciego ejecutado**: 18 pares, 9/9, p=1.0; el tiempo solo no se
       percibe con un clip genérico → biblioteca de clips distintos
+- [x] **A/B autoexplicativo**: instrucciones, progreso, repetir y resumen con
+      p-valor en pantalla (`docs/m0-ab-como-votar.md`)
+- [x] **Pruebas de aceptación** con presupuesto: fidelidad ≤5°, soak de 90 s y
+      CPU de los clips (`docs/testing-aceptacion.md`)
 - [ ] **Biblioteca de clips** por animación base (BE/BF/BG) y repetir el A/B
       con clips distintos: falta el voto humano
 - [ ] Pasar el test A/B ciego con el clip v2 (desvíos ya en 2.4°/5.3°/9.5°)

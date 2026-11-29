@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 36 suites headless en verde (`re game -Test`).
+  con rig articulado. 39 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -40,6 +40,9 @@ tiempos y fórmulas, y se reimplementa.
   medida con 12-20 claves por hueso (≤4.5° en las marcas, 60-81 % menos claves
   que el volcado). El selector los usa y, sin el volcado local, cae al clip de
   5 poses (`game/scripts/clip_fit.gd`, `docs/m0-clip-fit.md`, 177 checks).
+- **Pruebas de aceptación**: 3 suites con presupuesto que **fallan** si baja la
+  calidad: fidelidad (≤5° en marcas, p95 ≤12°), soak de 90 s sin NaN y 82
+  builds ≤40 ms en caliente (`docs/testing-aceptacion.md`).
 - **Clip descendente**: `zangeki1` recreado (90 checks); con los seis clips el
   descendente queda en 17 de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).
@@ -50,8 +53,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Clip combo**: 7 poses, 13 tracks, **dos picos** que caen en `impact_s` e
   `impact2_s` (`game/scripts/clip_combo.gd`, `docs/m0-clip-combo.md`, 130 checks).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
-  etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
-  `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
+  etiqueta y orden desacoplados, tecla 4 "eran iguales", `R` repite el par,
+  `--rounds=N`; instrucciones, progreso y resumen con p-valor **en pantalla**;
+  votos a `game/data/ab_results.csv`, guía en `docs/m0-ab-como-votar.md`). Falta el
   voto humano.
 - **Modelo low-poly propio**: maniquí v2 de 1.848 tris, 20 huesos, manos/pies/cara,
   ropa por placas y **katana real de 1.246 m** (152 tris) en `BoneAttachment3D`,
@@ -197,7 +201,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para

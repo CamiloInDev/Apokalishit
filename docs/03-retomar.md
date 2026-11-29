@@ -91,7 +91,8 @@ Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
 `== GUARDADO OK ==`, `== IA ENEMIGA OK ==`, `== SALUDO OK ==`,
 `== EFECTOS OK ==`, `== MAPA POSICIONES OK ==`, `== PERFIL FACCIONES OK ==`,
 `== CLIP PESADO OK ==`, `== CLIP BIGCHOP OK ==`, `== CLIP COMBO OK ==`,
-`== TEXTO OK ==` y `== CLIP FIT OK ==` (clips densos),
+`== TEXTO OK ==`, `== CLIP FIT OK ==` (clips densos) y las tres de aceptación
+(`== ACEPTACION CLIPS OK ==`, `== SOAK ARENA OK ==`, `== PRESUPUESTO PERF OK ==`),
 y exit 0.
 Cubre: hesitate, impacto, bloqueo, cancelación,
 combo, eventos, selector por pesos, remapeo temporal, recorte a `playback_s`,
