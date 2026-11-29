@@ -380,11 +380,14 @@ func _test_build() -> void:
 	var bad_kind := 0
 	var bad_len := 0
 	var counts := {}
+	var dense_n := 0
 	for t in DATA.load_all() + DATA.load_all("res://data/combat_mods.json"):
 		var c := CS.build(sk, skel_path, t)
 		if not bool(c.valid) or c.anim == null:
 			bad += 1
 			continue
+		if bool(c.get("dense", false)):
+			dense_n += 1
 		var kind := String(c.clip)
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		if kind != CS.kind_of(t):
@@ -395,6 +398,11 @@ func _test_build() -> void:
 			% [82, bad, bad_kind, bad_len, str(counts)])
 	_check(bad == 0 and bad_kind == 0 and bad_len == 0,
 			"las 82 tecnicas construyen con el clip y la duracion correctos")
+	print("  densos: %d de 82 tecnicas usan un clip reconstruido de la medida" % dense_n)
+	if CF.available("chop down"):
+		_check(dense_n >= 12,
+				"con volcado, >= 12 de 82 usan clip denso (%d)" % dense_n)
+		_check(dense_n < 82, "el resto cae al clip de 5 poses (%d de 82)" % (82 - dense_n))
 	_check(int(counts.get(CS.CLIP_DESCENDENTE, 0)) == 17,
 			"17 de 82 tecnicas usan el clip descendente (%d)"
 			% int(counts.get(CS.CLIP_DESCENDENTE, 0)))
