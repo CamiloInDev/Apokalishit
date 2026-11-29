@@ -138,10 +138,24 @@ func retime_animation(anim: Animation) -> Animation:
 	return out
 
 
+## Donde cae el PICO del amago, como fraccion del `hesitate point` medido, en los
+## clips que traen una marca de pico (5 marcas). En Kenshi el pico visual no esta
+## en el `hesitate` (26-36 % de la animacion en los cortes descendentes, 70 % en
+## `chop left`, frente a 20-60 % del dato): el arma llega arriba antes y empieza a
+## caer antes del impacto. Ver `docs/referencia-kenshi.md` §5 y §8.1.
+const PEAK_OF_HESITATE := 0.55
+
 ## Construye el Retimer de una tecnica a partir de las marcas del clip de
 ## origen. Si el playback medido coincide con el impacto (el clip termina en el
 ## golpe, como "Cut left"), se omiten las marcas de recuperacion y el clip se
 ## recorta en el impacto.
+##
+## Dos perfiles, segun cuantas marcas traiga el clip:
+##   * 4 marcas (`swing_clip.gd`): rest -> raised -> struck -> rest, que caen en
+##     0 / hesitate / impact / playback. Comportamiento historico, no cambia.
+##   * 5 o mas marcas (`bone_clip.gd`): ademas del amago hay una marca de PICO
+##     entre el reposo y el `hesitate` y una marca intermedia (el arma bajando)
+##     justo en el `hesitate`, asi que el pico va a `PEAK_OF_HESITATE x hesitate`.
 static func from_technique(tech: Dictionary, src_marks_in: Array) -> Retimer:
 	var p: Dictionary = tech.get("phases", {})
 	var hesitate := maxf(float(p.get("hesitate_s", 0.0)), MIN_EPS)
@@ -154,6 +168,16 @@ static func from_technique(tech: Dictionary, src_marks_in: Array) -> Retimer:
 
 	var src: Array = []
 	var dst: Array = []
+	if src_marks_in.size() >= 5:
+		# rest -> peak -> coast(=hesitate) -> struck(=impact) [-> rest(=playback)]
+		for i in 4:
+			src.append(float(src_marks_in[i]))
+		dst = [0.0, hesitate * PEAK_OF_HESITATE, hesitate, impact]
+		if playback > impact + MIN_EPS:
+			src.append(float(src_marks_in[4]))
+			dst.append(playback)
+		return Retimer.new(src, dst)
+
 	var n := mini(src_marks_in.size(), 3)
 	for i in n:
 		src.append(float(src_marks_in[i]))
