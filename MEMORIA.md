@@ -76,7 +76,8 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip lateral propio | ✅ `kiriharai` medido: 75 checks, arco lateral 0.75 m, 13 tracks | `game/scripts/clip_lateral.gd`, `docs/m0-clip-lateral.md` |
 | Selector de clip | ✅ 14 técnicas laterales (2 base + 12 Nitoryu) usan el clip lateral; 89 checks | `game/scripts/clip_selector.gd`, `docs/m0-clips.md` |
 | Clip descendente propio | ✅ 90 checks; 26 descendente / 14 lateral / 42 sagital de 82 | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
-| Clip de golpe pesado | ✅ `heavy downcut`: pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
+| Clip de golpe pesado | ✅ `bigchopv2`: 6 poses, 13 tracks, punta a 2.62 m; 122 checks | `game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md` |
+| Clip `heavy downcut` | ✅ pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -444,6 +445,7 @@ el juego.
 | 2026-11-29 | **Texto colombiano** (carril BD): 504 líneas originales, 12 facciones × 6 contextos × 7; validador con 19 negativos |
 | 2026-11-29 | **Clip pesado** (carril BF): `heavy downcut` con pico al 53 % y 6 poses; distinto del descendente; 123 checks |
 | 2026-11-29 | **Topónimos** (carril BB): 348/348 pueblos con nombre colombiano + 34 en reserva; 15 negativos |
+| 2026-11-29 | **Clip `bigchop`** (carril BE): 6 poses, 13 tracks, punta a 2.62 m en el amago; 122 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -115,9 +115,9 @@ func _run() -> void:
 	await _test_distinct()
 	await process_frame
 	if failures == 0:
-		print("\n== CLIP GOLPE PESADO OK ==")
+		print("\n== CLIP BIGCHOP OK ==")
 	else:
-		print("\n== FALLOS CLIP GOLPE PESADO: %d ==" % failures)
+		print("\n== FALLOS CLIP BIGCHOP: %d ==" % failures)
 	quit(0 if failures == 0 else 1)
 
 

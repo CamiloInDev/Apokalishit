@@ -41,6 +41,8 @@ tiempos y fórmulas, y se reimplementa.
   `docs/m0-clip-downward.md`).
 - **Clip pesado**: `heavy downcut` con pico al 53 % y 6 poses, distinto del
   descendente (`game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md`, 123 checks).
+- **Clip `bigchop`**: 6 poses, 13 tracks, punta a 2.62 m en el amago
+  (`game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md`, 122 checks).
 - **Arnés del test A/B ciego**: `re game -Play -AB` (measured vs uniform;
   etiqueta y orden desacoplados, tecla 4 "eran iguales", `--rounds=N`; votos a
   `game/data/ab_results.csv`, análisis con `scripts/ab_summary.py`). Falta el
