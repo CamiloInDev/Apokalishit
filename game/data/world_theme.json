@@ -268,7 +268,7 @@
   "factions": [
     {
       "id": "procesion_del_clavo",
-      "name": "La Procesión del Clavo",
+      "name": "Los Velados",
       "region": "andina",
       "colors": [
         "#5B2A5E",
@@ -329,7 +329,7 @@
     },
     {
       "id": "cortocircuito",
-      "name": "Los Cortocircuito",
+      "name": "Los Tóxicos",
       "region": "andina",
       "colors": [
         "#D7E021",
@@ -390,7 +390,7 @@
     },
     {
       "id": "arco_quemado",
-      "name": "La Barra del Arco Quemado",
+      "name": "La Banda del Sur",
       "region": "caribe",
       "colors": [
         "#D2621E",

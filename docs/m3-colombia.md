@@ -82,7 +82,8 @@ Tres registros conviven:
   Nubia la que cose, el Tuerto de la subida. Sin apellidos de marcas ni de
   políticos.
 - Facciones por **lo que hacen o lo que creen**, no por lo que son: Los Faros,
-  La Procesión del Clavo, Los Cortocircuito, La Barra del Arco Quemado.
+  Los Velados, Los Tóxicos, La Banda del Sur (nombres de calle; sus nombres
+  largos de rito/barra están en la tabla de §4).
 - El habla imita la oralidad colombiana sin caricatura: "¿cierto?", "de una",
   "no sea bobo", "a la orden". El costeño alarga, el andino mide, el llanero
   sentencia; ninguno es chiste.
@@ -240,9 +241,9 @@ Consecuencias en datos:
 
 | id | nombre | región | arquetipo | economía | tabú | símbolo |
 |---|---|---|---|---|---|---|
-| `procesion_del_clavo` | La Procesión del Clavo | andina | fanáticos religiosos | diezmo, cera, incienso, reliquias | no tocar la reliquia sin guante | clavo de tres puntas |
-| `cortocircuito` | Los Cortocircuito | andina | punkis | chatarra, baterías, reparación, contrabando | no jurar lealtad a un jefe | rayo partido |
-| `arco_quemado` | La Barra del Arco Quemado | caribe | barristas | cobro de tribuna, cerveza, camisetas, seguridad | no pisar el arco ajeno sin cántico | arco tachado por una llama |
+| `procesion_del_clavo` | **Los Velados** (La Procesión del Clavo) | andina | fanáticos religiosos | diezmo, cera, incienso, reliquias | no tocar la reliquia sin guante | clavo de tres puntas |
+| `cortocircuito` | **Los Tóxicos** (Los Cortocircuito) | andina | punkis | chatarra, baterías, reparación, contrabando | no jurar lealtad a un jefe | rayo partido |
+| `arco_quemado` | **La Banda del Sur** (La Barra del Arco Quemado) | caribe | barristas | cobro de tribuna, cerveza, camisetas, seguridad | no pisar el arco ajeno sin cántico | arco tachado por una llama |
 | `los_faros` | Los Faros | andina | mantenedores | electricidad, frío, baterías, reparación | no cortar la luz de un hospital | farol de tres aspas |
 | `los_salineros` | Los Salineros | caribe | comerciantes | sal, flete, crédito, guía | no robar en feria | rombo de sal |
 | `consejo_de_aguas` | El Consejo de Aguas | magdalena | río | agua, pesca, transporte, madera | no mover compuerta sin junta | tres ondas y compuerta |

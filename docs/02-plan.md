@@ -153,6 +153,9 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Saludo NPC con el grafo medido y opciones en HUD, sin texto (130 checks).
   - [x] Enums de diálogo: 81 condiciones y 60 acciones (151/151 con nombre);
         49/81 evaluables con `world_state`.
+  - [x] Efectos de diálogo: relación, dinero, items, lock y fin (131 checks).
+  - [x] Mundo colombiano serio: La Pausa, 6 regiones y 12 facciones
+        (`docs/m3-colombia.md`); **facciones > razas**.
 
 ## Riesgos conocidos
 

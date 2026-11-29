@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 28 suites headless en verde (`re game -Test`).
+  con rig articulado. 30 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -136,6 +136,14 @@ tiempos y fórmulas, y se reimplementa.
   151/151 valores con nombre y **49/81 condiciones evaluables** con
   `world_state` (`game/data/dialogue_enums.json`, `docs/m3-dialogo-ghidra.md`);
   faltan los efectos y 31 condiciones sin cuerpo.
+- **Efectos de diálogo**: relación, dinero, items, lock y fin
+  (`game/scripts/dialogue_effects.gd`, `docs/m3-dialogo.md`, 131 checks).
+- **Mundo colombiano**: tono serio ("La Pausa", año 61), 6 regiones, 12 facciones
+  y 8 asentamientos; **facciones > razas** (`docs/m3-colombia.md`,
+  `game/data/world_theme.json`). Las tres pedidas son Los Velados, Los Tóxicos
+  y La Banda del Sur.
+- **Posiciones**: `world_map` con distancia, más cercano, radio y zona sobre las
+  403 colocaciones medidas (`game/scripts/world_map.gd`, 177 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
@@ -168,7 +176,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para
