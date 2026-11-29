@@ -10,6 +10,8 @@
 >
 > Última pasada: 2026-11-29, rama `lane-ap`: **guardia y amago recalibrados**
 > contra `katana_zangeki1` (§8). Antes de esta pasada: rama `lane-af`.
+> El clip **sagital** (`bone_clip.gd`) recibió la misma receta después, en la
+> rama `lane-au`: ver `docs/m0-clip-sagital.md`.
 
 ## 1. Qué hay
 

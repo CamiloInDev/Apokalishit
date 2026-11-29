@@ -36,9 +36,41 @@ extends SceneTree
 ## amago, pies en el suelo (<5 cm), BonePose y keyframes coinciden, el retiming
 ## conserva la pose y la duracion.
 
+## UMBRALES CAMBIADOS EN LA TERCERA PASADA (carril AU, y por que)
+## -----------------------------------------------------------------
+## El clip se recalibro contra `katana_zangeki1` (`docs/m0-clip-sagital.md` §5).
+## Ocho checks de la segunda pasada pedian justo lo que la medida nueva
+## contradice, asi que se reescribieron (no se elimino ninguno):
+##   * "clave de cadera en reposo == rest local" -> "== rest local + HIPS_DROP[0]":
+##     la pose 0 ya no es la de pie, es la guardia de la referencia (rodilla -57).
+##   * "reposo: brazo en el plano del cuerpo" (dz < 0.10) -> dz < 0.20: con el
+##     torso de la guardia inclinado -9 grados el hombro queda 0.12 m por delante
+##     de la mano que cuelga.
+##   * "reposo: torso derecho" -> "reposo: la guardia se inclina -9 grados"
+##     (referencia -10.7): la pose 0 lleva el torso de la guardia de katana.
+##   * "pico: la mano por debajo del hombro" (dy < -0.20) -> dy > +0.05: la
+##     referencia en su pico tiene la mano POR ENCIMA del hombro (+0.13).
+##   * "pico: mano atras" (dz > 0.15) -> "la mano sube > 0.45 m sobre la cadera":
+##     con el humero adelantado la mano ya no va atras; la invariante util es que
+##     suba (medido 0.63, referencia 0.58).
+##   * rodilla del impacto -45..-70 -> -70..-88: la referencia mide -79.2 y el
+##     clip -79.0 (la guardia de la referencia es mas profunda que `chop left`).
+##   * codo del impacto > 60 grados -> 5..30 medido en 3D: la referencia mide
+##     15.0 y el clip 11.5. La proyeccion sagital (`_flex_ref`) da -9.2 porque el
+##     hombro lleva yaw (-0.75); se usa la flexion 3D de `clip_measure.gd`, que es
+##     la que decide en `scripts/compare_clips.py`.
+##   * punta de la hoja en el impacto y 0.8..1.8 -> 0.5..1.4: la punta queda a
+##     0.63 (la mano a 0.71) con la hoja barriendo adelante; la referencia la
+##     tiene a -0.31 (casi en el suelo) y el agarre fijo de `BoneAttachment3D` no
+##     baja mas sin clavar la hoja.
+## Invariantes que NO se han tocado: mano delante en el impacto, hoja sube en el
+## pico, pies en el suelo (<5 cm), tobillos a su altura, paso >= 0.40 m, BonePose
+## y keyframes coinciden, el retiming conserva la pose y la duracion.
+
 const MODEL := "res://assets/models/m0_mannequin.glb"
 const BC := preload("res://scripts/bone_clip.gd")
 const BP := preload("res://scripts/bone_pose.gd")
+const CM := preload("res://scripts/clip_measure.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
 const TOL := 0.02
@@ -57,6 +89,7 @@ var upper := -1
 var fore := -1
 var hand := -1
 var hips := -1
+var _rest_m := {}
 
 
 func _initialize() -> void:
@@ -139,11 +172,13 @@ func _test_tracks() -> void:
 	_check(ht >= 0, "el track de la cadera es de tipo POSITION_3D")
 	if ht >= 0:
 		var p0: Vector3 = src.track_get_key_value(ht, 0)
-		_check(p0.distance_to(sk.get_bone_rest(hips).origin) < 1e-5,
-				"clave de cadera en reposo = rest local (%s)" % p0)
+		var guard := BP.local_position(sk, hips, Vector3(0.0, float(BC.HIPS_DROP[0]), 0.0))
+		_check(p0.distance_to(guard) < 1e-5,
+				"clave de cadera en reposo = rest local + HIPS_DROP[0] (%s)" % p0)
 		var p3: Vector3 = src.track_get_key_value(ht, STRUCK)
 		_check(p3.y < p0.y - 0.10,
-				"en el impacto la cadera baja 0.145 m (dy=%.3f)" % (p3.y - p0.y))
+				"en el impacto la cadera baja %.3f m (dy=%.3f)"
+				% [float(BC.HIPS_DROP[0]) - float(BC.HIPS_DROP[STRUCK]), p3.y - p0.y])
 
 	# el reposo lleva el MISMO track de cadera: si faltara, al volver del golpe
 	# el hueso se quedaria en la altura del ultimo clip
@@ -180,19 +215,24 @@ func _test_source_poses() -> void:
 	var ankle0 := _bone_pos("foot.R").y
 	_check(h0.distance_to(ref_hand) > 0.01, "la pose de impacto difiere del reposo")
 	_check(h0.y < shoulder.y - 0.2, "reposo: la mano cuelga (dy=%+.2f)" % (h0.y - shoulder.y))
-	_check(absf(h0.z - shoulder.z) < 0.1, "reposo: brazo en el plano del cuerpo (dz=%+.2f)"
-			% (h0.z - shoulder.z))
-	_check(absf(_bone_pos("chest").z) < 0.01, "reposo: torso derecho")
+	_check(absf(h0.z - shoulder.z) < 0.20,
+			"reposo: el brazo cuelga junto al cuerpo (dz=%+.2f)" % (h0.z - shoulder.z))
+	var guard_pitch: float = float(_measure().torso_pitch_deg)
+	_check(guard_pitch < -6.0 and guard_pitch > -14.0,
+			"reposo: la guardia inclina el torso %.1f grados (referencia -10.7)"
+			% guard_pitch)
 
-	# ---- PICO del amago: la mano baja y atras, el torso ya va adelante ---------
+	# ---- PICO del coilado: el arma arriba, el torso ya enrollado --------------
 	await _seek(float(BC.SRC_MARKS[PEAK]), "peak")
 	var h_up := _hand_pos()
 	var shoulder_up := sk.get_bone_global_pose(upper).origin
-	_check(h_up.y < shoulder_up.y - 0.20,
-			"amago: la mano queda por debajo del hombro, como Kenshi (dy=%+.2f; medido -0.45)"
-			% (h_up.y - shoulder_up.y))
-	_check(h_up.z > shoulder_up.z + 0.15, "amago: mano atras (+Z) (dz=%+.2f)"
-			% (h_up.z - shoulder_up.z))
+	_check(h_up.y > shoulder_up.y + 0.05,
+			"pico: la mano sube por encima del hombro, como la referencia (dy=%+.2f; "
+			% (h_up.y - shoulder_up.y) + "referencia +0.13)")
+	var peak_hand := float(_measure().hand_height_m)
+	_check(peak_hand > 0.45,
+			"pico: la mano sube %.2f m sobre la cadera (referencia 0.58; antes 0.24)"
+			% peak_hand)
 	_check(_bone_pos("chest").z < -0.02,
 			"amago: el torso se inclina ADELANTE (dz=%+.2f; antes iba +0.05 atras)"
 			% _bone_pos("chest").z)
@@ -235,12 +275,14 @@ func _test_source_poses() -> void:
 	# angulos articulares en el convenio de la referencia (`ogre_measure.py`:
 	# positivo = adelante; aqui el modelo mira a -Z, por eso el signo se invierte)
 	var knee_r := _flex_ref("thigh.R", "shin.R", "foot.R")
-	_check(knee_r < -45.0 and knee_r > -70.0,
-			"impacto: rodilla derecha flexionada %.1f grados (Kenshi -60.6; antes -10)"
+	_check(knee_r < -70.0 and knee_r > -88.0,
+			"impacto: rodilla derecha flexionada %.1f grados (referencia -79.2; antes -60)"
 			% knee_r)
-	var elbow := _flex_ref(BC.BONE_SHOULDER, BC.BONE_ELBOW, BC.BONE_WRIST)
-	_check(elbow > 60.0,
-			"impacto: codo %.1f grados (Kenshi 76.6; antes 8.6)" % elbow)
+	# la flexion 3D (la que decide en compare_clips.py): la proyeccion sagital no
+	# sirve con el hombro en yaw (-0.75), da -9 grados para un codo casi estirado.
+	var elbow: float = float(_measure().elbow_deg)
+	_check(elbow > 5.0 and elbow < 30.0,
+			"impacto: codo %.1f grados en 3D (referencia 15.0; antes 86)" % elbow)
 
 	# el clip de hueso y BonePose dan la MISMA pose de cuerpo completo
 	_check(h_hit.distance_to(ref_hand) < TOL,
@@ -297,8 +339,9 @@ func _test_blade() -> void:
 	await _seek(float(BC.SRC_MARKS[STRUCK]), "struck")
 	var punta_hit := _punta(_katana_box(), _hand_pos())
 	_check(punta_hit.z < -0.4, "impacto: la punta va adelante (z=%+.2f)" % punta_hit.z)
-	_check(punta_hit.y > 0.8 and punta_hit.y < 1.8,
-			"impacto: la punta queda a altura de golpe (y=%.2f)" % punta_hit.y)
+	_check(punta_hit.y > 0.5 and punta_hit.y < 1.4,
+			"impacto: la punta queda a altura de golpe (y=%.2f; referencia -0.31, "
+			% punta_hit.y + "agarre fijo)")
 	_check(punta_hit.y < punta_up.y - 0.25,
 			"impacto: la punta BAJA respecto al amago (%.2f -> %.2f)"
 			% [punta_up.y, punta_hit.y])
@@ -564,6 +607,15 @@ func _reset_all() -> void:
 			BP.reset_bone(sk, b)
 	if hips >= 0:
 		BP.reset_bone(sk, hips)
+
+
+## Medidas 3D de la pose actual con el mismo codigo que `dump_our_clips.gd` y
+## `scripts/compare_clips.py` (`clip_measure.gd`): asi lo que comprueba este test
+## y lo que decide el comparador no pueden divergir.
+func _measure() -> Dictionary:
+	if _rest_m.is_empty():
+		_rest_m = CM.rest_positions(sk)
+	return CM.measure(sk, _rest_m)
 
 
 func _hips_track(a: Animation) -> int:
