@@ -511,14 +511,14 @@ ataque) — cosa que ya hacen los mods, pero que **no** hereda nuestro juego.
   en `game/scripts/bone_clip.gd` como constantes propias, igual que se hizo con
   la base (§5.3 de `docs/referencia-kenshi.md`).
 
-## 8. Mallas (opcional, no hecho)
+## 8. Mallas (hecho: `scripts/ogre_mesh.py`)
 
-No se convirtió ninguna malla de mod. Si hiciera falta (p. ej. para ver la hoja
-en la pose medida), el pipeline es el de `docs/referencia-kenshi.md` §11:
-`assimp export <x>.mesh <x>.obj` o `OgreMeshUpgrader` + `blender2ogre`. Los
-`.mesh` de mod están en `[MeshSerializer_v1.8]` igual que los del juego y
-referencian `.material` que sin el mod no existen (se ven grises). **Se
-observan, no se importan al juego.**
+El parser de mallas OGRE (`scripts/ogre_mesh.py`, carril AC) lee el
+`MeshSerializer` y exporta OBJ+JSON a `re/kenshi/reference/mesh/` (ignorado).
+Verificado con **554/554** mallas (base + Workshop), 75 checks
+(`scripts/test_ogre_mesh.py`): la katana mide 1.18–1.27 m, hoja 4.3–4.7 cm y
+guarda 10–11 cm, y el AABB cuadra con el chunk de bounds del fichero. Sigue
+siendo **referencia local: se mide, no se importa al juego**.
 
 ## 9. Cómo regenerar
 
