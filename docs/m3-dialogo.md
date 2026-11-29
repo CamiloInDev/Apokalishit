@@ -1,0 +1,255 @@
+# M3 — diálogo: grafo, condiciones y elección
+
+> Carril **AI** (2026-11-29). Fuente: copia local del volcado en
+> `re/kenshi/dumps/` (fuera de git; se regenera con `docs/kenshi-datos.md`).
+>
+> **Cero texto de Kenshi.** El repo es público: de cada línea solo viajan
+> `pages` (cuántas cajas de texto), `chars` (longitud) y un hash corto. Ni una
+> frase, ni los `name` de los registros (que en `DIALOGUE` son frases).
+>
+> Con este documento se regenera `dialogue.json` y queda claro **qué está
+> medido, qué es derivado y qué no existe** en el volcado.
+
+## 1. Comandos
+
+```bat
+:: regenerar el JSON desde el volcado (base + mods, fusión campo a campo)
+python scripts\export_dialogue.py
+
+:: validar forma, ids, refs internas/externas, grafo, counts y 12 negativos
+python scripts\validate_dialogue.py
+
+:: invariantes de la API en Godot (headless; suite propia, NO va en game.ps1)
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
+  --headless --path game -s scripts/test_dialogue.gd
+```
+
+Salida esperada:
+
+| comando | resultado |
+|---|---|
+| exportador | `dialogos 1904`, `lineas 22828`, `acciones 21179`, `paquetes 293`, `word_swaps 292`, `world_states 152`; grafo `23431 enlaces, 20940 alcanzables, 67 ciclos` |
+| validador | `== DIALOGO OK == (12 negativos, 0 errores)`, exit 0 |
+| test Godot | `135 checks`, `== DIALOGO OK ==`, exit 0 |
+
+Salidas: `game/data/dialogue.json` (6,2 MB, compacto) y
+`game/scripts/dialogue.gd`.
+
+## 2. Qué hay realmente en el volcado
+
+**Corrección al encargo**: el volcado **no trae typecodes 32..36**. La familia de
+diálogo es esta (verificada por la firma de campos, no por el nombre del
+fichero):
+
+| Fichero | tc | Tipo FCS | Filas (base + mods) | Tras fusion | Se usa para |
+|---|---|---|---|---|---|
+| `type_18.csv` | **18** | `DIALOGUE` | 351 + 288 + 1 + 1.563 = **2.203** | **1.904** | conversación: condiciones y líneas de entrada |
+| `type_19.csv` | **19** | `DIALOGUE_LINE` | 3.080 + 2.128 + 4 + 18.677 = **23.889** | **22.828** | línea: hablante, texto, condiciones, efectos, siguiente |
+| `type_31.csv` | **31** | `DIALOG_ACTION` | 2.609 + 1.160 + 1 + 17.455 = **21.225** | **21.179** | primitiva de condición/efecto |
+| `type_73.csv` | **73** | `DIALOGUE_PACKAGE` | 37 + 123 + 225 = **385** | **293** | paquete de conversaciones por arquetipo |
+| `type_84.csv` | **84** | `WORD_SWAPS` | 192 + 33 + 92 = **317** | **292** | variante de diálogo (sustitución de palabras) |
+| `type_110.csv` | **110** | `WORLD_EVENT_STATE` | 0 + 58 + 97 = **155** | **152** | estado de mundo (**0 en base**) |
+
+Los `.mod` guardan **solo los campos cambiados**. La fusión es por `strid` y
+**campo a campo**, en el orden `gamedata.base → rebirth.mod → Newwworld.mod →
+Dialogue.mod`; una celda vacía significa «sin cambio» y gana el último que define
+el campo. Un `strid` repetido en varios ficheros es el **mismo** registro (mod
+que lo copia o lo retoca): por eso los conteos bajan tras la fusión (1.046 de las
+22.828 líneas vienen de más de un fichero).
+
+Trampas confirmadas:
+
+1. **`DIALOGUE_LINE` y `DIALOG_ACTION` son el 75 % del volcado** y no traen
+   esquema propio: los nombres de campo son la única documentación.
+2. **`WORLD_EVENT_STATE` sí existe… pero solo en mods.** Los 152 registros vienen
+   de `rebirth` (58) y del taller (97). En `gamedata.base`: **0**. Por eso las
+   condiciones de mundo se evalúan solo si el llamador pasa el estado.
+3. **`DIALOGUE` no declara facción casi nunca.** Solo **6** de los 1.904
+   diálogos traen `ref.my faction` o `ref.target faction`; el vínculo real vive
+   en las líneas (360 con facción) y en las condiciones. `pick` solo puede
+   filtrar por lo declarado.
+4. **Hay ciclos de verdad**: 67 componentes (598 líneas, el mayor de 54) y 2
+   bucles de un nodo. No son un error: son bucles de conversación. Todo recorrido
+   va con visitados.
+5. **`ref.lines` lleva una probabilidad cruda** (0/50/66/100). El 0 se lee como
+   «sin valor» (la chance real la manda `DIALOGUE_LINE.chances`); es una
+   convención derivada, está marcada en `meta.derived_fields`.
+
+### Qué NO está (y por eso no se inventa)
+
+- **El texto.** No se copia: solo `pages`, `chars` y `hash` (12 hex). Total
+  medido: 1.770.285 caracteres en 45.150 cajas, **no exportados**.
+- **Enum de `long.condition name` (76 valores) y de `long.action name` (54).**
+  El volcado trae el entero, no la tabla. No se traduce: viaja crudo.
+- **Enum de `long.speaker` (0..7), `long.target is type` (0..9) y `long.who`
+  (0..5).** Igual: crudos.
+- **`CAMPAIGN` (tc 93).** `trigger campaign` y `lock campaign` apuntan a un tipo
+  que no se exporta aquí; quedan con `id: null` y `strid` crudo (87 refs).
+- **Posición/escena.** El diálogo no trae dónde ocurre; eso es del mundo.
+- **Vínculo por personaje.** `ref.is character` existe en las líneas, no en
+  `DIALOGUE`: `pick(npc, …)` no puede filtrar por PNJ y lo dice.
+
+## 3. Esquema de `dialogue.json`
+
+```text
+meta            version, generated_by, source, legal, typecodes, defaults,
+                counts, merge, unresolved, unresolved_examples,
+                derived_fields, missing_fields, notes, warnings
+dialogues[]     id, removed, speaker, target_is_type, chances, repetition_limit,
+                score_bonus, for_enemies, monologue, locked, one_at_a_time,
+                once_only, conditions[], lines[], world_state[], refs{}
+lines[]         id, removed, speaker, target_is_type, chances, repetition_limit,
+                score_bonus, flags{owner,interjection}, conditions[],
+                effects[], next[], world_state[], refs{}, text{pages,chars,hash}
+actions[]       id, removed, kind, tag, condition{name,compare_by,who,var},
+                action{name,value,compare}
+packages[]      id, removed, dialogs[{id,param}], inherits_from[{id,param}]
+word_swaps[]    id, removed, speaker, target_is_type, chances, repetition_limit,
+                score_bonus, persistent_use, lines[], world_state[], refs{}
+world_states[]  id, removed, player_involvement, has_notes,
+                npc_is[], npc_is_not[], player_ally[], player_enemy[]
+```
+
+`id` = `strid` del registro (estable y único; los nombres humanos se descartan).
+El JSON va **compacto y sin defaults**: si `speaker` no está, el registro no
+declara hablante (≠ 0); si `chances` no está, es 100/100; `target_is_type`,
+`repetition_limit` y `score_bonus` valen 0; `next[].chance` vale 100;
+`world_state[].value` vale 0. Todo eso está en `meta.defaults`.
+
+Referencias (`meta.typecodes`):
+
+| campo | apunta a | refs |
+|---|---|---|
+| `conditions[]` | `DIALOGUE_ACTION` (kind `condition`/`both`) | 10.604 |
+| `effects[]` | `DIALOGUE_ACTION` (kind `action`/`both`) | 4.959 |
+| `next[]` / `lines[]` | `DIALOGUE_LINE` | 23.431 |
+| `world_state[]` | `WORLD_EVENT_STATE` | 895 |
+| `refs.*` | facción, raza, personaje, item, paquete, IA, campaña | — |
+
+`refs` es un diccionario de claves fijas (`my_faction`, `target_faction`,
+`in_town_of`, `my_race`, `my_subrace`, `target_race`, `is_character`,
+`target_carrying_character`, `give_item`, `target_has_item`,
+`target_has_item_type`, `change_relations`, `has_package`, `change_ai`,
+`ai_contract`, `delivery_ai_package`, `set_ai_package`, `interrupt`, `locks`,
+`unlocks`, `unlock_but_keep_me`, `crowd_trigger`, `trigger_campaign`,
+`lock_campaign`). Cada valor es `{id, params}` (o lista). Los ids se resuelven
+contra `factions.json`, `race_stats.json`, `economy.json` y `ai_packages.json`;
+lo que no resuelve queda `id: null` + `strid` y se cuenta en
+`meta.unresolved` (`target_race` 2, `ai_contract` 1, campañas 87).
+
+## 4. `DIALOG_ACTION`: la primitiva
+
+21.179 registros, de los que **12.651 son condición**, **6.259 efecto** y
+**2.269 llevan ambos campos** (0 vacíos). Un registro es:
+
+```text
+condition: {name 0..75, compare_by 0..2, who 0..5, var}
+action:    {name 0..53, value, compare}
+tag:       -1..14 (compartido; -1 = sin tag)
+```
+
+El **valor** a comparar no está en la acción: lo pone la referencia
+(`ref.conditions … |valor|0|0`). Los efectos llevan hasta 3 parámetros
+(`ref.effects … |v0|v1|v2|`). Nada de esto se interpreta: `dialogue.gd` expone
+`condition(id)` y `resolved_conditions(node)` para que una capa superior decida
+con su propia tabla.
+
+## 5. Medido vs derivado
+
+**Medido** (viaja del FCS sin interpretación): ids, hablante, banderas,
+probabilidades, límite de repetición, `score bonus`, condiciones, efectos,
+enlaces y sus parámetros, referencias resueltas, estado de mundo y todos los
+conteos de registros.
+
+**Derivado** (marcado en `meta.derived_fields`):
+
+1. **`text`**: `pages`, `chars` y `hash` se calculan del texto; el texto no sale.
+2. **Grafo**: `graph_*` y `cycle_*` (Tarjan iterativo sobre 22.828 nodos y
+   23.431 enlaces). `graph_reachable_lines` = líneas alcanzables desde algún
+   `DIALOGUE`/`WORD_SWAPS`; `orphan` = el resto (1.888).
+3. **`next[].chance` 0 → 100**: convención de «sin valor» (ver §2.5).
+4. **`pick`**: peso = `max(1, 1 + score_bonus) × chance_permanent/100`; los
+   candidatos se ordenan por id y el sorteo usa `hash(npc|faccion|relacion|seed)`
+   (determinista, reproducible).
+5. **`available`**: si el llamador pasa un número, el comparador `compare_by`
+   0/1/2 se lee como `==`, `<`, `>` y el resultado lo marca con
+   `comparator_hypothesis: true`. La tabla de enums no está en el volcado.
+
+## 6. `dialogue.gd`
+
+```gdscript
+Dialogue.line(id) / dialogue(id) / action(id) / package(id) / world_state(id)
+Dialogue.node(id)            # línea, diálogo o word_swap; {} si no existe
+Dialogue.choices(id)         # ids de salida en orden del FCS
+Dialogue.next(id, choice)    # "" primera, índice o id; {end:true} al final
+Dialogue.walk(id, choice, 20)# recorre con visitados (los ciclos no cuelgan)
+Dialogue.available(id, world_state)
+Dialogue.pick(npc, faction, relation, seed)
+Dialogue.resolved_conditions(id)   # condición cruda + valor, lista para arriba
+```
+
+`available(id, world_state)` acepta:
+
+```gdscript
+{
+  "flags": { "<action id>": true, "c26": 3, 26: false },   # por id o por enum
+  "world_states": { "59744-Dialogue.mod": true },
+  "strict": false,       # true = una condición desconocida bloquea
+}
+```
+
+Sin `flags` ni `world_states` devuelve `ok = true`, `world_state_present = false`
+y un aviso `world_state_ausente` (el `WORLD_EVENT_STATE` del juego base no está
+en el volcado). Con estado, evalúa lo que el llamador sepa y deja pasar lo demás,
+salvo `strict`.
+
+`pick` respeta `for_enemies` (relación < 0) y las 6 facciones declaradas; un
+`npc` no filtra porque el vínculo por personaje está en las líneas, no en
+`DIALOGUE` (lo informa en `note`).
+
+Ejemplos reales del JSON (solo ids y números):
+
+| nodo | qué trae |
+|---|---|
+| `6071-Dialogue.mod` (línea) | hablante 0; 3 condiciones (`8218` c26 valor 0, `12262` c26 valor 0, `16821` c53 who 1 valor 1); 1 salida → `13806-Escapes.mod`; texto 2 cajas / 44 chars |
+| `15155-Dialogue.mod` (línea) | `my_faction: united_cities`; chance 10/10; repetición 4; 3 condiciones, 1 efecto, 2 salidas; estado de mundo `59744-Dialogue.mod` |
+| `13613-Escapes.mod` (diálogo) | monólogo; 50 % permanente; repetición 4; 1 condición; entra por `13614-Escapes.mod` |
+
+## 7. Límites legales
+
+- **Cero texto de Kenshi** en el JSON, en este documento o en los tests. Los
+  tests lo vigilan: ningún registro con `name` y ningún campo `string.*`.
+- El `hash` es un resumen de 12 hex; no permite reconstruir la frase.
+- Los ids (`strid`) y los enteros de enum son datos estructurales, no contenido.
+- Nada de código del motor: el grafo se reimplementa en GDScript propio.
+
+## 8. Qué falta
+
+1. **Tabla de enums** de `condition name` (76), `action name` (54), `speaker`,
+   `who` y `target is type`. Sin ella, `available` solo evalúa lo que el
+   llamador traduce. Saldría del binario (Ghidra) o de una tabla propia.
+2. **Estado de mundo del juego base**: 0 registros. Los 152 de mods sirven para
+   probar la evaluación, no para el mundo propio.
+3. **Vínculo por personaje y por pueblo**: existen en las líneas
+   (`is_character`, `in_town_of`), pero `DIALOGUE` no los declara; `pick` no
+   puede hilar una conversación concreta por PNJ todavía.
+4. **Campañas** (tc 93): `trigger campaign` queda como strid crudo.
+5. **Texto propio**: cuando el juego tenga guion colombiano, irá en otro fichero
+   (`Dialogue.text` no lo pone aquí a propósito).
+6. **Integración**: `dialogue.gd` no toca la arena ni `ai_director.gd`; falta que
+   un PNJ pida `pick` al saludar y que la UI pinte `text` (que aún no existe).
+
+## 9. Regenerar y validar
+
+```bat
+python scripts\export_dialogue.py
+python scripts\validate_dialogue.py
+"%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path game -s scripts/test_dialogue.gd
+```
+
+`validate_dialogue.py` comprueba campos, tipos, ids únicos, rangos, refs internas
+y externas, la coherencia `kind`↔campos, el grafo recalculado (enlaces,
+alcanzables, ciclos, bucles), `meta.counts`, `meta.unresolved`, la ley (nada de
+texto ni `name`) y ejecuta **12 casos negativos** (cada mutación tiene que
+fallar). `test_dialogue.gd` hace **135 checks** y **no** está en
+`scripts/game.ps1`: es la suite del carril AI.
