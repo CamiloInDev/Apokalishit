@@ -237,6 +237,27 @@ func _test_retime() -> void:
 					same = false
 	_check(same, "el control A/B usa las MISMAS poses (solo cambia el tiempo)")
 
+	# tecnica que TERMINA en el impacto (`playback == impact`): el retimer tiene
+	# 3 marcas y el control uniforme tambien. Si el control llevara las 4, el A/B
+	# compararia contenido (con recuperacion) ademas de tiempo.
+	var cut := {
+		"id": "CUT",
+		"phases": {"hesitate_s": 0.30, "impact_s": 0.60},
+		"playback_s": 0.60,
+	}
+	var cut_clip := BC.build(sk, skel_path, cut)
+	_check(cut_clip.retimer.src_marks.size() == 3,
+			"clip que termina en el impacto: 3 marcas (%d)"
+			% cut_clip.retimer.src_marks.size())
+	var cut_uni := BC.uniform_variant(cut_clip)
+	var ctimes := _key_times(cut_uni, 0)
+	_check(ctimes.size() == 3, "control de 3 marcas: 3 claves (%d)" % ctimes.size())
+	if ctimes.size() == 3:
+		_check(absf(ctimes[1] - 0.30) < 0.002,
+				"control de 3 marcas: la mitad en 0.30 (%.3f)" % ctimes[1])
+		_check(absf(ctimes[2] - 0.60) < 0.002,
+				"control de 3 marcas: el final en 0.60 (%.3f)" % ctimes[2])
+
 
 func _seek(t: float, label: String) -> void:
 	ap.seek(t, true)

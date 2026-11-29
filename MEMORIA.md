@@ -29,10 +29,10 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
 | Poses del brazo en el `.glb` | ✅ flexión sagital medida y testeada (amago atrás / impacto adelante) | `game/scripts/bone_pose.gd`, `test_arm.gd` |
 | Katana | ✅ empuñada (mango dentro de la mano) y hoja alineada al golpe | `blender/make_m0_mannequin.py` |
-| Clip de hueso real | ✅ tracks `ROTATION_3D` sobre hombro/codo/muñeca + retiming, 29 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
+| Clip de hueso real | ✅ tracks `ROTATION_3D` sobre hombro/codo/muñeca + retiming, 33 checks | `game/scripts/bone_clip.gd`, `test_bone_clip.gd` |
 | Coreografía de la hoja | ✅ sube +0.44 m en el amago y golpea al frente (y=0.96) | `bone_clip.gd` (`WRIST`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
-| Arnés del test A/B ciego | ✅ escena + CSV + modo `--auto` verificado | `game/scenes/ab_test.tscn`, `ab_test.gd` |
+| Arnés del test A/B ciego | ✅ katanas por defecto, control con las MISMAS poses, `--auto`/`--trials`/`--all`, CSV con diagnóstico | `game/scenes/ab_test.tscn`, `ab_test.gd` |
 | Test A/B ciego | ⚠️ arnés listo, falta que un humano vote (`re game -Play -AB`) | — |
 
 ## 3. Decisiones cerradas
@@ -279,7 +279,11 @@ modelo ya animada por `AnimationPlayer` (sin `ARM_SIGN`/`ELBOW_SIGN`).
 Falta, en orden:
 1. **Pasar el test A/B ciego** (arnés listo, necesita ojos): `re game -Play -AB`.
    Si `uniform` no pierde contra `measured`, el feel no es Kenshi y se corrige
-   con datos. Los votos quedan en `game/data/ab_results.csv`.
+   con datos. Los votos quedan en `game/data/ab_results.csv`. Por defecto se
+   usan las 8 técnicas de katana; `--all` abre las 44. El control reparte las
+   MISMAS poses en el mismo número de marcas, así que solo cambia el tiempo.
+   `Cut left` y `Cut left static` tienen un mapa de tiempos ya uniforme: el par
+   es idéntico y el CSV lo marca (`same_timing=1`); esos empates no miden feel.
 2. **Ampliar el clip**: hoy solo anima el brazo derecho; faltan piernas, cadera
    y torso (paso de avance / golpe con peso). El retiming ya no cambia.
 3. **Autoría en Blender** (opcional): `m0.blend` puede generar el clip de origen
@@ -317,6 +321,7 @@ Falta, en orden:
 | 2026-11-29 | **Clip de hueso real** (`bone_clip.gd`): 3 tracks `ROTATION_3D` (hombro/codo/muñeca) retimeados; la hoja sube +0.44 m en el amago; 5ª suite `test_bone_clip.gd` |
 | 2026-11-29 | **Bug del retimer corregido**: `track_set_key_time` reordena y corrompía impactos > 1 s; ahora se reconstruye el `Animation` (regresión en `test_retiming.gd`) |
 | 2026-11-29 | **Arnés del test A/B ciego** (`scenes/ab_test.tscn`): measured vs uniform, orden al azar, CSV; verificado en modo `--auto` |
+| 2026-11-29 | **A/B afinado**: solo katanas por defecto (`--all` para las 44), control con el mismo número de poses (no compara contenido), `R` repite el mismo orden, CSV con `hesitate_frac`/`impact_frac`/`same_timing` |
 
 ## 13. Handoff — cerrar y retomar
 

@@ -80,10 +80,19 @@ proyecto. Se arranca con `re ghidra-up` (y solo al iniciar sesión vía Startup)
 ```bat
 re game -Test
 ```
-Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==` y
-`== MODELO OK ==`, y exit 0. Cubre: hesitate, impacto, bloqueo, cancelación,
-combo, eventos, selector por pesos, remapeo temporal, recorte a `playback_s`,
-las 44 técnicas, y el `.glb` (huesos, skin, katana en `hand.R`).
+Debe terminar con `== TODO OK ==` (combate), `== RETIMING OK ==`,
+`== MODELO OK ==`, `== BRAZO OK ==` y `== CLIP HUESO OK ==`, y exit 0. Cubre:
+hesitate, impacto, bloqueo, cancelación, combo, eventos, selector por pesos,
+remapeo temporal, recorte a `playback_s`, las 44 técnicas, el `.glb` (huesos,
+skin, katana en `hand.R`), el clip de hueso retimeado y la coreografía de la
+hoja.
+
+Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
+
+```bat
+%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe ^
+  --headless --path game scenes/ab_test.tscn -- --auto --trials=3
+```
 
 ## 7. Si algo se rompe
 
