@@ -67,6 +67,8 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] **Tercer clip** descendente: 26/14/42 de 82 técnicas (AF, 90 checks)
 - [x] **Mallas de referencia**: parser OGRE propio (554 mallas): katana real
       1.18–1.27 m, hoja 4.3–4.7 cm, guarda 10–11 cm (`docs/anim-mesh.md`)
+- [x] **Comparación numérica** de los 3 clips vs la referencia (78 checks;
+      15 deltas duros en guardia/amago, `docs/m0-comparacion.md`)
 - [x] **Katana del maniquí** a escala real: 1.246 m, hoja 0.968 m, guarda
       0.110 m, 152 tris (carril AH)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran

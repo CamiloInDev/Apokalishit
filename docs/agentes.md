@@ -112,6 +112,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 19:15 | AJ | **integrado** en `main` (`9708c66`): calidad de armadura (133 checks), suite 21. |
 | 2026-11-29 19:30 | AI | **integrado** en `main` (`96b3db9`): diálogo M3 (135 checks), suite 22. |
 | 2026-11-29 19:45 | AM | **integrado** en `main` (`fb2c097`): tratamientos (121 checks), suite 23. |
+| 2026-11-29 20:00 | AL | **integrado** en `main` (`ef421fb`): comparación numérica de clips (78 checks, fuera de `game.ps1`). |
 
 ## Datos de trabajo en `lane-b`
 

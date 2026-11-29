@@ -45,6 +45,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Calidad de armadura | ✅ 151 specs, 4 materiales y 144 armaduras; instancia 0–100; 133 checks | `game/data/armor_grades.json`, `game/scripts/equipment.gd`, `docs/m1-armor-grades.md` |
 | Diálogo M3 | ✅ 1.904 diálogos, 22.828 líneas y 293 paquetes; 135 checks; sin texto de Kenshi | `game/data/dialogue.json`, `game/scripts/dialogue.gd`, `docs/m3-dialogo.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
+| Comparación de clips | ✅ 78 checks; sagital marcas 3.33, descendente curva 5.91; 15 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
 | Animaciones de mods | ✅ 42 esqueletos, 2.579 filas, 997 nombres (821 nuevos); top 3 MCA/Nitoryu | `docs/anim-mods.md`, `scripts/workshop_anim.py` |
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
@@ -407,6 +408,7 @@ el juego.
 | 2026-11-29 | **Calidad de armadura** (carril AJ): 151 specs de ropa, 4 materiales y 144 armaduras; instancia 0–100 con `level_bonus`; 133 checks |
 | 2026-11-29 | **Diálogo M3** (carril AI): 1.904 diálogos, 22.828 líneas, 21.179 acciones y 293 paquetes; sin texto de Kenshi; 135 checks |
 | 2026-11-29 | **Tratamientos** (carril AM): venda corta sangrado, botiquín cura partes, cargos por skill médica, tecla `H`; 121 checks |
+| 2026-11-29 | **Comparación de clips** (carril AL): 78 checks; los 3 fallan guardia/amago (15 deltas duros), pero el descendente copia el impacto (codo −2.3°) |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -112,6 +112,9 @@ tiempos y fórmulas, y se reimplementa.
 - **Tratamientos**: venda corta el sangrado, botiquín cura partes, cargos por
   skill médica; tecla `H` (`game/scripts/fighter.gd`, `docs/m2-combate.md`,
   121 checks).
+- **Comparación de clips**: medida numérica vs la referencia (78 checks); los
+  tres fallan guardia/amago (15 deltas duros) y el descendente copia bien el
+  impacto (`scripts/compare_clips.py`, `docs/m0-comparacion.md`).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
