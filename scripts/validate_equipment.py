@@ -30,9 +30,9 @@ from collections import Counter
 from pathlib import Path
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
+ATTACK_RE = re.compile(r"^attack_[0-9]+$")
 
-PLAYABLE_CATEGORIES = {"katanas", "sabre", "blunt", "heavy", "hackers", "polearm"}
-ATTACK_CATEGORIES = {"attack_giraffe", "attack_elephant", "attack_dog", "attack_spider"}
+PLAYABLE_CATEGORIES = {"katanas", "sabre", "blunt", "heavy", "hackers", "unarmed", "polearm"}
 ARMOUR_SLOTS = {"head", "body", "legs", "shirt", "feet"}
 ARMOUR_CLASSES = {"cloth", "light", "medium", "heavy"}
 MATERIAL_TYPES = {"cloth", "leather", "chain", "plate"}
@@ -224,9 +224,13 @@ def check_armour_coverage(entry: dict, where: str, report: Report) -> None:
         report.error(where, f"weight_kg negativo: {entry['weight_kg']}")
     if entry["value"] < 0:
         report.error(where, f"value negativo: {entry['value']}")
-    for f in ("cut_def_bonus", "blunt_def_bonus", "cut_into_stun"):
-        if not 0.0 <= entry[f] <= 1.0:
-            report.error(where, f"{f}={entry[f]} fuera de 0..1")
+    for f in ("cut_def_bonus", "blunt_def_bonus"):
+        # El FCS lo declara 0-1 ("additional"), pero los mods meten negativos
+        # como penalizacion (p. ej. -0.1 en 'Blackened Chainmail Tagelmust').
+        if not -1.0 <= entry[f] <= 1.0:
+            report.error(where, f"{f}={entry[f]} fuera de -1..1")
+    if not 0.0 <= entry["cut_into_stun"] <= 1.0:
+        report.error(where, f"cut_into_stun={entry['cut_into_stun']} fuera de 0..1")
 
 
 def check_weapon(entry: dict, where: str, report: Report) -> None:
@@ -244,8 +248,9 @@ def check_weapon(entry: dict, where: str, report: Report) -> None:
             report.error(where, f"damage['{key}']={dmg[key]} fuera de -1..{ceiling}")
 
     cat = entry["category"]
-    known = PLAYABLE_CATEGORIES | ATTACK_CATEGORIES
-    if cat not in known and not cat.startswith("unknown_"):
+    known = (cat in PLAYABLE_CATEGORIES or ATTACK_RE.match(cat) is not None
+             or cat.startswith("unknown_"))
+    if not known:
         report.error(where, f"category desconocida: {cat!r}")
     if not isinstance(entry["playable"], bool):
         report.error(where, "playable deberia ser booleano")
@@ -294,10 +299,12 @@ def check_entries(entries, schema: dict, label: str, report: Report,
         if extra and structural_ok:
             extra(entry, where, report)
 
-    for col, seen in (("id", seen_ids), ("name", seen_names)):
+    for col, seen, fatal in (("id", seen_ids, True), ("name", seen_names, False)):
         dupes = sorted(k for k, v in seen.items() if v > 1)
         if dupes:
-            report.error(label, f"{col} duplicado(s): {dupes}")
+            # `id` duplicado es un fallo; `name` repetido solo avisa: los mods
+            # traen registros distintos con el mismo nombre visible.
+            (report.error if fatal else report.warn)(label, f"{col} duplicado(s): {dupes}")
     return entries
 
 

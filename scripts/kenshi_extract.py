@@ -3,14 +3,10 @@
 
 Lee gamedata.base (y opcionalmente .mod) con kenshi-modkit y produce:
     records.jsonl        -> TODOS los registros, una linea por registro
-    combat_techniques.csv
-    animations.csv       (registros ANIMATION)
-    animation_events.csv
-    weapons.csv
-    items.csv
-    stats.csv
-    constants.csv
-    races.csv
+    combat_techniques.csv, animations.csv, animation_events.csv,
+    animation_files.csv, weapons.csv, items.csv, stats.csv, factions.csv
+    buildings.csv, characters.csv, colors.csv, building_functions.csv
+    y, para los tipos sin alias, type_<typecode>.csv (p. ej. type_3.csv = ARMOUR)
 
 Uso:
     python scripts/kenshi_extract.py <Kenshi>/data/gamedata.base <salida>
@@ -34,20 +30,40 @@ import kenshimod as km  # noqa: E402
 
 SECTIONS = ("bool", "float", "long", "vec3", "vec4", "string", "filename")
 
-# typecode -> nombre de archivo (mapa de TYPECODES.md)
+# typecode -> nombre de archivo. Verificado por la FIRMA DE CAMPOS del registro
+# (records.jsonl), no por el nombre antiguo: los alias de antes mentian
+# (`characters.csv` era BUILDING, `squads.csv` era CHARACTER, `constants.csv`
+# era COLOR_DATA y `armour.csv` era BUILDING_FUNCTIONALITY).
+#
+#   0   BUILDING                (ceiling placement, creates player town, has lock)
+#   1   CHARACTER               (assigns bounties, armour grade, bounty amount)
+#   2   WEAPON
+#   4   ITEM
+#   10  FACTION
+#   17  COMBAT_TECHNIQUE
+#   24  ANIMATION
+#   25  STATS
+#   55  COLOR_DATA              (long.color 1 / long.color 2)
+#   62  BUILDING_FUNCTIONALITY  (is production building, function, tech level)
+#   105 ANIMATION_EVENT, 112 ANIMATION_FILE
+#
+# Los tipos sin alias salen como type_<n>.csv (honesto): type_3.csv es ARMOUR,
+# type_7.csv RACE, type_16.csv LOCATIONAL_DAMAGE y type_27.csv las constantes.
+# No se renombran los volcados que ya existen; esto solo guia la proxima
+# regeneracion.
 EXPORTS = {
-    17: "combat_techniques",
-    24: "animations",
-    105: "animation_events",
-    112: "animation_files",
+    0: "buildings",
+    1: "characters",
     2: "weapons",
-    25: "stats",
-    55: "constants",
-    0: "characters",
-    1: "squads",
     4: "items",
     10: "factions",
-    62: "armour",
+    17: "combat_techniques",
+    24: "animations",
+    25: "stats",
+    55: "colors",
+    62: "building_functions",
+    105: "animation_events",
+    112: "animation_files",
 }
 
 

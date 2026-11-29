@@ -30,6 +30,13 @@ derivadas para estudiar mecánicas.
 | `mods/rebirth/*` | extracción del mod base `rebirth.mod` |
 | `mods/Newwworld/*`, `mods/Dialogue/*` | ídem |
 
+Los `.mod` guardan **solo los campos cambiados**: para usar equipo hay que
+fusionar base + mods campo a campo por `strid` (`scripts/export_equipment_json.py`,
+ver `docs/m1-equipo.md`). Los nombres de fichero de los volcados los pone el mapa
+`EXPORTS` de `scripts/kenshi_extract.py`; los tipos sin alias salen como
+`type_<typecode>.csv` (p. ej. `type_3.csv` = ropa, que **no** es `armour.csv`:
+ese es typecode 62, funcionalidad de edificios).
+
 ## Cómo se calculan los tiempos
 
 Kenshi no guarda segundos: guarda **fracciones del animation**.

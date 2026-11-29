@@ -1,48 +1,65 @@
 #!/usr/bin/env python3
 """export_equipment_json.py - armas y armaduras de Kenshi -> JSON para Godot.
 
-Fuentes (copia local en `re/kenshi/dumps/`, fuera de git):
-
-    weapons.csv    typecode 2  = WEAPON          (19 registros)
-    type_3.csv     typecode 3  = ARMOUR/CLOTHING (94 registros)
-    type_16.csv    typecode 16 = LOCATIONAL_DAMAGE (partes del cuerpo que cubre)
-
-Ojo: `armour.csv` NO es ropa: es typecode 62 (BUILDING). El equipo de cuerpo
-vive en `type_3.csv`. Ver `docs/m1-equipo.md`.
-
-Salidas:
+Fusiona **base + mods campo a campo** (los `.mod` guardan solo los campos
+cambiados: un campo vacio NO sobrescribe) y escribe:
 
     game/data/weapons.json
     game/data/armors.json
 
-Los dos JSON son objetos con `meta` (procedencia, conteos, campos derivados) y
-la lista (`weapons` / `armors`). Los flotantes se redondean a 3 decimales para
-limpiar el ruido de float32 del volcado (1.100000023841858 -> 1.1).
+Fuentes (copia local en `re/kenshi/dumps/`, fuera de git):
+
+    weapons.csv                  typecode 2  = WEAPON                  (base)
+    type_3.csv                   typecode 3  = ARMOUR/CLOTHING         (base)
+    type_16.csv                  typecode 16 = LOCATIONAL_DAMAGE       (partes del cuerpo)
+    type_7.csv                   typecode 7  = RACE
+    mods/<mod>/<mismo fichero>   idem, solo los campos que el mod cambia
+
+Ojo: `armour.csv` NO es ropa: es typecode 62 (BUILDING). El equipo de cuerpo
+vive en `type_3.csv`. Ver `docs/m1-equipo.md`.
+
+Orden de merge: base, rebirth, Newwworld, Dialogue (ver docs/m1-equipo.md §3;
+`mods.cfg` del juego no lista estos tres mods, asi que no sirve de orden).
+
+Los JSON son objetos con `meta` (procedencia, merge, conteos) y la lista
+(`weapons` / `armors`). Los flotantes se redondean a 3 decimales para limpiar el
+ruido de float32 (1.100000023841858 -> 1.1).
 """
 from __future__ import annotations
 
 import csv
 import json
 import unicodedata
-from collections import Counter
+from collections import Counter, OrderedDict
 from pathlib import Path
 
+# Orden de carga de los volcados: base primero, luego los mods. Si dos mods
+# tocan el mismo campo del mismo registro, gana el ultimo de esta lista (hoy
+# solo pasa en 7 armaduras, ver `meta.merge`).
+SOURCES = ("base", "rebirth", "Newwworld", "Dialogue")
+
+# Que fichero de cada fuente se usa para cada cosa.
+FILE_OF = {
+    "weapons": "weapons.csv",       # typecode 2
+    "armour": "type_3.csv",         # typecode 3
+    "parts": "type_16.csv",         # typecode 16 (LOCATIONAL_DAMAGE)
+    "races": "type_7.csv",          # typecode 7 (RACE)
+}
+
 # --- Enums del FCS (nombre inferido; ver docs/m1-equipo.md) -----------------
-# `long.skill category` = WeaponCategory. 0-4 confirmados por los nombres de los
-# registros y por el campo `weapons` de combat.json; 5 no aparece en el volcado.
+# `long.skill category` = WeaponCategory. 0-5 y 8 confirmados por los registros
+# y porque encajan 1:1 con las categorias que consume combat.json; 9+ son los
+# juegos de ataque de animales/robots (se emiten como `attack_<n>`).
 WEAPON_CATEGORY = {
     0: "katanas",
     1: "sabre",
     2: "blunt",
     3: "heavy",
     4: "hackers",
-    5: "polearm",
-    8: "attack_giraffe",
-    9: "attack_elephant",
-    10: "attack_dog",
-    12: "attack_spider",
+    5: "unarmed",
+    8: "polearm",
 }
-PLAYABLE_CATEGORIES = {"katanas", "sabre", "blunt", "heavy", "hackers", "polearm"}
+PLAYABLE_CATEGORIES = {"katanas", "sabre", "blunt", "heavy", "hackers", "unarmed", "polearm"}
 
 # `long.slot` de ARMOUR = AttachSlot (capa/sitio donde se lleva).
 ARMOUR_SLOT = {3: "head", 5: "body", 6: "legs", 8: "shirt", 9: "feet"}
@@ -129,26 +146,86 @@ def parse_refs(raw: str) -> list[tuple[str, list[int]]]:
     return refs
 
 
+# --- Merge base + mods ------------------------------------------------------
+def source_paths(dumps: Path, kind: str) -> list[tuple[str, Path]]:
+    """[(fuente, ruta)] de las que existan, en orden de carga."""
+    out = []
+    for src in SOURCES:
+        rel = FILE_OF[kind]
+        path = dumps / rel if src == "base" else dumps / "mods" / src / rel
+        if path.exists():
+            out.append((src, path))
+    return out
+
+
+def merge_sources(dumps: Path, kind: str, warnings: list[str]):
+    """Fusiona los CSV de `kind` por `strid`, campo a campo.
+
+    Devuelve (registros, origen, parcheados, descartados). `origen[strid]` es la
+    primera fuente que introdujo el registro; `parcheados[strid]` las fuentes
+    posteriores que cambiaron algun campo. Un campo vacio no sobrescribe.
+    """
+    recs: "OrderedDict[str, dict]" = OrderedDict()
+    origin: dict[str, str] = {}
+    patched: dict[str, list[str]] = {}
+    skipped = {"no_strid": 0, "no_name": 0}
+
+    for src, path in source_paths(dumps, kind):
+        for row in read_csv(path):
+            strid = (row.get("strid") or "").strip()
+            if not strid:
+                skipped["no_strid"] += 1
+                continue
+            if strid not in recs:
+                if not (row.get("name") or "").strip():
+                    skipped["no_name"] += 1
+                    continue
+                recs[strid] = {k: v for k, v in row.items() if k is not None}
+                recs[strid]["strid"] = strid
+                origin[strid] = src
+                continue
+            changed = False
+            for key, value in row.items():
+                if key is None or value is None or value == "":
+                    continue
+                recs[strid][key] = value
+                changed = True
+            if changed:
+                patched.setdefault(strid, []).append(src)
+
+    if skipped["no_strid"] or skipped["no_name"]:
+        warnings.append(
+            f"{kind}: descartados {skipped['no_strid']} registros sin strid y "
+            f"{skipped['no_name']} sin nombre (no se pueden fusionar ni nombrar)"
+        )
+    return recs, origin, patched, skipped
+
+
+def merged_lookup(dumps: Path, kind: str, key: str, warnings: list[str]) -> dict[str, str]:
+    """strid -> valor de `key` usando los registros fusionados de `kind`."""
+    recs, _, _, _ = merge_sources(dumps, kind, warnings)
+    return {strid: (row.get(key) or "").strip() for strid, row in recs.items()}
+
+
 def build_body_parts(dumps: Path, warnings: list[str]) -> dict[str, str]:
     """strid de LOCATIONAL_DAMAGE -> clave de cobertura."""
+    names = merged_lookup(dumps, "parts", "name", warnings)
     table = {}
-    for row in read_csv(dumps / "type_16.csv"):
-        key = BODY_PART.get(row["name"])
+    for strid, name in names.items():
+        key = BODY_PART.get(name)
         if key:
-            table[row["strid"]] = key
+            table[strid] = key
         else:
-            warnings.append(f"parte del cuerpo sin mapear: {row['name']!r} ({row['strid']})")
+            warnings.append(f"parte del cuerpo sin mapear: {name!r} ({strid})")
     return table
 
 
-def build_races(dumps: Path) -> dict[str, str]:
+def build_races(dumps: Path, warnings: list[str]) -> dict[str, str]:
     """strid de RACE -> nombre ('17-gamedata.quack' -> 'Human')."""
-    path = dumps / "type_7.csv"
-    if not path.exists():
-        return {}
-    return {row["strid"]: row["name"] for row in read_csv(path)}
+    return merged_lookup(dumps, "races", "name", warnings)
 
 
+# --- Registros -> entradas del JSON ----------------------------------------
 def coverage_of(raw: str, parts: dict[str, str], name: str,
                 warnings: list[str]) -> dict[str, int]:
     cov = {}
@@ -173,13 +250,22 @@ def coverage_groups(cov: dict[str, int]) -> dict[str, int]:
     }
 
 
+def weapon_category(skill: int, name: str, warnings: list[str]) -> str:
+    cat = WEAPON_CATEGORY.get(skill)
+    if cat:
+        return cat
+    # 9+ = juegos de ataque de animales/robots: no hay enum documentado, se
+    # emite el numero crudo en vez de inventar un nombre.
+    if skill >= 9:
+        return f"attack_{skill}"
+    warnings.append(f"arma {name!r}: long.skill category={skill} sin mapear")
+    return f"unknown_{skill}"
+
+
 def weapon_entry(row: dict, warnings: list[str]) -> dict:
-    name = row["name"]
+    name = (row.get("name") or "").strip()
     skill = integer(row, "long.skill category")
-    category = WEAPON_CATEGORY.get(skill)
-    if category is None:
-        category = f"unknown_{skill}"
-        warnings.append(f"arma {name!r}: long.skill category={skill} sin mapear")
+    category = weapon_category(skill, name, warnings)
     weight = num(row, "float.weight kg")
     return {
         "id": slug(name),
@@ -204,7 +290,7 @@ def weapon_entry(row: dict, warnings: list[str]) -> dict:
         "armour_penetration": num(row, "float.armour penetration"),
         "bleed_mult": num(row, "float.bleed mult", 1.0),
         "min_cut_mult": num(row, "float.min cut damage mult", 1.0),
-        "can_block": row["bool.can block"] == "1",
+        "can_block": row.get("bool.can block") == "1",
         "material": integer(row, "long.material"),
         "material_cost": integer(row, "long.material cost"),
     }
@@ -212,7 +298,7 @@ def weapon_entry(row: dict, warnings: list[str]) -> dict:
 
 def armour_entry(row: dict, parts: dict[str, str], races_by_id: dict[str, str],
                  warnings: list[str]) -> dict:
-    name = row["name"]
+    name = (row.get("name") or "").strip()
     cov = coverage_of(row.get("ref.part coverage", ""), parts, name, warnings)
     slot_raw = integer(row, "long.slot")
     slot = ARMOUR_SLOT.get(slot_raw)
@@ -245,7 +331,7 @@ def armour_entry(row: dict, parts: dict[str, str], races_by_id: dict[str, str],
         "hardness": num(row, "float.hardness"),
         "armour_class": ARMOUR_CLASS.get(cls, f"unknown_{cls}"),
         "class_raw": cls,
-        "class_label": row.get("string.class name", "").strip(),
+        "class_label": (row.get("string.class name") or "").strip(),
         "material_type": MATERIAL_TYPE.get(mat, f"unknown_{mat}"),
         "material_raw": mat,
         "level_bonus": integer(row, "long.level bonus"),
@@ -257,11 +343,42 @@ def armour_entry(row: dict, parts: dict[str, str], races_by_id: dict[str, str],
         "combat_speed_mult": num(row, "float.combat speed mult", 1.0),
         "stealth_mult": num(row, "float.stealth mult", 1.0),
         "combat_skill_bonus": integer(row, "long.combat skill bonus"),
-        "is_locked": row["bool.is locked"] == "1",
+        "is_locked": row.get("bool.is locked") == "1",
         "lock_level": integer(row, "long.lock level"),
         "races": races,
         "stigma": integer(row, "long.stigma"),
     }
+
+
+def patched_by_source(patched: dict[str, list[str]]) -> dict[str, int]:
+    """Cuantos registros parcheo cada mod (un registro puede contar en dos)."""
+    counter: Counter = Counter()
+    for sources in patched.values():
+        for src in sources:
+            counter[src] += 1
+    return {src: counter.get(src, 0) for src in SOURCES}
+
+
+def unique_ids(entries: list[dict], warnings: list[str], label: str) -> None:
+    """Resuelve ids repetidos de forma determinista (por strid) en el sitio."""
+    by_slug: dict[str, list[dict]] = {}
+    for e in entries:
+        by_slug.setdefault(e["id"], []).append(e)
+    taken = set(by_slug)
+    for base_slug, group in by_slug.items():
+        if len(group) == 1:
+            continue
+        group.sort(key=lambda e: e["strid"])
+        for i, e in enumerate(group[1:], start=2):
+            new = f"{base_slug}_{i}"
+            while new in taken:
+                i += 1
+                new = f"{base_slug}_{i}"
+            taken.add(new)
+            warnings.append(
+                f"{label}: nombre repetido {e['name']!r} ({e['strid']}) -> id {new!r}"
+            )
+            e["id"] = new
 
 
 def write_json(path: Path, payload: dict) -> None:
@@ -270,12 +387,18 @@ def write_json(path: Path, payload: dict) -> None:
     path.write_text(text + "\n", encoding="utf-8")
 
 
+def build_block(dumps: Path, kind: str, warnings: list[str]):
+    """Merge + entradas de las dos listas; devuelve todo lo que va a `meta`."""
+    recs, origin, patched, skipped = merge_sources(dumps, kind, warnings)
+    return recs, origin, patched, skipped
+
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     dumps = root / "re" / "kenshi" / "dumps"
     out = root / "game" / "data"
 
-    for need in ("weapons.csv", "type_3.csv", "type_16.csv"):
+    for need in ("weapons.csv", "type_3.csv", "type_16.csv", "type_7.csv"):
         if not (dumps / need).exists():
             print(f"ERROR: falta {dumps / need}")
             print("       los volcados no van en git; ver docs/kenshi-datos.md")
@@ -283,17 +406,16 @@ def main() -> int:
 
     warnings: list[str] = []
     parts = build_body_parts(dumps, warnings)
-    races_by_id = build_races(dumps)
+    races_by_id = build_races(dumps, warnings)
 
-    weapons = [weapon_entry(r, warnings) for r in read_csv(dumps / "weapons.csv")]
-    armors = [armour_entry(r, parts, races_by_id, warnings)
-              for r in read_csv(dumps / "type_3.csv")]
+    wrecs, worigin, wpatched, wskipped = merge_sources(dumps, "weapons", warnings)
+    arecs, aorigin, apatched, askipped = merge_sources(dumps, "armour", warnings)
 
-    for label, rows in (("arma", weapons), ("armadura", armors)):
-        dupes = [k for k, v in Counter(r["id"] for r in rows).items() if v > 1]
-        if dupes:
-            print(f"ERROR: ids duplicados en {label}: {dupes}")
-            return 2
+    weapons = [weapon_entry(r, warnings) for r in wrecs.values()]
+    armors = [armour_entry(r, parts, races_by_id, warnings) for r in arecs.values()]
+
+    unique_ids(weapons, warnings, "weapons.json")
+    unique_ids(armors, warnings, "armors.json")
 
     weapons.sort(key=lambda r: r["id"])
     armors.sort(key=lambda r: r["id"])
@@ -301,16 +423,41 @@ def main() -> int:
     by_cat = Counter(r["category"] for r in weapons)
     by_slot = Counter(r["slot"] for r in armors)
     by_kind = Counter(r["kind"] for r in armors)
+    by_class = Counter(r["armour_class"] for r in armors)
+
+    merge_meta = {
+        "order": list(SOURCES),
+        "rule": "por strid, campo a campo; un campo vacio no sobrescribe",
+        "files": {
+            "weapons": [p.relative_to(root).as_posix() for _, p in source_paths(dumps, "weapons")],
+            "armors": [p.relative_to(root).as_posix() for _, p in source_paths(dumps, "armour")],
+            "parts": (dumps / FILE_OF["parts"]).relative_to(root).as_posix(),
+            "races": (dumps / FILE_OF["races"]).relative_to(root).as_posix(),
+        },
+        "weapons": {
+            "patched_by_mods": len(wpatched),
+            "patched_by_source": patched_by_source(wpatched),
+            "skipped": wskipped,
+        },
+        "armors": {
+            "patched_by_mods": len(apatched),
+            "patched_by_two_mods": sum(1 for v in apatched.values() if len(v) > 1),
+            "patched_by_source": patched_by_source(apatched),
+            "skipped": askipped,
+        },
+    }
 
     weapons_doc = {
         "meta": {
-            "version": 1,
+            "version": 2,
             "generated_by": "scripts/export_equipment_json.py",
-            "source": "re/kenshi/dumps/weapons.csv (typecode 2 = WEAPON, gamedata.base)",
+            "source": "re/kenshi/dumps/weapons.csv (typecode 2) + mods; fusionado por strid",
+            "merge": merge_meta,
             "counts": {
                 "total": len(weapons),
                 "playable": sum(1 for r in weapons if r["playable"]),
                 "by_category": dict(sorted(by_cat.items())),
+                "by_source": {s: sum(1 for v in worigin.values() if v == s) for s in SOURCES},
             },
             "derived_fields": {
                 "strength_required": (
@@ -323,6 +470,7 @@ def main() -> int:
                 "reach = long.length del FCS ('maximum reach'), en unidades del juego sin escala verificada",
                 "el volcado no trae empunadura (1 o 2 manos): depende de la tecnica (combat.json flags.one_handed)",
                 "la calidad (Rusted Junk..Edgewalkers) vive en type_51.csv y no esta aplicada aqui",
+                "category attack_<n> = juego de ataque de animales/robots (skill_category crudo)",
                 "no se copian las descripciones de Kenshi: son texto del juego y el repo es publico",
             ],
         },
@@ -331,13 +479,16 @@ def main() -> int:
 
     armors_doc = {
         "meta": {
-            "version": 1,
+            "version": 2,
             "generated_by": "scripts/export_equipment_json.py",
-            "source": "re/kenshi/dumps/type_3.csv (typecode 3 = ARMOUR/CLOTHING; base + 5 mods)",
+            "source": "re/kenshi/dumps/type_3.csv (typecode 3) + mods; fusionado por strid",
+            "merge": merge_meta,
             "counts": {
                 "total": len(armors),
                 "by_kind": dict(sorted(by_kind.items())),
                 "by_slot": dict(sorted(by_slot.items())),
+                "by_class": dict(sorted(by_class.items())),
+                "by_source": {s: sum(1 for v in aorigin.values() if v == s) for s in SOURCES},
             },
             "derived_fields": {
                 "coverage_groups": "maximo por zona de coverage (brazos y piernas toman el lado mayor)",
@@ -358,10 +509,15 @@ def main() -> int:
 
     print(f"{len(weapons)} armas -> {out / 'weapons.json'}")
     print("  por categoria:", ", ".join(f"{k}={v}" for k, v in sorted(by_cat.items())))
-    print(f"  jugables: {weapons_doc['meta']['counts']['playable']}")
+    print("  jugables:", weapons_doc["meta"]["counts"]["playable"],
+          "| por fuente:", weapons_doc["meta"]["counts"]["by_source"],
+          f"| parcheadas por mods: {len(wpatched)}")
     print(f"{len(armors)} armaduras -> {out / 'armors.json'}")
     print("  por tipo:", ", ".join(f"{k}={v}" for k, v in sorted(by_kind.items())))
     print("  por slot:", ", ".join(f"{k}={v}" for k, v in sorted(by_slot.items())))
+    print("  por clase:", ", ".join(f"{k}={v}" for k, v in sorted(by_class.items())),
+          "| por fuente:", armors_doc["meta"]["counts"]["by_source"],
+          f"| parcheadas por mods: {len(apatched)}")
     if warnings:
         print(f"AVISOS ({len(warnings)}):")
         for w in warnings:
