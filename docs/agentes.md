@@ -50,8 +50,19 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 
 | Fecha/hora | Carril | Estado |
 |---|---|---|
+| 2026-11-29 09:00 | B | worktree `C:\Users\Usuario\Desktop\apokalishit-b` (rama `lane-b`, commit `e59dcc6`) creado y limpio; dumps copiados |
 | 2026-11-29 08:55 | A | **en vuelo**: clip de cuerpo (torso + piernas) en `bone_clip.gd`; sondas `_probe_*.gd` sin commitear. No tocar. |
-| 2026-11-29 08:55 | B | libre; primer objetivo propuesto: armas/armaduras + fórmula de daño (M1) |
+
+## Datos de trabajo en `lane-b`
+
+`re/kenshi/dumps` (75 archivos, 7,8 MB) está **copiado** dentro del worktree, no
+enlazado: puedes leerlo y regenerarlo sin tocar el carril A. Los binarios de
+Kenshi no se copian; el análisis ya vive en el proyecto Ghidra del MCP (8765).
+
+Si necesitas correr Godot en `lane-b`, primero genera su caché con
+`godot --headless --editor --path game --quit` **dentro del worktree**: cada
+worktree tiene su propio `.godot` y no interfiere con el editor del carril A.
+No lo corras a la vez que el otro carril si el editor está abierto en el suyo.
 
 `main` = `c8a751d`, 5 suites headless en verde, empujado a
 `https://github.com/CamiloInDev/Apokalishit`.
