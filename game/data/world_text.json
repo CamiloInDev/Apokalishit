@@ -1,0 +1,872 @@
+{
+  "meta": {
+    "version": 1,
+    "id": "colombia_texto_propio",
+    "name": "Colombian Post-Apocalñlipse - pack de texto propio por facción y contexto",
+    "fecha": "2026-11-29",
+    "generated_by": "agente BD (carril texto colombiano)",
+    "source": "docs/m3-colombia.md + game/data/world_theme.json; estructura de game/data/dialogue.json (sin su texto)",
+    "legal": "Obra original. Sin texto, nombres ni frases de Kenshi; sin marcas, equipos, religiones, partidos ni bandas reales.",
+    "language": "es-CO",
+    "contexts": [
+      "greeting",
+      "threat",
+      "trade",
+      "rumor",
+      "surrender",
+      "taunt"
+    ],
+    "placeholders": [
+      "{player}",
+      "{town}",
+      "{faction}",
+      "{item}"
+    ],
+    "roles": [
+      "penitente",
+      "predicador",
+      "punki",
+      "tecnico",
+      "barrista",
+      "cantor",
+      "mantenedor",
+      "comerciante",
+      "arriero",
+      "rivereno",
+      "campesino",
+      "oficial",
+      "recaudador",
+      "herrero",
+      "curandera",
+      "pescador",
+      "botanico",
+      "mensajero",
+      "llanero",
+      "jinete"
+    ],
+    "counts": {
+      "factions": 12,
+      "contexts": 6,
+      "lines": 504,
+      "per_faction": 42,
+      "per_context": 7
+    },
+    "per_context": {
+      "min": 6,
+      "max": 8
+    },
+    "line_length": {
+      "min": 20,
+      "max": 190
+    },
+    "mapping": {
+      "status": "propuesta_no_cableada",
+      "note": "NpcTalk sigue devolviendo metadatos y la frase la pondrá esta capa; no hay código que la lea todavía.",
+      "key": "facción + contexto + hash corto del id de línea, para que el mismo nodo diga siempre lo mismo",
+      "context_source": {
+        "greeting": "primer contacto: relación >= 0 y el nodo no trae efectos ni marcas de enemistad",
+        "threat": "relación < 0 antes del golpe: nodo con condición de enemistad o con efecto de agresión",
+        "trade": "PNJ con rol de vendedor o línea con refs.give_item / target_has_item",
+        "rumor": "línea con world_state[] o refs.in_town_of y sin efectos aplicables",
+        "surrender": "nodo con efecto medido de rendición o de retirada; también vida baja del que habla",
+        "taunt": "combate en curso, sin efectos: provocación de la facción mientras hay slots ocupados"
+      },
+      "caveat": "los nombres de efectos y condiciones se validan contra game/data/dialogue_enums.json antes de cablear; aquí no se afirma ninguno."
+    },
+    "rules": [
+      "Una línea pertenece a una facción y a un contexto; no se reutiliza en otra facción.",
+      "Placeholders solo cuatro: {player}, {town}, {faction}, {item}.",
+      "Nada de marcas, equipos, religiones, partidos ni bandas reales; nada de texto de Kenshi.",
+      "Tono serio y realista: la oralidad colombiana se imita sin caricatura.",
+      "La identidad es la facción, no la raza: ninguna línea describe cuerpos ni etnias.",
+      "El texto es ficción propia; los topónimos siguen las reglas de docs/m3-colombia.md sección 1.3."
+    ],
+    "notes": [
+      "Los contextos surrender y taunt son del que habla: surrender cubre pedir o conceder cuartel; taunt provoca en combate sin insultar a colectivos reales.",
+      "El pack no sustituye dialogue.json: lo viste cuando exista el cableado.",
+      "Validación: python scripts/validate_text.py"
+    ]
+  },
+  "factions": {
+    "procesion_del_clavo": {
+      "name": "Los Velados",
+      "region": "andina",
+      "voice": "Lento, litúrgico y vecinal: la deuda, la reliquia y el peso. No grita ni amenaza de más; cuando purga, lo anuncia.",
+      "roles": [
+        "penitente",
+        "predicador"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día, {player}. Aquí se entra despacio y se habla bajo: la reliquia está de luto.",
+          "Si viene a rezar, arrodíllese. Si viene a mirar, quítese el sombrero.",
+          "Nadie lo va a recibir con la mano abierta; esta casa cuenta primero y saluda después.",
+          "Usted llega con sed. El agua es del pozo común, pero la oración se paga.",
+          "¿Trae guantes? Todo lo que se toca aquí se toca con guante, {player}.",
+          "El camino a {town} está abierto y ardiendo. Pase, que el polvo se le quita adentro.",
+          "No pregunte por los que no están: hoy la procesión va corta y el clavo pesa."
+        ],
+        "threat": [
+          "Un paso más y le enseño por qué la cadena no necesita filo.",
+          "No lo voy a amenazar dos veces, {player}. La primera fue la campana.",
+          "Su cuenta con nosotros ya está vencida; el cobro lo hace el machete.",
+          "Aquí no se negocia el paso. Se pide de rodillas o se pelea de pie.",
+          "Saque lo que traiga, pero no toque el altar. Lo demás se lo perdono.",
+          "El que levanta la mano contra un velado levanta la mano contra la procesión entera.",
+          "Váyase por donde vino y rece para que no lo alcance la penitencia."
+        ],
+        "trade": [
+          "La sal se paga al peso, y el peso lo pone el que la carga.",
+          "Doy cera y clavo por {item}; lo demás lo cobra la Contaduría y no es mi culpa.",
+          "No le fío ni un puñado, {player}. Nuestro libro no presta: anota la deuda y la reza.",
+          "Este machete bendijo tres entierros. Vale doce sal y el oficio se cobra aparte.",
+          "Compramos grano, tela morada y clavos. Si trae clavos, tiene entrada.",
+          "Pago puesto y sello en la feria; si me roban, pierdo el paso, no la mano.",
+          "El diezmo no es propina: es lo que la casa come cuando la Mancha sube."
+        ],
+        "rumor": [
+          "Dicen que la Mancha ya mordió el monocultivo de arriba. Aquí se sabe desde hace un mes.",
+          "Los Faros prometen frío y cobran la mitad de la cosecha. Nosotros prometemos otra cosa.",
+          "En {town} hay una niña que salió de la Mancha sin marcas. La Contaduría ya mandó a contarla.",
+          "El Consejo de Aguas abrió compuerta sin junta. Cuando el río baje, van a saber quién fue.",
+          "Los de {faction} andan pintando el arco. Dicen que es su casa grande; para nosotros es un ídolo.",
+          "Una cuadrilla de Tóxicos soldó la radio del mercado. Ahora el mercado oye la ciudad que no se apagó.",
+          "La reliquia del mes es un reloj que se paró a las once. Nadie lo ha tocado desde entonces."
+        ],
+        "surrender": [
+          "Basta. Suelte el fierro y arrodíllese; la casa no mata al que se rinde delante de todos.",
+          "Ya está, hermano. Lo que queda de mí no vale un tiro; déjeme rezar y me voy.",
+          "No pido perdón: pido cuartel. Son cosas distintas y usted lo sabe, {player}.",
+          "Se acabó la fuerza. Acepto la cadena y el ayuno; el juicio no me toca a mí.",
+          "Si me deja ir, le debo una penitencia y la voy a pagar donde me vean.",
+          "Nosotros no huimos, pero hoy tampoco avanzamos. Quédese con el paso.",
+          "Recojo mi gente y me voy por la quebrada. No vuelva a {town} con el arma en la mano."
+        ],
+        "taunt": [
+          "¿Eso es todo, {player}? Mi abuela golpeaba más duro y con las dos manos atadas.",
+          "Mucho sello y ningún filo, como los de la aduana.",
+          "La cadena se arrastra, no se lanza. Aprenda y a lo mejor llega vivo al domingo.",
+          "Se le nota el miedo en la muñeca. Rece, que de algo sirve.",
+          "La cadena ya marcó a {faction}. Sus nombres están en el libro de la casa.",
+          "No le tengo rabia, {player}. Le tengo lástima, y la lástima también cobra.",
+          "Venga, que la procesión no espera y su nombre ya va en la lista."
+        ]
+      }
+    },
+    "cortocircuito": {
+      "name": "Los Tóxicos",
+      "region": "andina",
+      "voice": "Rápido, técnico y de taller: cable, carga y asamblea. Sin jefe al que jurar; humor seco y desconfianza del sello.",
+      "roles": [
+        "punki",
+        "tecnico"
+      ],
+      "lines": {
+        "greeting": [
+          "Baje la voz, que estamos soldando. ¿Qué se le ofrece, {player}?",
+          "Si viene a comprar, espere el turno. Si viene a arreglar, pague la mitad antes.",
+          "No hay jefe aquí, parce, así que no me pida permiso: pida la herramienta.",
+          "Entre, pero no toque el banco: lo que está caliente quema y lo que está frío se roba.",
+          "¿Trae cable? Con cable se entra a cualquier parte, hasta a {town}.",
+          "Nosotros abrimos lo que la aduana cierra. Si eso le sirve, siga.",
+          "La careta se la presto; el ojo no lo presta nadie."
+        ],
+        "threat": [
+          "Toque ese tablero y le suelto el soplete en la cara, sin aviso.",
+          "Usted no jura lealtad a nadie, ¿cierto? Entonces tampoco espere que alguien lo defienda.",
+          "La asamblea ya decidió: si vuelve a {town}, vuelve sin dientes.",
+          "Nosotros no matamos por gusto, pero el que cobra el paso se lleva lo suyo.",
+          "Un tubo con clavos no necesita carga. Piénselo, {player}.",
+          "Si trae la aduana detrás, se va con ella. Aquí no escondemos sellos.",
+          "Le doy hasta que cuente tres. Y no cuento despacio."
+        ],
+        "trade": [
+          "La batería está cargada a doce; se la dejo en diez y me trae el casco después.",
+          "Tres brazas de cobre por el machete, y no me regatee que el cobre está escaso.",
+          "Reparación de radio: una sal y usted escucha lo que quiera. Partes de contrabando: otra cosa.",
+          "Cambio {item} por azufre, cable o alcohol. Papel no, papel no vale nada aquí.",
+          "No fío. La cuenta de la Contaduría ya nos costó un taller entero.",
+          "El alcohol lo destilo yo y no le voy a decir de qué. Beba o no beba.",
+          "Compro chatarra y vendo filo en la feria. Traiga chatarra y hablamos."
+        ],
+        "rumor": [
+          "La radio alcanzó la ciudad donde la luz nunca se fue. No la encendemos porque la aduana escucha.",
+          "Los Faros dicen que el nodo de {town} se cae en dos meses. Nosotros tenemos el repuesto y no se lo vamos a dar.",
+          "La Contaduría está comprando cables por peso. Algo grande están armando.",
+          "Los Velados quemaron un taller en la subida. Dicen que la chispa es blasfemia.",
+          "La Barra ya tiene la tribuna, pero el arco está partido por la mitad y nadie lo remienda.",
+          "Vi pasar a {faction} con dos mulas y sin escolta. O van de feria o van de robo.",
+          "El transformador de la posta tiene un bobinado que ya no se fabrica. Se lo cambio a los Faros por agua."
+        ],
+        "surrender": [
+          "Listo, listo. Suelto el tubo. No me voy a morir por un tablero.",
+          "Me rindo, pero no le juro nada. Eso no se lo doy a nadie.",
+          "Queda el taller, queda el cable. Yo me voy por el caño y no vuelvo.",
+          "Me cogió mal parado, {player}. La próxima es en asamblea y con gente.",
+          "No me deje seco: le arreglo la bomba de {town} y quedamos en paz.",
+          "Ya está. La careta se la dejo; el nombre no.",
+          "Nos vemos en la feria. Ahí no se pelea, y ahí cobro."
+        ],
+        "taunt": [
+          "Usted pelea como el manual del taller: paso a paso y sin corriente.",
+          "¿Tanto fierro para tan poca carga, {player}?",
+          "La aduana pega más duro y hasta ella se cansa.",
+          "Ese cable se le va a enredar en el orgullo.",
+          "Un casco de {faction} no aguanta un soplete. Compruébelo si quiere.",
+          "Cuando termine esto le vendo el repuesto del brazo.",
+          "Soplete, tubo o corriente: escoja cómo quiere quedar."
+        ]
+      }
+    },
+    "arco_quemado": {
+      "name": "La Banda del Sur",
+      "region": "caribe",
+      "voice": "De tribuna y puerto: alarga, tutea y defiende el arco cantando. La lealtad no es chiste; la amenaza llega sin grito.",
+      "roles": [
+        "barrista",
+        "cantor"
+      ],
+      "lines": {
+        "greeting": [
+          "Oíste, {player}: aquí se entra por la puerta del frente y se saluda al arco primero.",
+          "¿Vienes a cantar o vienes a mirar? Porque mirar sin cantar se paga.",
+          "Bienvenido a la tribuna, pero no te me acerques al trapo sin permiso.",
+          "Somos la barra del arco quemado: no jugamos, cantamos, y eso es un trabajo.",
+          "Si vienes de {town}, ya sabes la regla: se pisa el arco con cántico o no se pisa.",
+          "Estás flaco, hermano. Siéntate, que aquí se come cuando hay y se aguanta cuando no.",
+          "La ciudad se quemó una vez y la barra se quedó. Eso te dice quién aguanta."
+        ],
+        "threat": [
+          "Un paso al arco y te va la cadena por la cara, sin cántico y sin aviso.",
+          "El que cruza la tribuna sin cantar la está invadiendo, {player}. Y eso no se aguanta.",
+          "Traes gente de {faction} en la boca. Aquí eso se paga con sangre o con trapo.",
+          "No perseguimos lejos, pero al que se queda lo alcanzamos.",
+          "Vete de {town} antes de la tanda. Después ya no respondo por los muchachos.",
+          "La aduana nos quiere quietos. Quietos no cantamos, y sin cantar no somos nadie.",
+          "Si vuelves con el casco de otra barra, vuelves sin casco."
+        ],
+        "trade": [
+          "La seguridad del evento se cobra aparte: dos sal por puesto y nadie te toca.",
+          "Cerveza de maíz, bien fría si hay hielo y tibia si no. Tres puñados la botella.",
+          "La camiseta la pintamos a mano. Trae tela y sale más barata, {player}.",
+          "Cobramos la tribuna a los vendedores; el que no paga vende en la calle.",
+          "Por {item} te doy pintura o cerveza. Plata no manejamos mucho.",
+          "Compramos tela y comida en la feria. El trapo no se vende, ni por {item}.",
+          "Nosotros ponemos la gente para cargar y para cuidar. Eso vale."
+        ],
+        "rumor": [
+          "La Contaduría quiere tumbar el arco para hacer aduana. Antes lo quemamos nosotros.",
+          "Los Velados vienen a rezar al estadio. Dicen que el arco es un ídolo; nosotros decimos que es casa.",
+          "Los Tóxicos tienen la radio buena. Si la prenden, la ciudad que no se apagó nos va a oír cantar.",
+          "En {town} hay una barra nueva que canta desafinado y cobra barato. Eso se arregla en la tanda.",
+          "El que mandó quemar el estadio el año doce todavía vive. Nadie dice el nombre.",
+          "Los Salineros pasan con sal y con gente. La gente también paga flete.",
+          "Dicen que en {faction} están reclutando en la costa. Barra que se vende no vuelve."
+        ],
+        "surrender": [
+          "Ya, ya. Suelto la cadena. Una tribuna no vale una vida.",
+          "Perdimos la tanda. Nos vamos callados y no volvemos hasta el mes que viene.",
+          "Me rindo, pero el arco no lo toca nadie. Eso no entra en el trato, {player}.",
+          "Nos quedamos sin gente. Quédense con la tribuna; cuando vuelva la cobro.",
+          "No me quites el trapo. Todo lo demás se puede hablar.",
+          "Me voy de {town} hoy mismo. Aquí ya no canto.",
+          "Que conste que aguantamos hasta el final."
+        ],
+        "taunt": [
+          "¿Eso es pelear, {player}? No sea bobo: mi barra canta más duro que eso.",
+          "Pegas como el que paga para entrar y se queja del precio.",
+          "Pregúntele a {faction} cómo se canta con la boca rota.",
+          "Al arco se llega cantando o no se llega.",
+          "Cuando caigas, te cantamos el nombre. Es lo menos que se hace.",
+          "Mucha aduana y poco filo, {player}.",
+          "Vamos a ver si aguantas la tanda. Yo aguanto desde el año doce."
+        ]
+      }
+    },
+    "los_faros": {
+      "name": "Los Faros",
+      "region": "andina",
+      "voice": "Técnico y contractual: mide, anota y no vende milagros. Preciso, seco, con moral de servicio y sin sermón.",
+      "roles": [
+        "mantenedor",
+        "tecnico"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día. Si viene por luz, muestre la libreta; si viene por frío, haga la fila.",
+          "Aquí no se regala nada, pero tampoco se cobra dos veces. Siéntese, {player}.",
+          "La posta de {town} está abierta hasta que se acabe la carga. Después, no.",
+          "Soy técnico, no sacerdote. Le explico lo que mida y lo que no, no lo que crea.",
+          "El contrato es sagrado en esta casa: quien prende una lámpara responde por ella.",
+          "Pase y no toque el tablero. El cobre está pelado y usted no es el que paga.",
+          "¿Trae libreta? Sin libreta no hay servicio, aunque traiga la sal en la mano."
+        ],
+        "threat": [
+          "Corte esa luz y le corto el agua. Aquí las deudas se cobran en servicio.",
+          "El que toca un nodo ajeno se hace responsable de un hospital, {player}. Piénselo.",
+          "No tengo fusiles, tengo llave de tubo. Y a esta distancia alcanza.",
+          "Si en {faction} mueven el contador otra vez, la posta de {town} se apaga para todos.",
+          "Le doy una advertencia escrita. La segunda la da el bastón.",
+          "Usted no sabe lo que cuesta un repuesto. Yo sí, y se lo voy a cobrar.",
+          "Apague esa soldadura o apague la casa. Escoja."
+        ],
+        "trade": [
+          "Una carga completa son dos sal y la mitad de la cosecha. No bajo el precio.",
+          "Vendo frío por día, no por hora. Si se le daña la carne, no es mi culpa.",
+          "Compro cobre, carbón y repuestos. El cobre se paga al peso de la libreta.",
+          "Una carga de batería por {item}. La batería no se fía.",
+          "El contrato dice una cosa y la boca dice otra. Manda el contrato, {player}.",
+          "Si trae un regulador, le hago precio. Si trae promesas, le hago fila.",
+          "La mitad de la cosecha es cara hasta que se le daña la primera cosecha."
+        ],
+        "rumor": [
+          "El nodo de {town} pierde carga desde el invierno. Si no llega el repuesto, se apaga en dos meses.",
+          "La Contaduría quiere declarar la luz deuda pública. Eso significa que la deuda sube y la luz baja.",
+          "Los Cortocircuito tienen el bobinado que necesito y no lo venden. Prefieren que se apague.",
+          "En la capital vieja hay un cuaderno con el mapa de la red. Nadie sabe dónde quedó.",
+          "La Mancha no se detiene con luz, pero con frío se puede guardar la semilla.",
+          "Los Terrazos dicen que el agua y el sol no se cobran. Tienen razón y aun así hay que pagar el cobre.",
+          "El Consejo de Aguas nos debe tres cargas y no ha levantado la mano para pagarlas."
+        ],
+        "surrender": [
+          "Me rindo. Suelte el bastón y le entrego la llave del nodo.",
+          "No voy a pelear por un tablero. La posta queda abierta y la libreta queda aquí.",
+          "Si me deja ir, le dejo el contrato firmado. Vale más que yo, {player}.",
+          "Ya está. La carga se acabó antes que la pelea.",
+          "Basta. Que quede en acta: no corté la luz de nadie.",
+          "Me voy de {town} con las herramientas. El nodo se queda sin técnico y eso lo van a sentir.",
+          "La libreta se queda conmigo. Sin libreta no puedo volver a trabajar."
+        ],
+        "taunt": [
+          "Usted pelea sin medir. Yo mido hasta cuándo aguanta la carga, {player}.",
+          "Fuerza sin mantenimiento: así se quema un motor.",
+          "Un cable cortado por {faction} sigue en la libreta, sin pagar.",
+          "El cobre pelado no avisa. Usted tampoco.",
+          "Si me rompe el brazo, {town} se queda sin frío. Usted verá.",
+          "Pelea como una lámpara sin regulador: un rato y se apaga.",
+          "Apúrese, que la posta cierra a las seis."
+        ]
+      }
+    },
+    "los_salineros": {
+      "name": "Los Salineros",
+      "region": "caribe",
+      "voice": "Comerciante y de ruta: cortés, tutea y cobra el flete. Neutral por negocio, no por miedo; el paso vale más que la sangre.",
+      "roles": [
+        "comerciante",
+        "arriero"
+      ],
+      "lines": {
+        "greeting": [
+          "A la orden, {player}. Aquí se compra, se vende y no se pregunta de dónde viene el peso.",
+          "Bienvenido a la ruta. Si trae carga, la pesamos; si trae pleito, lo dejamos en la puerta.",
+          "En la feria nadie entra armado. Guarde el machete y hablemos.",
+          "Somos Salineros: el camino es de quien lo camina y el flete se paga.",
+          "¿Va para {town}? Salgo mañana con las mulas y todavía hay puesto.",
+          "No le voy a decir que no a un negocio, pero tampoco le voy a decir que sí gratis.",
+          "Siéntese, tome agua. Después hablamos de precio, que el precio no se corre."
+        ],
+        "threat": [
+          "Robar en feria es perder el paso. Y sin paso, usted no va a ninguna parte, {player}.",
+          "No tengo ejército, tengo la ruta. Ciérreme la ruta y verá cuánta gente le cobra.",
+          "El que no paga el flete no llega. Así de simple.",
+          "Si alguien de {faction} toca la caravana, no vuelve a comprar sal en ningún puerto.",
+          "Le doy una advertencia de comerciante: la próxima le sale cara.",
+          "Aquí no se mata por sal. Pero tampoco se regala.",
+          "Saque el arma y pierde el crédito. Sin crédito no hay viaje."
+        ],
+        "trade": [
+          "Sal limpia, pan de un kilo. Es el jornal de un día y no ha bajado en sesenta años.",
+          "El flete sube con la crecida y con el paso. Hoy está caro, mañana no sé.",
+          "Le fío hasta {item}. La cuenta se paga en la próxima feria o se hereda.",
+          "Compro todo lo que se pueda mover, menos gente que no quiera moverse.",
+          "El machete vale tres brazas de cobre, y se lo llevo hasta {town} sin recargo.",
+          "El sello de la Contaduría se paga aparte. Yo solo cobro el puesto y la mula.",
+          "La feria es para arreglar deuda, comprar y hasta concertar matrimonio. Todo se paga."
+        ],
+        "rumor": [
+          "La caravana de {town} no llegó. Dicen que la crecida se llevó el playón y el playón se llevó las mulas.",
+          "La Contaduría subió el sello otra vez. Los Salineros lo pagamos y lo cobramos.",
+          "Los de {faction} están comprando sal a cualquier precio. Eso nunca es buena señal.",
+          "El paso del norte está cerrado por la Barra. Cobran tribuna hasta a las mulas.",
+          "En el mercado de paso hay un hombre vendiendo reliquias sin guante. Los Velados lo buscan.",
+          "Yo he cruzado el río con carga y con miedo, pero nunca con deuda. La deuda pesa más, mijo.",
+          "Dicen que hay un puerto donde la sal vale la mitad. Si es cierto, alguien está mintiendo."
+        ],
+        "surrender": [
+          "Ya está, ya está. Suelto el garrote. La carga es suya y el flete también.",
+          "Déjeme ir, {player}. Le doy el paso libre por un año.",
+          "Me rindo. Aquí no se pierde la vida por una mula.",
+          "Queda la caravana. Yo me voy a pie y no vuelvo a {town}.",
+          "Acepto. Pero deje que los muchachos se vayan; ellos solo cargan.",
+          "Le firmo la cuenta y me voy. En la feria no se cobra sangre.",
+          "Todo se puede negociar, hasta esto. Diga cuánto."
+        ],
+        "taunt": [
+          "Usted pelea como el que compra sin regatear: rápido y mal, {player}.",
+          "Qué prisa para un negocio que iba a salir caro igual.",
+          "De {faction} aprendí una cosa: se cobra por adelantado.",
+          "El machete de monte corta verde y corta seco.",
+          "Si me tumba, la caravana sigue. La ruta no se muere con nadie.",
+          "Apure, que tengo flete a las cinco.",
+          "Pegue fuerte, que el precio del golpe lo cobro después."
+        ]
+      }
+    },
+    "consejo_de_aguas": {
+      "name": "El Consejo de Aguas",
+      "region": "magdalena",
+      "voice": "De junta y compuerta: habla en plural, espera turno y vota. Lento a propósito; el río marca el reloj.",
+      "roles": [
+        "rivereno",
+        "pescador"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día. Si viene por el paso, espere la junta; si viene por agua, haga la fila.",
+          "Aquí no manda uno, manda la junta. Siéntese y espere su turno, {player}.",
+          "La compuerta de {town} está abierta hasta el mediodía. Después se cierra y nadie pasa.",
+          "El río no se manda: se escucha. Usted y yo vamos a escucharlo.",
+          "No pregunte quién manda; pregunte quién levantó la mano.",
+          "Pase, pero deje el machete en el clavijero. En la junta se entra sin filo.",
+          "Somos gente de vega. Lo que tenemos lo tenemos porque el río lo dejó."
+        ],
+        "threat": [
+          "Mueva esa compuerta sin junta y el pueblo se lo cobra, {player}.",
+          "El que abre solo, cierra solo. Y el que cierra solo se ahoga solo.",
+          "Tenemos canalete, arpón y paciencia. La paciencia es la que más duele.",
+          "Red en veda de {faction} y les cerramos el paso del río entero.",
+          "Le doy hasta que baje la crecida para que se vaya. Después no respondo.",
+          "Aquí las amenazas se hacen en junta y se votan. La mía ya está votada.",
+          "No amenazo: le informo la crecida. La crecida sí lo va a alcanzar."
+        ],
+        "trade": [
+          "Pescado salado y agua limpia. El agua no se vende; el envase y el flete sí.",
+          "El paso por la compuerta vale una sal por canoa y dos si va cargada.",
+          "Compramos madera, sal y hierro. Pagamos en pescado y en flete.",
+          "Le cambio {item} por una carga de vega. La vega no falla si el río se porta.",
+          "El puesto de la feria lo pagamos como todos. Ni rebaja pedimos ni la damos.",
+          "La cuenta de la Contaduría la firmamos, pero la leemos antes. Eso es todo.",
+          "Si trae red, se la remiendo. Si trae anzuelo, se lo cambio."
+        ],
+        "rumor": [
+          "La crecida de octubre viene adelantada. La vega de {town} ya está con agua hasta la rodilla.",
+          "Cobrar el agua como si la hubieran hecho: eso quiere la Contaduría. El río no acepta recibos.",
+          "Los Fundidores están comprando todo el hierro del puerto. El horno madre no se apaga por nada.",
+          "En la junta de arriba hay un hombre de {faction} levantando la mano. Eso no se había visto.",
+          "Los de la Barra cruzaron el río cantando y no pagaron flete. La próxima pagan doble.",
+          "El caimán del brazo muerto se comió un perro y dos anzuelos. Está grande este año.",
+          "Dicen que la Mancha ya está en la otra orilla. Si cruza el río, no hay compuerta que la pare."
+        ],
+        "surrender": [
+          "Suelto el arpón. La junta no pelea hasta la muerte por una canoa.",
+          "Me rindo. Que quede en el acta: perdí, y perdí en mi turno.",
+          "El paso queda abierto hasta que baje el agua.",
+          "No me quite la canoa, {player}. Sin canoa no llevo el pescado y el pueblo no come.",
+          "Esto se vota mañana en junta. Por hoy, el paso es suyo.",
+          "Me voy río abajo. Aquí no vuelvo hasta que cambie la junta.",
+          "La compuerta queda como está. Ni abierta ni cerrada: quieta."
+        ],
+        "taunt": [
+          "Nunca esperó una crecida, ¿cierto? Se le nota en la prisa.",
+          "Fuerza de uno, junta de ninguno.",
+          "Abrir la compuerta sin junta fue idea de {faction}. El río les contestó.",
+          "En el barro de la vega se hunden hasta los grandes.",
+          "Mañana la junta pone otro. Y otro. Y otro.",
+          "La marea no espera y usted tampoco debería.",
+          "La vega no se defiende sola: se defiende en junta."
+        ]
+      }
+    },
+    "los_terrazos": {
+      "name": "Los Terrazos",
+      "region": "andina",
+      "voice": "De terraza y semilla: mide, desconfía del papel y habla en comunidad. No alza la voz porque no le hace falta.",
+      "roles": [
+        "campesino",
+        "arriero"
+      ],
+      "lines": {
+        "greeting": [
+          "Buenos días, {player}. Pase, pero no pise la era: ahí se seca el maíz.",
+          "Aquí se saluda y se dice a qué viene. Después se ofrece algo.",
+          "Si viene de la ciudad, deje el papel en la puerta. Aquí se habla con la cara.",
+          "La terraza de arriba es de todos y de nadie. Se trabaja y se respeta.",
+          "¿Trae herramienta o trae cuento? Porque herramienta sí hay trabajo.",
+          "Siéntese en el banco, sumercé. El café está aguado pero es café.",
+          "Nosotros no somos muchos, pero la semilla es nuestra, {player}."
+        ],
+        "threat": [
+          "Toque la última semilla y se queda sin pan este invierno. Y nosotros también.",
+          "El que vende la semilla vende el hambre del año que viene, {player}.",
+          "Aquí no hay guardia, hay vecinos. Y los vecinos se acuerdan.",
+          "La cerca que pongan en {faction}, la bajamos con azadón.",
+          "Le aviso una vez: el camino de la terraza no es paso de nadie.",
+          "La Contaduría puede cobrar el papel. El papel no se come.",
+          "Por la cosecha sí peleamos; por gusto, no."
+        ],
+        "trade": [
+          "La papa se paga en sal, no en promesas. Una arroba por dos puñados.",
+          "Le vendo semilla de la buena, pero no la última. La última no tiene precio.",
+          "Compramos medicina, herramienta y sal. La medicina es lo que más se demora.",
+          "Doy lana o papa por {item}. El peso lo ponemos entre los dos.",
+          "No fío. Si le fío a uno, tengo que fiarle a todos.",
+          "Llevamos a la feria lo que sobra. Lo que falta no se lleva.",
+          "El sello de la Contaduría vale más que la carga. Por eso no lo pagamos."
+        ],
+        "rumor": [
+          "La Mancha entró al monocultivo de abajo. Si sube a la terraza, este pueblo se acaba.",
+          "Los Faros quieren la mitad de la cosecha por la luz. La mitad es mucho para el que siembra.",
+          "En {town} están vendiendo semilla que no germina. Alguien la está mezclando.",
+          "La Contaduría mandó un papel diciendo que la tierra tiene dueño. La tierra no dice nada.",
+          "Los Velados subieron al santuario con cera y con gente. Dicen que la niña ya es santa.",
+          "La quebrada cambió de cauce después del derrumbe. Hay que volver a medir el riego.",
+          "Los de {faction} pasaron pidiendo posada y pagaron con un cuento. No vuelven."
+        ],
+        "surrender": [
+          "Por un surco no peleo. Suelto el azadón.",
+          "Me rindo. La cosecha se la dejo, pero la semilla no.",
+          "No me haga esto, {player}: aquí todos nos conocemos y esto se va a saber.",
+          "Acepto. Me voy a la terraza alta y no bajo hasta la próxima siembra.",
+          "Queda el rancho y queda la herramienta. Me voy sin cargar nada.",
+          "El invierno se lo va a cobrar a usted, no a mí.",
+          "Me rindo. Y se lo digo sin vergüenza: pelear no es lo mío."
+        ],
+        "taunt": [
+          "Pelea como el que nunca cargó un bulto, {player}: de golpe y sin fondo.",
+          "Usted pega fuerte. El azadón también, y no se cansa.",
+          "La semilla de la nuestra que se llevaron en {faction} no germinó. No vuelven a pedir fiado.",
+          "El maíz no se defiende solo; por eso estamos nosotros.",
+          "Mañana siembro igual. Usted no.",
+          "Todavía hay luz para la última vuelta.",
+          "Mucha ciudad y poco aguante, {player}."
+        ]
+      }
+    },
+    "la_contaduria": {
+      "name": "La Contaduría",
+      "region": "andina",
+      "voice": "Burocrático y frío: plazo, recibo y sello. No insulta ni se enfada; cobra con cortesía y con escolta.",
+      "roles": [
+        "oficial",
+        "recaudador"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día. ¿Trae el recibo? Sin recibo no hay trámite, {player}.",
+          "Pase. La oficina atiende de seis a cuatro y no atiende después de un disturbio.",
+          "Estamos en {town} para registrar, no para conversar. Diga su asunto.",
+          "La Contaduría no odia a nadie: cobra. Es distinto y es más duradero.",
+          "Si viene a pagar, por aquí. Si viene a reclamar, por la misma fila.",
+          "El sello es la única ley escrita que queda. Cuesta y vale.",
+          "Tómese su tiempo. El plazo corre igual."
+        ],
+        "threat": [
+          "Tiene hasta el viernes. Después el cobro se hace con escolta, y la escolta cobra.",
+          "La deuda no se perdona sin recibo, {player}. Eso no es crueldad, es contabilidad.",
+          "El que rompe un sello rompe la única ley que lo protegía.",
+          "Si en {faction} no pagan el paso, se les cierra la ruta. Y la ruta es comida.",
+          "No mandamos ejército. Mandamos una cuenta, y después una escolta.",
+          "Le advierto con papeles: la próxima advertencia lleva firma y fecha.",
+          "Su nombre ya está en el libro. Que no pase al libro de morosos."
+        ],
+        "trade": [
+          "El sello de paso son dos sal y el registro una. La escolta se cotiza aparte.",
+          "Prestamos hasta diez sal con recargo del veinte. La cuenta se hereda, es la ley.",
+          "Compramos grano, papel y pólvora. La pólvora se paga en tiro, no en sal.",
+          "Legalidad por {item}. Es lo único que tenemos y lo vendemos bien.",
+          "El recibo es la prueba. Sin recibo, lo que usted diga no existió.",
+          "No regateamos: ajustamos. Es distinto y se nota en el libro.",
+          "Si paga hoy, le condono el recargo. Si paga mañana, se lo sumo."
+        ],
+        "rumor": [
+          "La renta de {town} lleva tres meses sin entrar. Alguien está cobrando y no está registrando.",
+          "La Procesión quiere declarar santa a una niña. Si no hay registro, la santidad no es legal.",
+          "Los Cortocircuito tienen una radio que alcanza la ciudad que no se apagó. Eso es contrabando de información.",
+          "El libro de la deuda vieja se quemó en el año doce. Por eso hay cuentas que nadie puede probar.",
+          "Los Fundidores son nuestro único aliado serio y aun así nos cobran el hierro al contado.",
+          "Tres cargas nos debe el Consejo de Aguas. La cuenta salió y nadie firma.",
+          "La Mancha sube y la gente se va. El que se va sin pagar deja la deuda en el libro."
+        ],
+        "surrender": [
+          "Me rindo. La cuenta queda abierta y el sello queda en mi poder, {player}.",
+          "Basta. Entregue el libro y no habrá escolta esta noche.",
+          "Acepto el cuartel. Consta que no destruí ningún registro.",
+          "Me retiro de {town}. La oficina se cierra y el plazo se suspende.",
+          "Los papeles se quedan. Sin papeles no puedo probar que esto pasó.",
+          "La rendición tiene formato: nombre, fecha y deuda pendiente. Díctemela.",
+          "Esto no anula nada: la deuda sigue viva."
+        ],
+        "taunt": [
+          "Pelea como una cuenta sin firma, {player}: mucho ruido y ningún respaldo.",
+          "Fuerza sin recibo no vale nada.",
+          "La cuenta de {faction} ya la pagan sus nietos. No se borra.",
+          "Cada golpe se anota, y lo anotado se cobra.",
+          "Si me rompe el brazo, el recargo sube. Usted verá.",
+          "La oficina cierra a las cuatro. No llegue tarde.",
+          "Usted no me está hiriendo: me está endeudando."
+        ]
+      }
+    },
+    "los_fundidores": {
+      "name": "Los Fundidores",
+      "region": "magdalena",
+      "voice": "De horno y yunque: corto, concreto y caliente. Pesa el metal y la palabra; no discute, templa.",
+      "roles": [
+        "herrero",
+        "tecnico"
+      ],
+      "lines": {
+        "greeting": [
+          "Entre, pero no se pare en la escoria. ¿Qué trae para pesar?",
+          "Aquí todo lo que se rompió vuelve al horno. Usted también, si se porta mal.",
+          "Buen día, {player}. Hable rápido que el horno no espera.",
+          "Si trae metal, es cliente. Si trae cuento, es visita.",
+          "El horno madre lleva cuarenta años encendido. No lo apague con preguntas.",
+          "Pase al fondo, donde hay sombra. Aquí el calor no es grosería, es trabajo.",
+          "¿Busca filo o busca herramienta? Son precios distintos."
+        ],
+        "threat": [
+          "Toque el crisol y se le va la mano con el metal, {player}.",
+          "Aquí se funde hierro, no se funden excusas. Pague o váyase.",
+          "El que roba en el taller se va con la marca del hierro.",
+          "Chatarra de {faction} al río otra vez y no les compramos ni un clavo.",
+          "Una advertencia al rojo. La siguiente sale templada.",
+          "No tengo guardia. Tengo martillo, y el martillo no pregunta.",
+          "Salga del taller antes de que el aire le enseñe a respetar."
+        ],
+        "trade": [
+          "El hierro se paga al peso y el filo al temple. No confunda las dos cosas.",
+          "Un machete doce sal. Con vaina, quince. Con vaina y filo de verdad, veinte.",
+          "Compro chatarra, carbón y cuero. El carbón tiene que estar seco, {player}.",
+          "Herramienta por {item}. La herramienta no se fía; el filo sí, una vez.",
+          "El horno come carbón todo el día. Si trae carbón, tiene crédito.",
+          "No vendo armas a la aduana. No es política: es que no pagan.",
+          "Vendo filo y compro repuesto en la feria. Traiga repuesto bueno."
+        ],
+        "rumor": [
+          "El hierro del puente viejo todavía sirve. Nadie lo baja porque nadie quiere mojarse.",
+          "La Contaduría nos compra toda la herramienta y nos paga tarde. Aliados, pero tarde.",
+          "Los Faros necesitan un bobinado que solo se hace con cobre limpio. Tenemos el cobre.",
+          "En {town} hay un yunque que era de mi padre. Lo vendieron por deuda.",
+          "Los Tóxicos traen cable robado y lo venden barato. Un día los van a colgar del cable.",
+          "El arco del estadio está partido. Si me pagan, lo sueldo. Si no, que se caiga.",
+          "La Mancha no funde. La Mancha se come el grano y deja la chatarra."
+        ],
+        "surrender": [
+          "Un yunque no vale una vida. Suelto el martillo.",
+          "Me rindo. El taller queda abierto y el horno queda encendido, {player}.",
+          "No me apague el horno. Lo demás lo firmo si hace falta.",
+          "Acepto. Me llevo las manos y el oficio; el metal se queda.",
+          "Queda el filo que estaba templando. Lléveselo.",
+          "Bajo por el río y no vuelvo hasta que esto se enfríe.",
+          "El que quede sin herrero va a saber mi nombre."
+        ],
+        "taunt": [
+          "Pelea como el hierro frío, {player}: se quiebra y no avisa.",
+          "Mucho golpe y mal temple.",
+          "El martillo que le vendí a {faction} ya volvió doblado.",
+          "La chispa no perdona y el taller tampoco.",
+          "El horno se apaga conmigo y {town} se queda sin filo.",
+          "El metal se enfría y yo no.",
+          "Usted no pega: golpea. Hay diferencia."
+        ]
+      }
+    },
+    "consejos_de_marea": {
+      "name": "Los Consejos de Marea",
+      "region": "pacifico",
+      "voice": "Bajo y pausado: marea, veda y canto. No da órdenes; recuerda lo que el agua ya decidió.",
+      "roles": [
+        "curandera",
+        "pescador"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día. La marea está subiendo; si va a cruzar, cruce ahora.",
+          "Pase, pero hable bajito: aquí se duerme cuando llueve.",
+          "Somos gente de estero, {player}. Lo que la marea deja se comparte; lo que se lleva se llora.",
+          "Si viene por concha, espere la veda. Si viene por medicina, siéntese.",
+          "No preguntamos de dónde viene. Preguntamos a dónde va con esa prisa.",
+          "El camino de {town} se inunda a las dos. Váyase antes.",
+          "Aquí la memoria se canta. Si quiere saber algo, escuche."
+        ],
+        "threat": [
+          "Corte mangle en veda y le cerramos el estero, {player}. Sin estero no hay concha.",
+          "El que no respeta la marea se ahoga con mapa en mano.",
+          "No tenemos ejército. Tenemos el paso, y el paso es la vida.",
+          "Red fina de {faction} en el estero y les quitamos el amarre.",
+          "Le aviso con la marea: la próxima crecida le va a cobrar.",
+          "Aquí las amenazas se cantan y se recuerdan. La suya ya tiene tonada.",
+          "Váyase antes de que suba el agua. Después no somos responsables."
+        ],
+        "trade": [
+          "Concha y cangrejo frescos. Se pagan en sal o en hierro, no en papel.",
+          "La medicina se vende por tratamiento, no por mata. Y el tratamiento se cobra adelantado.",
+          "Compramos sal, hierro y tela. La tela encerada vale doble con lluvia.",
+          "Madera dura por {item}. La madera de mangle no se vende; se repone.",
+          "Concha y cangrejo llevamos a la feria. El puesto lo pagamos como todos.",
+          "No fiamos. La marea no fía y nosotros aprendimos de ella.",
+          "El flete por el estero son dos puñados. Si llueve, tres."
+        ],
+        "rumor": [
+          "La marea de leva se llevó dos palafitos en {town}. La gente está en el monte, sin techo.",
+          "Los Faros ofrecen frío por la mitad de la pesca. Con este calor, la mitad se pierde igual.",
+          "La Casa de la Niebla tiene botica aquí, pero no manda. Y no queremos que mande.",
+          "Un bote de {faction} pasó de noche sin luces. Iba cargado y no era pescado.",
+          "El paludismo está subiendo con la lluvia. La corteza de mangle se acabó en dos semanas.",
+          "Ojalá la humedad detenga a la Mancha, porque aquí la humedad no se acaba.",
+          "La canción de la abuela dice dónde estaba el estero antes. Nadie la quiere cantar completa."
+        ],
+        "surrender": [
+          "Suelto el arpón. La marea no me va a esperar para pelear.",
+          "Me rindo. La canoa se queda, que sin canoa no hay nada.",
+          "El paso queda abierto hasta la próxima marea.",
+          "La casa déjemela. Todo lo demás lo puedo reponer.",
+          "Hoy perdimos. Que quede en el canto y mañana se ve.",
+          "Me voy con la marea. Aquí no vuelvo hasta que la veda se abra.",
+          "El estero se acuerda de todo."
+        ],
+        "taunt": [
+          "Pelea como la lluvia mansa, {player}: moja y no limpia.",
+          "Prisa de foráneo, paso de ahogado.",
+          "El estero se tragó la red fina de {faction}. Pregúnteles.",
+          "El barro del estero no avisa cuando traga.",
+          "La veda sigue y el canto sigue, conmigo o sin mí.",
+          "La marea sube a las dos. Usted decide.",
+          "Usted no pelea conmigo: pelea con la memoria del estero."
+        ]
+      }
+    },
+    "casa_de_la_niebla": {
+      "name": "La Casa de la Niebla",
+      "region": "amazonia",
+      "voice": "Indirecto y suave: tratamiento, secreto y monte. Nunca nombra la planta delante del enfermo; el silencio es parte del oficio.",
+      "roles": [
+        "botanico",
+        "mensajero"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día. Entre despacio; el monte se cierra cuando uno corre.",
+          "Si viene por medicina, diga qué le duele y no pregunte qué le voy a dar.",
+          "Aquí no se nombra la planta delante del enfermo. Es la regla y es el seguro.",
+          "Pase, {player}. La casa es chica y la sombra es grande.",
+          "No pregunte dónde está la mata. Pregunte si el tratamiento alcanza.",
+          "El camino de {town} no se ve desde aquí. Se siente en el barro.",
+          "Somos botica y herbario. No mandamos; curamos cuando podemos."
+        ],
+        "threat": [
+          "Toque el herbario y se queda sin tratamiento. Y aquí no hay otro, {player}.",
+          "El monte no perdona al que entra gritando.",
+          "Un claro más talado por {faction} y les cerramos la trocha.",
+          "No tengo arma larga. Tengo dardos, fiebre y tiempo.",
+          "Le aviso una vez y sin nombre: la próxima vez no lo atiendo.",
+          "El secreto es lo que nos mantiene vivos. El que lo rompe, lo paga.",
+          "Váyase antes de la tarde. Después la niebla se lo come y no es un dicho."
+        ],
+        "trade": [
+          "El tratamiento se cobra completo y por adelantado. La mata no se vende.",
+          "Resina, fibra y tinte. La resina se paga en sal; el tinte en papel, si hay.",
+          "Compramos sal, hierro y papel. El papel es para envolver, no para cobrar.",
+          "Tres días de tratamiento por {item}. Si no mejora, no devuelvo.",
+          "Una dosis vale dos puñados. El secreto vale más y no está en venta.",
+          "Vendemos tratamiento en la feria, no planta. El que quiera planta, que la busque.",
+          "El flete por el caño se paga aparte y no se fía."
+        ],
+        "rumor": [
+          "La fiebre de {town} no es la misma del año pasado. La que hay ahora no cede con lo viejo.",
+          "Los Serrucho están cortando el claro de arriba. Si siguen, la mata se va con el monte.",
+          "Si la Contaduría registra el tratamiento, lo cobra y lo raciona. Eso dicen en el puerto.",
+          "Un hombre de {faction} vino a comprar el secreto. Salió sin secreto y con fiebre.",
+          "La Mancha no entra al monte cerrado. Por eso el monte está lleno de gente que antes no estaba.",
+          "Los Consejos de Marea mandan corteza y nosotros mandamos resina. El trueque funciona.",
+          "Hay una niña en {town} que no habla desde la fiebre. La traen el jueves."
+        ],
+        "surrender": [
+          "Me rindo. Suelto la macana; la macana no cura nada.",
+          "Ya está. Le dejo el herbario abierto, pero no le digo dónde está la mata.",
+          "Déjeme vivo, {player}: sin mí, {town} se queda sin quien lo atienda.",
+          "Salgo por el caño y no vuelvo a este claro. Queda el herbario.",
+          "Queda la botica, queda la resina. Yo me voy con las manos.",
+          "La fiebre no se rinde conmigo.",
+          "Me voy. Y le dejo un consejo: no se quede aquí cuando llueva."
+        ],
+        "taunt": [
+          "Entró al monte sin guía y se le nota, {player}.",
+          "Mucho ruido para tan poca sombra.",
+          "A {faction} le di un tratamiento y no siguieron las instrucciones.",
+          "Aquí el barro no avisa y el monte tampoco.",
+          "El tratamiento se va conmigo; eso ya lo sabe.",
+          "A las cuatro sube la niebla. No se quede.",
+          "Lo que no ve también pega. Pregúntele a los que se perdieron."
+        ]
+      }
+    },
+    "guardia_del_llano": {
+      "name": "La Guardia del Llano",
+      "region": "llanos",
+      "voice": "De sabana y caballo: sentencia corta y respeta la palabra empeñada. La lanza es lo último, no lo primero.",
+      "roles": [
+        "llanero",
+        "jinete"
+      ],
+      "lines": {
+        "greeting": [
+          "Buen día, {player}. Baje del caballo y hable con la cara.",
+          "Aquí se saluda con la palabra y se responde con la palabra. Así funciona.",
+          "Si viene por escolta, se cotiza. Si viene por paso, se pide.",
+          "La sabana es ancha y la gente es poca. Por eso nos conocemos todos.",
+          "Amarre el caballo a la sombra y no lo deje sudando. Eso ya dice mucho de usted.",
+          "Somos Guardia del Llano: cobramos por cuidar, no por mandar.",
+          "Pase, que el viento aquí no deja conversar de pie."
+        ],
+        "threat": [
+          "Niegue la palabra que empeñó y la sabana se le cierra, {player}.",
+          "Aquí se responde con la cara y con la palabra. La lanza es lo último.",
+          "El que roba ganado en {town} no vuelve a montar.",
+          "Cruce de {faction} sin permiso y lo cobramos en reses.",
+          "Advertencia montado. La segunda la doy a pie y no es advertencia.",
+          "En el llano la distancia es el arma. Usted no va a llegar.",
+          "Váyase antes del mediodía. Después el sol decide por mí."
+        ],
+        "trade": [
+          "El caballo vale noventa sal y no se regatea: el caballo es rango.",
+          "Escolta de {town} a la feria: tres sal y el forraje aparte.",
+          "Compramos sal, herramienta y medicina. La medicina es para las reses, no para mí.",
+          "Cuero o un día de monta por {item}. Usted escoge.",
+          "No fío. La palabra empeñada se cumple, pero la deuda se paga antes de montar.",
+          "Ganado y cuero en la feria; el caballo no se vende.",
+          "El paso por el estero se paga en sal y se paga al que abre la tranquera."
+        ],
+        "rumor": [
+          "La sequía se adelantó dos meses. El pozo de {town} aguanta hasta diciembre, y después no.",
+          "Un papel de la Contaduría llegó con sello y sin fecha. Se guardó, como todos.",
+          "Los Salineros cruzan con permiso y con sal. Son los únicos que cruzan sin problema.",
+          "Un incendio de sabana se llevó el pasto del sur. El ganado se está muriendo de hambre.",
+          "Dicen que en {faction} andan comprando caballos. El que compra caballos compra guerra.",
+          "La Contaduría manda papeles al llano desde antes de que existiera. Nadie los lee y todos los guardan.",
+          "Al llano todavía no ha llegado la Mancha. El viento corre mucho aquí; ojalá alcance."
+        ],
+        "surrender": [
+          "Suelto la lanza. Mi palabra vale más que esta pelea, {player}.",
+          "Me rindo. Le doy mi palabra de que no vuelvo a {town} armado.",
+          "Ya está. El caballo se queda; el nombre me lo llevo yo.",
+          "No me pida la palabra: la palabra no se rinde. Lo demás, hecho.",
+          "Me voy con la tropa. Aquí no hay más que hablar.",
+          "Está bien. Le debo una; se la pago la próxima vez que nos crucemos.",
+          "El caballo se queda. Sin caballo no soy nadie en el llano."
+        ],
+        "taunt": [
+          "Se le nota que no ha aguantado un aguacero, {player}.",
+          "Mucha fuerza y poca silla.",
+          "El caballo que le presté a {faction} todavía no vuelve. Me deben la monta.",
+          "La lanza no se desperdicia y el tiro tampoco.",
+          "La Guardia manda otro. La palabra sigue.",
+          "El sol está alto y el ganado espera.",
+          "Aquí no pelea conmigo: pelea con la palabra que empeñó."
+        ]
+      }
+    }
+  }
+}
