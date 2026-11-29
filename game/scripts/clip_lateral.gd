@@ -44,11 +44,30 @@ extends RefCounted
 ## POSES (mismas marcas que el clip sagital: el `Retimer` pone el pico en
 ## 0.55 x hesitate y el impacto en el `impact_s` medido):
 ##
-##     t=0.00  reposo
+##     t=0.00  reposo   guardia de katana (rodilla -48, cadera -0.07)
 ##     t=0.28  pico     la mano arriba y a la DERECHA (x < 0), hoja al cielo
-##     t=0.50  amago    el cuerpo sigue coilado; aqui cae el `hesitate`
+##     t=0.50  amago    la mano llega al EXTREMO derecho, brazo extendido y alto;
+##                      aqui cae el `hesitate`
 ##     t=0.72  impacto  la mano ha CRUZADO a +X y va adelante
 ##     t=1.00  recuperacion
+##
+## CALIBRACION CONTRA LA REFERENCIA (carril AT, `docs/m0-clip-lateral.md` §6)
+## -------------------------------------------------------------------------
+## La primera version fallaba la guardia (rodilla 39 grados frente a 52-71), el
+## amago (swing 34 frente a 106 y la mano 0.15 m sobre la cadera frente a 0.66) y
+## el torso (inclinacion -9/-13 frente a -17/-1). Medido con
+## `scripts/compare_clips.py` sobre `katana_kiriharai` retargeteado al MISMO rig:
+##   * guardia: sentadilla SIMETRICA (`SHIN = -2 x THIGH`, `FOOT = THIGH`) y
+##     `HIPS_DROP = 0.85 x (1 - cos THIGH)`, que es lo que acorta la pierna: el
+##     tobillo se queda en su sitio (deriva 0.002 m) con la rodilla en -48 (reposo)
+##     / -70 (amago) / -34 (impacto); la referencia mide -52 / -71 / -24;
+##   * amago: el hombro sube a -1.55 (swing medido 108 frente a 106) y el brazo se
+##     EXTIENDE al lado derecho (codo 69 grados medidos) con la hoja arriba
+##     (punta 1.86 m). La mano llega al extremo del coilado (x -0.53) y es desde
+##     ahi desde donde cruza: 0.82 m de barrido hasta +0.29;
+##   * torso: se inclina adelante -17 grados en el amago (referencia -16.6) y se
+##     endereza en el impacto (-0.9 frente a -0.8); el yaw sigue yendo EN ESPEJO
+##     a proposito (ver el §2 de `docs/m0-clip-lateral.md`).
 ##
 ## Convenio de signo (el mismo de `bone_clip.gd` y de `docs/referencia-kenshi.md`
 ## §2.4): pitch positivo = el hueso va adelante. Para huesos que apuntan hacia
@@ -76,49 +95,60 @@ const BONE_WRIST := "hand.R"
 const BONE_HIPS := "hips"
 
 ## Brazo que barre. Los angulos salen de la geometria medida en la referencia
-## (la mano recorre 0.89 m en x y el codo se queda entre 69 y 158 grados):
-##   * pico: el hombro va atras (pitch -0.70) y la mano a la DERECHA por dos
-##     yaw (hombro -1.30 y antebrazo +0.90); el codo dobla 1.80 rad (103 grados)
-##     y la muneca 1.50 pone la hoja vertical sobre la cabeza (punta y=2.08 m).
-##   * amago: el mismo gesto con menos yaw (el barrido ya ha empezado); la hoja
-##     sigue arriba (punta 2.11 m).
-##   * impacto: pitch 1.10 y yaw -0.30 abren el brazo al otro lado (codo 151
-##     grados) y la muneca 0.20 deja la hoja barriendo adelante-abajo.
+## (swing 106 grados en el amago, mano 0.66 m sobre la cadera, codo 24-111):
+##   * pico: el hombro sube a -1.30 y el yaw -1.45 lo lleva a la DERECHA; el codo
+##     pliega 1.10 rad y la muneca 2.00 pone la hoja al cielo (punta y=1.83 m).
+##   * amago: el hombro sube a -1.55 (swing medido 108) con yaw -0.80 y el codo
+##     se abre a 1.20 (69 grados medidos): la mano queda en el extremo derecho
+##     (x -0.53) y la hoja sigue arriba (punta 1.86 m). La muneca va a 2.20
+##     porque con el brazo barriendo de lado el giro sagital de la muneca ya no
+##     apunta la hoja hacia arriba (misma trampa que el 2.2 del descendente).
+##   * impacto: pitch 0.62 y yaw -0.30 abren el brazo al otro lado (codo 151
+##     grados) y la muneca 0.20 deja la hoja barriendo adelante-abajo. El hombro
+##     se queda BAJO (swing 35) porque la referencia ya ha bajado el brazo (32).
 const CLAVICLE := [0.0, 0.0, 0.0, 0.0, 0.0]
-const SHOULDER := [0.0, -0.70, -0.40, 1.10, 0.0]
-const ELBOW := [0.0, 1.80, 1.50, 0.50, 0.0]
-const WRIST := [0.0, 1.50, 1.40, 0.20, 0.0]
+const SHOULDER := [0.0, -1.30, -1.55, 0.62, 0.0]
+const ELBOW := [0.0, 1.10, 1.20, 0.50, 0.0]
+const WRIST := [0.35, 2.00, 2.20, 0.20, 0.35]
 
-## Torso: inclinacion adelante constante durante el gesto (Kenshi mantiene -22
-## grados) y giro lateral grande, que es lo que hace el corte.
-const SPINE := [0.0, -0.12, -0.16, -0.26, 0.0]
-const CHEST := [0.0, -0.06, -0.08, -0.12, 0.0]
+## Torso: se inclina adelante en el gesto (-17 grados en el amago, referencia
+## -16.6) y se endereza al golpear (-0.9, referencia -0.8). `spine`/`chest`
+## apuntan hacia arriba -> el pitch NEGATIVO los inclina adelante.
+const SPINE := [-0.05, -0.22, -0.30, -0.02, -0.05]
+const CHEST := [-0.02, -0.10, -0.14, 0.0, -0.02]
 
 ## Yaw (radianes) por hueso. El pecho y la espina dorsal giran el torso; la
 ## clavicula y el hombro suman alcance al cruzar. Signos: + coilado a la derecha
 ## (hombro derecho atras), - cruzando a la izquierda (hombro derecho adelante).
-const CHEST_YAW := [0.0, 0.70, 0.45, -0.70, 0.0]
-const SPINE_YAW := [0.0, 0.22, 0.14, -0.24, 0.0]
+## El amago va casi neutro (+0.06) porque la referencia pasa por cero al 50 %:
+## el torso se desenrolla ENTRE el amago y el impacto, no antes.
+const CHEST_YAW := [0.0, 0.70, 0.06, -0.70, 0.0]
+const SPINE_YAW := [0.0, 0.22, 0.02, -0.24, 0.0]
 const CLAVICLE_YAW := [0.0, 0.10, 0.06, -0.40, 0.0]
-## Yaw del antebrazo: con el codo muy doblado (1.8 rad en el pico) es lo que
-## lleva la mano al lado derecho sin echarla atras; en el impacto solo acompana.
+## Yaw del antebrazo: con el codo doblado (1.10 rad en el pico) es lo que lleva la
+## mano al lado derecho; en el amago (1.20) mantiene el brazo extendido de lado y
+## en el impacto solo acompana.
 const ELBOW_YAW := [0.0, 0.90, 0.60, 0.30, 0.0]
-const SHOULDER_YAW := [0.0, -1.30, -1.10, -0.30, 0.0]
+const SHOULDER_YAW := [0.0, -1.45, -0.80, -0.30, 0.0]
 ## Yaw de la muneca: orienta la HOJA sin mover la mano. Sin el, el yaw acumulado
 ## del brazo en el impacto (chest -0.70 + spine -0.24 + clavicula -0.40 +
 ## hombro -0.30 = -1.64 rad) deja la hoja apuntando a la izquierda y ATRAS;
 ## +1.25 la devuelve adelante-izquierda, que es el plano del corte.
 const WRIST_YAW := [0.0, -0.10, -0.05, 1.25, 0.0]
 
-## Piernas: flexion ligera y constante, sin paso. Los tobillos se quedan a la
-## altura del reposo y la planta plana por contragiro del pie.
-const THIGH_R := [0.0, 0.24, 0.28, 0.34, 0.0]
-const SHIN_R := [0.0, -0.48, -0.56, -0.68, 0.0]
-const THIGH_L := [0.0, 0.20, 0.24, 0.28, 0.0]
-const SHIN_L := [0.0, -0.48, -0.56, -0.64, 0.0]
+## Piernas: guardia de katana, sin paso. Sentadilla SIMETRICA (`SHIN = -2 x
+## THIGH`) porque es la unica familia de poses que deja el tobillo debajo de la
+## cadera sin IK: al doblar la rodilla la pierna se acorta y la cadera baja
+## exactamente eso (`HIPS_DROP`), asi que el tobillo se queda a su altura de
+## reposo y la planta plana por contragiro del pie. La referencia mide rodilla
+## -52 (reposo) / -71 (amago) / -24 (impacto); aqui -48 / -70 / -34.
+const THIGH_R := [0.42, 0.46, 0.615, 0.30, 0.42]
+const SHIN_R := [-0.84, -0.92, -1.23, -0.60, -0.84]
+const THIGH_L := [0.42, 0.46, 0.615, 0.30, 0.42]
+const SHIN_L := [-0.84, -0.92, -1.23, -0.60, -0.84]
 ## FOOT = -(THIGH + SHIN): misma receta que `bone_clip.gd` (planta plana).
-const FOOT_R := [0.0, 0.24, 0.28, 0.34, 0.0]
-const FOOT_L := [0.0, 0.28, 0.32, 0.36, 0.0]
+const FOOT_R := [0.42, 0.46, 0.615, 0.30, 0.42]
+const FOOT_L := [0.42, 0.46, 0.615, 0.30, 0.42]
 
 ## Hueso -> pitch (radianes) por pose. El orden fija el de los tracks.
 const ANGLES := {
@@ -148,10 +178,12 @@ const YAW := {
 	BONE_ELBOW: ELBOW_YAW,
 }
 
-## Desplazamiento vertical de la cadera (metros) por pose: una sentadilla corta
-## para que el barrido tenga base. Sin componente horizontal: el clip esta en el
-## sitio (la raiz horneada del mod se descarta, `docs/anim-retarget.md` §3.3).
-const HIPS_DROP := [0.0, -0.05, -0.06, -0.08, 0.0]
+## Desplazamiento vertical de la cadera (metros) por pose: es exactamente lo que
+## acorta la pierna al doblar la rodilla (0.85 x (1 - cos(THIGH))), asi que el
+## tobillo no sube ni baja. Sin componente horizontal: el clip esta en el sitio
+## (la raiz horneada del mod se descarta, `docs/anim-retarget.md` §3.3). La
+## referencia mide -0.13 (reposo) / -0.24 (amago) / -0.07 (impacto).
+const HIPS_DROP := [-0.074, -0.088, -0.156, -0.038, -0.074]
 
 
 ## Clip de origen (sin retimear) sobre `sk`. `skeleton_path` es la ruta del

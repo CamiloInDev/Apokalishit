@@ -4,18 +4,19 @@ extends SceneTree
 ##
 ##   godot --headless --path game -s scripts/test_clip_lateral.gd
 ##
-## NO esta en `scripts/game.ps1`: el clip todavia no lo usa ni la arena ni el
-## selector (`docs/m0-clip-lateral.md` §5). Cuando entre, se anade alli y este
-## test pasa a ser una suite mas.
+## NO esta en `scripts/game.ps1`: la arena y el selector usan el clip a traves de
+## `clip_selector.gd`, que si tiene suite (15) en `re.cmd game -Test`; este test
+## cubre el clip por dentro y se lanza a mano (`docs/m0-clip-lateral.md` §5).
 ##
-## Que comprueba (75 checks):
+## Que comprueba (76 checks):
 ##   1. TRACKS: 13 (12 de `bone_clip.gd` + la clavicula) + el de posicion de la
 ##      cadera; cada path apunta a un hueso real; el value es `rest * R`.
 ##   2. POSES: el reposo cuelga la mano; el pico la deja a la DERECHA y la hoja
-##      encima de la cabeza; el amago conserva la hoja arriba; el impacto la
-##      cruza a +X, la lleva adelante y gira el torso ~110 grados.
+##      encima de la cabeza; el amago es el EXTREMO derecho del coilado, con la
+##      hoja arriba; el impacto la cruza a +X, la lleva adelante y gira el torso
+##      ~108 grados.
 ##   3. ARCO: la mano cruza el eje del cuerpo y barre >= 0.55 m en x (medido
-##      0.75; la referencia `kiriharai` mide 0.89 en su rig). Recorrido > 1.8 m.
+##      0.81; la referencia `kiriharai` mide 0.89 en su rig). Recorrido > 1.8 m.
 ##   4. SUELO: tobillos a <= 5 cm de su altura de reposo, puntas fuera del suelo
 ##      (< 0.07 m), pies sin deslizar lateralmente (< 4 cm) y cadera solo
 ##      vertical (sin desplazamiento horizontal).
@@ -37,8 +38,8 @@ const PEAK := 1
 const COAST := 2
 const STRUCK := 3
 
-const LATERAL_MIN := 0.55       # barrido lateral de la mano (m); medido 0.75
-const ARC_MIN := 1.80           # recorrido de la mano (m); medido 2.33
+const LATERAL_MIN := 0.55       # barrido lateral de la mano (m); medido 0.81
+const ARC_MIN := 1.80           # recorrido de la mano (m); medido 2.80
 const BLADE_UP := 1.75          # punta de la hoja en el pico/amago (m)
 const ANKLE_TOL := 0.05         # "pies plantados": 5 cm
 const FOOT_SLIDE := 0.04        # deriva horizontal del pie (m)
@@ -143,10 +144,11 @@ func _test_tracks() -> void:
 	if ht >= 0:
 		var p0: Vector3 = src.track_get_key_value(ht, 0)
 		var p3: Vector3 = src.track_get_key_value(ht, STRUCK)
-		_check(p0.distance_to(sk.get_bone_rest(hips).origin) < 1e-5,
-				"clave de cadera en reposo = rest local (%s)" % p0)
-		_check(absf((p3.y - p0.y) - float(CL.HIPS_DROP[STRUCK])) < 1e-4,
-				"en el impacto la cadera baja %.3f m" % (p3.y - p0.y))
+		_check(p0.distance_to(BP.local_position(sk, hips, CL.source_hips_drop(0))) < 1e-5,
+				"clave de cadera en reposo = rest local + HIPS_DROP[0] (%s)" % p0)
+		_check(absf((p3.y - p0.y)
+				- (float(CL.HIPS_DROP[STRUCK]) - float(CL.HIPS_DROP[0]))) < 1e-4,
+				"en el impacto la cadera queda %.3f m respecto al reposo" % (p3.y - p0.y))
 
 	var idle := CL.rest_animation(sk, skel_path)
 	_check(idle.get_track_count() == 13,
@@ -196,12 +198,12 @@ func _test_poses() -> void:
 	_check(pico.elbow > 40.0 and pico.elbow < 130.0,
 			"pico: codo doblado %.0f grados (barre doblado, no estirado)" % pico.elbow)
 
-	# ---- amago: la hoja sigue arriba y ya empieza a cruzar ----
+	# ---- amago: la hoja sigue arriba y el brazo llega al extremo del coilado ----
 	_check(amago.tip.y > BLADE_UP - 0.05,
 			"amago: la hoja sigue arriba (punta y=%.2f)" % amago.tip.y)
-	_check(amago.hand_rel_hips.x > pico.hand_rel_hips.x,
-			"amago: la mano ya viaja hacia el centro (x %+.2f -> %+.2f)"
-			% [pico.hand_rel_hips.x, amago.hand_rel_hips.x])
+	_check(amago.hand_rel_hips.x < pico.hand_rel_hips.x,
+			"amago: la mano llega al EXTREMO derecho del coilado (x %+.2f < %+.2f del pico)"
+			% [amago.hand_rel_hips.x, pico.hand_rel_hips.x])
 	_check(amago.chest_yaw < 0.0,
 			"amago: el torso aun va girado a la derecha (yaw=%.0f)" % amago.chest_yaw)
 
@@ -209,9 +211,9 @@ func _test_poses() -> void:
 	_check(hit.hand_rel_hips.x > 0.25,
 			"impacto: la mano CRUZA el eje a +X (x=%+.2f rel cadera)"
 			% hit.hand_rel_hips.x)
-	_check(hit.hand_rel_hips.x > pico.hand_rel_hips.x + 0.55,
-			"impacto: barrido lateral de %.2f m desde el pico"
-			% (hit.hand_rel_hips.x - pico.hand_rel_hips.x))
+	_check(hit.hand_rel_hips.x - amago.hand_rel_hips.x > 0.55,
+			"impacto: barrido lateral de %.2f m desde el amago"
+			% (hit.hand_rel_hips.x - amago.hand_rel_hips.x))
 	_check(hit.hand_rel_hips.z < -0.18,
 			"impacto: la mano queda adelante del cuerpo (z=%+.2f)" % hit.hand_rel_hips.z)
 	_check(hit.hand.z < hit.chest.z - 0.10,
@@ -258,7 +260,7 @@ func _test_poses() -> void:
 			"el antebrazo conserva su longitud (%.3f m)" % float(hit.seg_fore))
 	_check(r_hit <= r_rest + 0.02,
 			"la mano no se sale del brazo (%.3f <= %.3f m)" % [r_hit, r_rest])
-	_check(pico_reach < r_rest - 0.10,
+	_check(pico_reach < r_rest - 0.05,
 			"en el pico el codo dobla y acerca la mano (%.3f vs %.3f m)"
 			% [pico_reach, r_rest])
 
@@ -330,9 +332,17 @@ func _test_ground() -> void:
 			"los pies no deslizan (peor deriva %.3f m)" % worst_slide)
 	_check(worst_hips_h < 1e-4,
 			"la cadera solo baja (desplazamiento horizontal %.5f m)" % worst_hips_h)
+	await _seek(float(CL.SRC_MARKS[COAST]))
+	var hips_amago := _bone_pos("hips").y
+	_check(hips_amago < hips0.y - 0.05,
+			"en el amago la cadera baja respecto al reposo (dy=%+.3f m)"
+			% (hips_amago - hips0.y))
 	await _seek(float(CL.SRC_MARKS[STRUCK]))
-	_check(_bone_pos("hips").y < hips0.y - 0.05,
-			"en el impacto la cadera baja (dy=%+.3f m)" % (_bone_pos("hips").y - hips0.y))
+	var rest_hips_y := sk.get_bone_global_rest(hips).origin.y
+	_check(_bone_pos("hips").y < rest_hips_y - 0.02
+			and _bone_pos("hips").y > hips_amago,
+			"impacto: la cadera sigue bajo el rest pero por encima del amago (dy=%+.3f m)"
+			% (_bone_pos("hips").y - rest_hips_y))
 
 
 func _test_retime() -> void:
