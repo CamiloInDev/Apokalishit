@@ -46,7 +46,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Diálogo M3 | ✅ 1.904 diálogos, 22.828 líneas y 293 paquetes; 135 checks; sin texto de Kenshi | `game/data/dialogue.json`, `game/scripts/dialogue.gd`, `docs/m3-dialogo.md` |
 | Mapa M3 | ✅ 403 colocaciones, 172 pueblos medidos, 624 zonas y 15.580 edificios | `game/data/world_positions.json`, `docs/m3-mapa.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
-| Comparación de clips | ✅ 78 checks; sagital marcas 3.33, descendente curva 5.91; 15 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
+| Comparación de clips | ✅ 78 checks; descendente 4.04 marcas / 3.79 curva; 13 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Equipo instanciado | ✅ arma `katana@ancient/refitted_blade` y armadura a calidad 70; 124 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Inventario | ✅ recogida del botín, equipar desde inventario, serializar; 155 checks | `game/scripts/fighter.gd`, `docs/m2-economia.md` |
 | Mods del workshop (FCS) | ✅ 74 `.mod` extraídos: 288 técnicas, 287 animaciones, 42 armas, 6.309 armaduras | `docs/mods-fcs.md`, `game/data/mods_index.json` |
@@ -415,6 +415,7 @@ el juego.
 | 2026-11-29 | **Equipo instanciado** (carril AO): arma con grada y armadura con calidad 0–100 dentro del luchador; 124 checks |
 | 2026-11-29 | **Inventario** (carril AQ): recogida del botín, equipar desde inventario y serializar estado; 155 checks |
 | 2026-11-29 | **Mapa M3** (carril AN): `leveldata` resuelto; 403 colocaciones, 172 pueblos medidos y 15.580 edificios; 403/403 cruzan con `towns.json` |
+| 2026-11-29 | **Clip descendente calibrado** (carril AP): guardia simétrica y codo plegado; marcas 6.39→4.04, curva 5.91→3.79, duros 5→3 |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

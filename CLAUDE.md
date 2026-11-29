@@ -112,9 +112,10 @@ tiempos y fórmulas, y se reimplementa.
 - **Tratamientos**: venda corta el sangrado, botiquín cura partes, cargos por
   skill médica; tecla `H` (`game/scripts/fighter.gd`, `docs/m2-combate.md`,
   121 checks).
-- **Comparación de clips**: medida numérica vs la referencia (78 checks); los
-  tres fallan guardia/amago (15 deltas duros) y el descendente copia bien el
-  impacto (`scripts/compare_clips.py`, `docs/m0-comparacion.md`).
+- **Comparación de clips**: medida numérica vs la referencia (78 checks); tras
+  calibrar el descendente (guardia simétrica, codo plegado) baja a 4.04 marcas /
+  3.79 curva y 13 deltas duros (`scripts/compare_clips.py`,
+  `docs/m0-comparacion.md`).
 - **Equipo instanciado**: arma con grada (`katana@ancient/refitted_blade`) y
   armadura con calidad 0–100 dentro del luchador (`game/scripts/fighter.gd`,
   `docs/m2-combate.md`, 124 checks).
