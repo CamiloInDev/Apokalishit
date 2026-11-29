@@ -12,11 +12,14 @@ extends Node3D
 ## una recuperacion corta (FEINT_RECOVERY). Pasado `hesitate_s` la tecnica esta
 ## comprometida y `C` NO aborta: el golpe sigue. Ver `docs/m2-combate.md`.
 ##
-## La pose sale de un CLIP DE HUESO real (`bone_clip.gd`) reproducido por un
-## AnimationPlayer, ya retimeado a los tiempos medidos de la tecnica. Antes se
-## muestreaban angulos y se aplicaban a mano con `BonePose` mas dos constantes
-## de signo (ARM_SIGN / ELBOW_SIGN) que habia que ajustar a ojo; ya no hacen
-## falta: el clip se valida en `test_bone_clip.gd`.
+## La pose sale de un CLIP DE HUESO real (`bone_clip.gd` sagital o
+## `clip_lateral.gd` lateral) reproducido por un AnimationPlayer, ya retimeado a
+## los tiempos medidos de la tecnica. `ClipSelector` elige el clip por tecnica
+## (los cortes laterales/cruzados usan el de barrido; el resto el sagital) y el
+## HUD anota cual se esta viendo. Antes se muestreaban angulos y se aplicaban a
+## mano con `BonePose` mas dos constantes de signo (ARM_SIGN / ELBOW_SIGN) que
+## habia que ajustar a ojo; ya no hacen falta: los clips se validan en
+## `test_bone_clip.gd`, `test_clip_lateral.gd` y `test_clip_selector.gd`.
 ##
 ## Cada luchador tiene su propio AnimationPlayer:
 ##   p1  "idle" (pose de reposo) y "swing" (golpe de la tecnica en curso)
@@ -35,7 +38,7 @@ extends Node3D
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
-const BC := preload("res://scripts/bone_clip.gd")
+const CS := preload("res://scripts/clip_selector.gd")
 const DMG := preload("res://scripts/damage.gd")
 const F := preload("res://scripts/fighter.gd")
 
@@ -64,6 +67,8 @@ var techs: Array = []
 var selector
 var tl
 var anim: Animation
+## Clip que se esta reproduciendo: "sagital" o "lateral" (lo elige el selector).
+var clip_kind := "sagital"
 var p1: Dictionary
 var p2: Dictionary
 var f1
@@ -153,7 +158,7 @@ func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 		"skel_path": String(model.get_path_to(sk)) if sk else "",
 	}
 	if sk:
-		var idle := BC.rest_animation(sk, f.skel_path)
+		var idle := CS.idle_animation(sk, f.skel_path)
 		_install(ap, "idle", idle)
 		_install(ap, "swing", idle)
 		ap.play("idle")
@@ -199,8 +204,9 @@ func _new_attack() -> void:
 	if tech.is_empty():
 		push_error("arena_model: ninguna tecnica valida para katanas")
 		return
-	var clip := BC.build(p1.skeleton, p1.skel_path, tech)
+	var clip := CS.build(p1.skeleton, p1.skel_path, tech)
 	anim = clip.anim
+	clip_kind = String(clip.clip)
 	if not bool(clip.valid):
 		push_warning("arena_model: retimer invalido para " + String(tech.get("id", "?")))
 	_install(p1.ap, "swing", anim)
@@ -230,8 +236,8 @@ func _new_attack() -> void:
 func _on_phase(ph: String) -> void:
 	if tl == null:
 		return
-	status = "%s | %s  t=%.3fs  (bloqueo rival %.0f%%)" % [
-		tl.tech.id, ph, tl.t, f2.last_block_chance]
+	status = "%s [%s] | %s  t=%.3fs  (bloqueo rival %.0f%%)" % [
+		tl.tech.id, clip_kind, ph, tl.t, f2.last_block_chance]
 	_refresh_hud()
 
 
@@ -248,9 +254,9 @@ func _on_impact(_hit: int) -> void:
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var res: Dictionary = f2.take_hit(dmg, part)
-	status = "%s | IMPACTO %s [%s]  -%.1f  (P2 %s)  t=%.3fs%s" % [
-		tl.tech.id, _part_label(part), f2.armor_id_for(part), float(res.applied),
-		f2.hp_text(), tl.t, _hit_notes(res)]
+	status = "%s [%s] | IMPACTO %s [%s]  -%.1f  (P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
+		float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 
@@ -268,9 +274,9 @@ func _on_clash() -> void:
 			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	var res: Dictionary = f2.take_hit(reduced, part)
-	status = "%s | CLASH %s [%s]  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
-		tl.tech.id, _part_label(part), f2.armor_id_for(part), float(res.applied),
-		f2.hp_text(), tl.t, _hit_notes(res)]
+	status = "%s [%s] | CLASH %s [%s]  -%.1f  (bloqueo, P2 %s)  t=%.3fs%s" % [
+		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
+		float(res.applied), f2.hp_text(), tl.t, _hit_notes(res)]
 	_check_ko()
 
 

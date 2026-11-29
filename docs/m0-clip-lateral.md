@@ -125,8 +125,12 @@ retimean sin romper el clip.
 
 ## 5. Cómo entraría en el selector y en el A/B
 
-Hoy **no** está conectado a propósito: la arena (`arena_model.gd`) y el test A/B
-(`ab_test.gd`) son del carril A y este carril no los toca. La API imita a
+> **Ya está conectado (carril AA):** `game/scripts/clip_selector.gd`, la regla,
+> la lista exacta de técnicas laterales y el CSV con columna `clip` están en
+> `docs/m0-clips.md`. Este apartado se conserva como plan original.
+
+Cuando se escribió este clip **no** estaba conectado a propósito: la arena
+(`arena_model.gd`) y el test A/B (`ab_test.gd`) eran de otro carril. La API imita a
 `BoneClip` para que el enganche sea pequeño:
 
 ```gdscript

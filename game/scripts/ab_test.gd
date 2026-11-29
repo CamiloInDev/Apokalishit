@@ -10,6 +10,11 @@ extends Node3D
 ##   uniform   el mismo clip con las mismas poses repartidas por igual
 ##             (0 -> 33% -> 66% -> 100% de la duracion): el control
 ##
+## El clip lo elige `ClipSelector` por tecnica: los cortes laterales/cruzados
+## usan `clip_lateral.gd` y el resto `bone_clip.gd`. El par comparado es SIEMPRE
+## del mismo clip (medido vs uniforme de ese clip); la columna `clip` del CSV y
+## el HUD anotan cual es, para poder separar los votos por plano de golpe.
+##
 ## DISENO CONTRA SESGOS (v2)
 ## -------------------------
 ## 1. La ETIQUETA (A/B) y el ORDEN de presentacion son independientes: en unos
@@ -30,7 +35,7 @@ extends Node3D
 ##             R = repetir   ESC = terminar
 
 const DATA := preload("res://scripts/combat_data.gd")
-const BC := preload("res://scripts/bone_clip.gd")
+const CS := preload("res://scripts/clip_selector.gd")
 const RT := preload("res://scripts/retiming.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
@@ -151,7 +156,7 @@ func _build_scene() -> void:
 	ap = AnimationPlayer.new()
 	model_root.add_child(ap)
 	ap.add_animation_library("", AnimationLibrary.new())
-	ap.get_animation_library("").add_animation("idle", BC.rest_animation(sk, skel_path))
+	ap.get_animation_library("").add_animation("idle", CS.idle_animation(sk, skel_path))
 	ap.play("idle")
 
 	var layer := CanvasLayer.new()
@@ -177,8 +182,9 @@ func _begin_trial() -> void:
 	trial += 1
 	cur = queue[trial - 1]
 
-	var measured := BC.build(sk, skel_path, cur)
-	var uniform := BC.uniform_variant(measured)
+	var measured := CS.build(sk, skel_path, cur)
+	var uniform := CS.uniform_variant(measured)
+	cur["clip"] = String(measured.get("clip", CS.CLIP_SAGITAL))
 
 	# Etiqueta A/B al azar (no se muestra cual es measured).
 	var measured_is_a := randi() % 2 == 0
@@ -211,10 +217,12 @@ func _begin_trial() -> void:
 	state = State.START
 	state_t = 0.0
 	_play(null)
-	hud.text = "Intento %d/%d  |  %s\npreparando..." % [trial, queue.size(), cur.get("id", "?")]
+	hud.text = "Intento %d/%d  |  %s [%s]\npreparando..." % [
+		trial, queue.size(), cur.get("id", "?"), cur.get("clip", "")]
 
 
-## El control vive en BoneClip para poder testearlo sin abrir la escena.
+## El control vive en `BoneClip`/`ClipLateral` para poder testearlo sin abrir
+## la escena; el selector despacha al que construyo el clip.
 func _play(a: Animation) -> void:
 	if a == null:
 		ap.play("idle")
@@ -237,8 +245,9 @@ func _process(delta: float) -> void:
 				state = State.PLAY_FIRST
 				state_t = 0.0
 				_play(anim_first)
-				hud.text = "Intento %d/%d  |  %s\n>>> %s <<<" % [
-					trial, queue.size(), cur.get("id", "?"), label_first]
+				hud.text = "Intento %d/%d  |  %s [%s]\n>>> %s <<<" % [
+					trial, queue.size(), cur.get("id", "?"), cur.get("clip", ""),
+					label_first]
 		State.PLAY_FIRST:
 			_seek(anim_first, state_t)
 			if state_t >= anim_first.length + GAP:
@@ -250,16 +259,17 @@ func _process(delta: float) -> void:
 				state = State.PLAY_SECOND
 				state_t = 0.0
 				_play(anim_second)
-				hud.text = "Intento %d/%d  |  %s\n>>> %s <<<" % [
-					trial, queue.size(), cur.get("id", "?"), label_second]
+				hud.text = "Intento %d/%d  |  %s [%s]\n>>> %s <<<" % [
+					trial, queue.size(), cur.get("id", "?"), cur.get("clip", ""),
+					label_second]
 		State.PLAY_SECOND:
 			_seek(anim_second, state_t)
 			if state_t >= anim_second.length + GAP:
 				state = State.WAIT
 				state_t = 0.0
 				ap.play("idle")
-				hud.text = "Intento %d/%d  |  %s\n¿Se sintieron distintos?  1=A  2=B  3=empate  4=eran iguales  R=repetir" % [
-					trial, queue.size(), cur.get("id", "?")]
+				hud.text = "Intento %d/%d  |  %s [%s]\n¿Se sintieron distintos?  1=A  2=B  3=empate  4=eran iguales  R=repetir" % [
+					trial, queue.size(), cur.get("id", "?"), cur.get("clip", "")]
 		State.WAIT:
 			if auto and state_t >= 0.25:
 				_record([1, 2, 3, 4][randi() % 4])
@@ -324,6 +334,7 @@ func _record(choice: int) -> void:
 		"hesitate_frac": hes / dur,
 		"impact_frac": imp / dur,
 		"same_timing": _same_timing(hes / dur, imp / dur, dur, imp),
+		"clip": String(cur.get("clip", "")),
 	})
 	print("[ab] intento %d %s -> %s (%s)" % [trial, cur.get("id", "?"), label, picked])
 	_begin_trial()
@@ -393,14 +404,14 @@ func _write_csv() -> void:
 		push_error("ab_test: no pude escribir " + OUT_PATH)
 		return
 	f.store_line("trial,tech,choice,winner,order,present_first,chose_side,same_perceived,"
-			+ "hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,same_timing")
+			+ "hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,same_timing,clip")
 	for r in rows:
-		f.store_line("%d,%s,%s,%s,%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%s" % [
+		f.store_line("%d,%s,%s,%s,%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%s,%s" % [
 			r.trial, r.tech, r.choice, r.winner, r.order, r.present_first,
 			r.chose_side, int(r.same_perceived),
 			r.hesitate_s, r.impact_s, r.playback_s,
 			r.hesitate_frac, r.impact_frac,
-			"1" if bool(r.same_timing) else "0"])
+			"1" if bool(r.same_timing) else "0", r.clip])
 
 
 func _find_skeleton(node: Node) -> Skeleton3D:
