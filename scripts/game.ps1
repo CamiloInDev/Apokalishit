@@ -23,8 +23,14 @@ if (-not (Test-Path $Godot)) {
 }
 
 if ($Test) {
-    & $Godot --headless --path $Game -s scripts/test_combat.gd
-    exit $LASTEXITCODE
+    $failed = 0
+    foreach ($suite in @('test_combat.gd', 'test_retiming.gd')) {
+        Write-Host "`n=== $suite ==="
+        & $Godot --headless --path $Game -s "scripts/$suite"
+        if ($LASTEXITCODE -ne 0) { $failed++ }
+    }
+    if ($failed -gt 0) { Write-Host "`n$failed suite(s) con fallos" -ForegroundColor Red }
+    exit $failed
 }
 
 if ($Play) {

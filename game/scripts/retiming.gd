@@ -1,0 +1,139 @@
+class_name Retimer
+extends RefCounted
+## Remapeo temporal (retiming) de una animacion para que sus fases caigan en
+## los tiempos MEDIDOS de Kenshi.
+##
+## El problema: un clip cualquiera (CC0, Mixamo, propio) tiene su propio ritmo.
+## Kenshi define `hesitate point`, `anim stop frame` y `acceptable end time` como
+## fracciones del clip. Si se reproduce tal cual, el impacto no cae donde debe y
+## el feel se pierde.
+##
+## La solucion: un mapa piecewise-linear de tiempo
+##
+##     src_marks[0] -> dst_marks[0]
+##     src_marks[1] -> dst_marks[1]
+##     ...
+##
+## donde `src_marks` son los instantes del clip original (p. ej. donde esta
+## levantado el arma y donde golpea) y `dst_marks` los tiempos medidos en
+## segundos (0, hesitate_s, impact_s, playback_s). El mapa se aplica a TODAS las
+## claves de la animacion, y las claves posteriores al ultimo src_mark se
+## descartan: el clip se corta donde Kenshi corta.
+##
+## Nada de esto usa datos de Kenshi: solo los tiempos medidos en el CSV.
+
+const MIN_EPS := 0.001
+
+## Marcas de origen (segundos dentro del clip original), crecientes.
+var src_marks := PackedFloat64Array()
+## Marcas de destino (segundos absolutos medidos), crecientes.
+var dst_marks := PackedFloat64Array()
+var _valid := true
+
+
+func _init(src: Array, dst: Array) -> void:
+	src_marks = PackedFloat64Array()
+	dst_marks = PackedFloat64Array()
+	_valid = src.size() == dst.size() and src.size() >= 2
+	if _valid:
+		for i in src.size():
+			var s := float(src[i])
+			var d := float(dst[i])
+			if not is_finite(s) or not is_finite(d) or d < 0.0:
+				_valid = false
+				break
+			if i > 0 and (s <= float(src[i - 1]) or d <= float(dst[i - 1])):
+				_valid = false
+				break
+			src_marks.append(s)
+			dst_marks.append(d)
+	if not _valid:
+		# fallback identidad para no romper al llamador; is_valid() avisa
+		src_marks = PackedFloat64Array([0.0, 1.0])
+		dst_marks = PackedFloat64Array([0.0, 1.0])
+
+
+func is_valid() -> bool:
+	return _valid
+
+
+## Duracion del clip ya retimeado (segundos).
+func duration() -> float:
+	return dst_marks[dst_marks.size() - 1] if not dst_marks.is_empty() else 0.0
+
+
+## Tiempo de destino para un instante del clip original. Fuera de rango se
+## sujeta a los extremos (el clip no existe antes de 0 ni despues del final).
+func map(t: float) -> float:
+	if dst_marks.size() < 2:
+		return t
+	if t <= src_marks[0]:
+		return dst_marks[0]
+	if t >= src_marks[src_marks.size() - 1]:
+		return dst_marks[dst_marks.size() - 1]
+	for i in range(1, src_marks.size()):
+		if t <= src_marks[i]:
+			var span := src_marks[i] - src_marks[i - 1]
+			if span <= 0.0:
+				return dst_marks[i]
+			var u := (t - src_marks[i - 1]) / span
+			return lerpf(dst_marks[i - 1], dst_marks[i], u)
+	return dst_marks[dst_marks.size() - 1]
+
+
+## Devuelve una COPIA de `anim` con todas las claves remapeadas, recortada al
+## ultimo src_mark y con `length` igual a duration(). El original no se toca.
+func retime_animation(anim: Animation) -> Animation:
+	if anim == null:
+		push_error("Retimer: animacion nula")
+		return null
+	var out: Animation = anim.duplicate(true)
+	var src_end := src_marks[src_marks.size() - 1]
+	var last_time := 0.0
+	for ti in out.get_track_count():
+		var ki := out.track_get_key_count(ti) - 1
+		while ki >= 0:
+			if out.track_get_key_time(ti, ki) > src_end + 1e-6:
+				out.track_remove_key(ti, ki)
+			ki -= 1
+
+		var prev := -INF
+		for k in out.track_get_key_count(ti):
+			var nt := map(out.track_get_key_time(ti, k))
+			# monotonico estricto: dos claves en el mismo instante rompen el
+			# interpolado de tramos de Godot
+			if nt <= prev:
+				nt = prev + 1e-6
+			out.track_set_key_time(ti, k, nt)
+			prev = nt
+			last_time = maxf(last_time, nt)
+
+	out.length = maxf(duration(), last_time)
+	out.loop_mode = Animation.LOOP_NONE
+	return out
+
+
+## Construye el Retimer de una tecnica a partir de las marcas del clip de
+## origen. Si el playback medido coincide con el impacto (el clip termina en el
+## golpe, como "Cut left"), se omiten las marcas de recuperacion y el clip se
+## recorta en el impacto.
+static func from_technique(tech: Dictionary, src_marks_in: Array) -> Retimer:
+	var p: Dictionary = tech.get("phases", {})
+	var hesitate := maxf(float(p.get("hesitate_s", 0.0)), MIN_EPS)
+	var impact := float(p.get("impact_s", hesitate + MIN_EPS))
+	if impact <= hesitate + MIN_EPS:
+		impact = hesitate + MIN_EPS
+	var playback := float(tech.get("playback_s", impact))
+	if playback <= impact + MIN_EPS:
+		playback = impact
+
+	var src: Array = []
+	var dst: Array = []
+	var n := mini(src_marks_in.size(), 3)
+	for i in n:
+		src.append(float(src_marks_in[i]))
+	dst = [0.0, hesitate, impact]
+	if playback > impact + MIN_EPS and src_marks_in.size() > 3:
+		src.append(float(src_marks_in[3]))
+		dst.append(playback)
+	return Retimer.new(src, dst)

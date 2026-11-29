@@ -1,5 +1,5 @@
-﻿extends Node3D
-## Arena M0 â€” combate con los tiempos MEDIDOS de Kenshi.
+extends Node3D
+## Arena M0 — combate con los tiempos MEDIDOS de Kenshi.
 ##
 ##   ESP : atacar (tecnica elegida por pesos)     C : cancelar     B : bloquear
 ##
@@ -9,18 +9,14 @@
 const TL := preload("res://scripts/attack_timeline.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
+const SWING := preload("res://scripts/swing_clip.gd")
 
 const HIT_STOP := 0.10
-const REST_X := -0.35
-const RAISED_X := -2.30
-const STRUCK_X := 1.00
-const ELBOW_REST := 0.50
-const ELBOW_RAISED := 0.90
-const ELBOW_STRIKE := 0.15
 
 var techs: Array = []
 var selector
 var tl
+var anim: Animation
 var p1: Dictionary
 var p2: Dictionary
 var hud: Label
@@ -83,7 +79,7 @@ func _make_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 
 	var shoulder := Node3D.new()
 	shoulder.position = Vector3(0, 1.30, 0)
-	shoulder.rotation.x = REST_X
+	shoulder.rotation.x = SWING.REST_X
 
 	var upper := MeshInstance3D.new()
 	var ub := BoxMesh.new()
@@ -95,7 +91,7 @@ func _make_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 
 	var elbow := Node3D.new()
 	elbow.position = Vector3(0, -0.45, 0)
-	elbow.rotation.x = ELBOW_REST
+	elbow.rotation.x = SWING.ELBOW_REST
 
 	var fore := MeshInstance3D.new()
 	var fb := BoxMesh.new()
@@ -137,6 +133,8 @@ func _new_attack() -> void:
 	if tech.is_empty():
 		push_error("arena: ninguna tecnica valida para katanas")
 		return
+	var clip := SWING.build(tech)
+	anim = clip.anim
 	tl = TL.new(tech)
 	tl.blocked = p2_block
 	tl.impact.connect(_on_impact)
@@ -144,8 +142,8 @@ func _new_attack() -> void:
 	tl.phase_changed.connect(
 		func(ph): hud.text = "%s | %s  t=%.3fs" % [tech.id, ph, tl.t]
 	)
-	p1.shoulder.rotation.x = REST_X
-	p1.elbow.rotation.x = ELBOW_REST
+	p1.shoulder.rotation.x = SWING.REST_X
+	p1.elbow.rotation.x = SWING.ELBOW_REST
 	tl.start()
 
 
@@ -187,26 +185,12 @@ func _process(delta: float) -> void:
 	_pose_block(p2)
 
 
+## La pose sale del clip RETIMEADO: las claves no estan en el ritmo del clip de
+## origen sino en `hesitate_s` / `impact_s` / `playback_s` medidos en Kenshi.
 func _pose_attack(parts: Dictionary, timeline) -> void:
-	var p: Dictionary = timeline.phases()
-	var hesitate: float = maxf(p.get("hesitate_s", 0.001), 0.001)
-	var impact: float = maxf(p.get("impact_s", hesitate), hesitate + 0.001)
-	var end: float = maxf(float(timeline.tech.get("playback_s", 0.0)), impact + 0.001)
-
-	var shoulder_x: float
-	var elbow_x: float
-	if timeline.t <= hesitate:
-		shoulder_x = remap(timeline.t, 0.0, hesitate, REST_X, RAISED_X)
-		elbow_x = remap(timeline.t, 0.0, hesitate, ELBOW_REST, ELBOW_RAISED)
-	elif timeline.t <= impact:
-		shoulder_x = remap(timeline.t, hesitate, impact, RAISED_X, STRUCK_X)
-		elbow_x = remap(timeline.t, hesitate, impact, ELBOW_RAISED, ELBOW_STRIKE)
-	else:
-		shoulder_x = remap(timeline.t, impact, end, STRUCK_X, REST_X)
-		elbow_x = remap(timeline.t, impact, end, ELBOW_STRIKE, ELBOW_REST)
-
-	parts.shoulder.rotation.x = shoulder_x
-	parts.elbow.rotation.x = elbow_x
+	var pose: Dictionary = SWING.sample(anim, timeline.t)
+	parts.shoulder.rotation.x = pose.shoulder_x
+	parts.elbow.rotation.x = pose.elbow_x
 
 
 func _pose_block(parts: Dictionary) -> void:
@@ -214,5 +198,5 @@ func _pose_block(parts: Dictionary) -> void:
 		parts.shoulder.rotation.x = -1.15
 		parts.elbow.rotation.x = 1.45
 	else:
-		parts.shoulder.rotation.x = REST_X
-		parts.elbow.rotation.x = ELBOW_REST
+		parts.shoulder.rotation.x = SWING.REST_X
+		parts.elbow.rotation.x = SWING.ELBOW_REST
