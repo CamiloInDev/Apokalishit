@@ -70,8 +70,8 @@ eventos     al % exacto medido (Attack@55%, Footstep@...)
 - [x] **Comparación numérica** de los 3 clips vs la referencia (78 checks);
       sagital 1.39 marcas / 4.53 curva y 6 deltas duros en total
       (`docs/m0-comparacion.md`)
-- [x] **Clips distintos**: descendente, lateral, pesado y sagital (BE/BF/BG en
-      curso); el A/B se repite con la biblioteca
+- [x] **Clips distintos**: sagital, lateral, descendente, pesado, `bigchop` y
+      combo (6 animaciones propias, 13 tracks, 2 picos en el combo)
 - [x] **Katana del maniquí** a escala real: 1.246 m, hoja 0.968 m, guarda
       0.110 m, 152 tris (carril AH)
 - [x] **Arnés del test A/B ciego v2** (etiqueta/orden desacoplados, "eran

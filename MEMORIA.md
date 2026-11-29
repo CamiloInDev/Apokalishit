@@ -65,7 +65,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 31 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 34 suites de test | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -78,6 +78,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Clip descendente propio | ✅ 90 checks; 26 descendente / 14 lateral / 42 sagital de 82 | `game/scripts/clip_downward.gd`, `docs/m0-clip-downward.md` |
 | Clip de golpe pesado | ✅ `bigchopv2`: 6 poses, 13 tracks, punta a 2.62 m; 122 checks | `game/scripts/clip_bigchop.gd`, `docs/m0-clip-bigchop.md` |
 | Clip `heavy downcut` | ✅ pico al 53 %, 6 poses, 13 tracks; 123 checks | `game/scripts/clip_heavy.gd`, `docs/m0-clip-heavy.md` |
+| Clip combo | ✅ 7 poses, 13 tracks, **2 picos** en los dos impactos; 130 checks | `game/scripts/clip_combo.gd`, `docs/m0-clip-combo.md` |
 | Cuerpo en el golpe | ✅ torso se inclina y la pierna derecha avanza; pies a <2 cm del suelo | `bone_clip.gd` (`SPINE`, `CHEST`, `THIGH_*`, `SHIN_*`) |
 | Arena con el modelo | ✅ sin constantes de signo: la anima el `AnimationPlayer` | `game/scripts/arena_model.gd` |
 | Arnés del test A/B ciego | ✅ etiqueta y orden desacoplados, tecla 4 "eran iguales", sin pares idénticos, `--rounds` | `game/scenes/ab_test.tscn`, `ab_test.gd`, `scripts/ab_summary.py` |
@@ -298,7 +299,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 31 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones)
+re game -Test       :: 34 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -446,6 +447,7 @@ el juego.
 | 2026-11-29 | **Clip pesado** (carril BF): `heavy downcut` con pico al 53 % y 6 poses; distinto del descendente; 123 checks |
 | 2026-11-29 | **Topónimos** (carril BB): 348/348 pueblos con nombre colombiano + 34 en reserva; 15 negativos |
 | 2026-11-29 | **Clip `bigchop`** (carril BE): 6 poses, 13 tracks, punta a 2.62 m en el amago; 122 checks |
+| 2026-11-29 | **Clip combo** (carril BG): 7 poses y 2 picos que caen en `impact_s`/`impact2_s`; 130 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -458,7 +460,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (31 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (34 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
@@ -467,7 +469,7 @@ el juego.
 
 ### Checklist de arranque (2 minutos)
 
-1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK / ARMADURA OK / IA ESCUADRA OK / CLIP SELECTOR OK / ECONOMIA OK / ESCUADRA OK / MUNDO OK / CLIP DESCENDENTE OK / BOTIN OK / CALIDAD ARMADURA OK / DIALOGO OK / TRATAMIENTO OK / EQUIPO LUCHADOR OK / INVENTARIO OK / GUARDADO OK / IA ENEMIGA OK / SALUDO OK / EFECTOS OK / MAPA POSICIONES OK / PERFIL FACCIONES OK.
+1. `re game -Test` → TODO OK / RETIMING OK / MODELO OK / BRAZO OK / CLIP HUESO OK / DANO OK / LUCHADOR OK / AMAGO OK / INSTANCIAS OK / MODS OK / ZONAS OK / FACCIONES OK / ARMADURA OK / IA ESCUADRA OK / CLIP SELECTOR OK / ECONOMIA OK / ESCUADRA OK / MUNDO OK / CLIP DESCENDENTE OK / BOTIN OK / CALIDAD ARMADURA OK / DIALOGO OK / TRATAMIENTO OK / EQUIPO LUCHADOR OK / INVENTARIO OK / GUARDADO OK / IA ENEMIGA OK / SALUDO OK / EFECTOS OK / MAPA POSICIONES OK / PERFIL FACCIONES OK / CLIP PESADO OK / CLIP BIGCHOP OK / CLIP COMBO OK.
 2. `re ghidra-status` → servidor de Ghidra ARRIBA (si no, `re ghidra-up`).
 3. Solo si se usa el MCP de Godot: `re game` (editor abierto) y habilitar toolsets.
 4. Solo si se modela: Blender → `N` → **MCP for Blender** → Connect

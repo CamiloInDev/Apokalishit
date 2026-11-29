@@ -137,6 +137,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-30 00:45 | BF | **integrado** en `main` (`e6bc27e`): clip pesado (123 checks). |
 | 2026-11-30 00:45 | BB | **integrado** en `main` (`8d0b5ce`): 348 topónimos + 34 reserva; validador único 20 OK. |
 | 2026-11-30 01:00 | BE | **integrado** en `main` (`bff94c6`): clip `bigchop` (122 checks). |
+| 2026-11-30 01:15 | BG | **integrado** en `main` (`f180c7d`): clip combo de dos tiempos (130 checks), suite 34. |
 
 ## Datos de trabajo en `lane-b`
 
