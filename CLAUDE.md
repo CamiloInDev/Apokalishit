@@ -146,6 +146,9 @@ tiempos y fórmulas, y se reimplementa.
   retroceden, los Tóxicos huyen (`game/scripts/faction_profile.gd`, 186 checks).
 - **Posiciones**: `world_map` con distancia, más cercano, radio y zona sobre las
   403 colocaciones medidas (`game/scripts/world_map.gd`, 177 checks).
+- **Regiones**: 6 regiones con cajas y corredor del río; 275 pueblos (172 medidos
+  + 103 derivados) y 624 zonas asignados (`game/data/world_regions.json`,
+  `town_regions.json`, `docs/m3-regiones.md`).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.

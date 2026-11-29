@@ -53,6 +53,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Mundo colombiano | ✅ 6 regiones, 12 facciones y 8 asentamientos; tema validado | `docs/m3-colombia.md`, `game/data/world_theme.json` |
 | Facciones mecánica | ✅ doctrina + ±10 %; Velados no retroceden, Tóxicos huyen; 186 checks | `game/scripts/faction_profile.gd`, `docs/m3-colombia.md` |
 | Posiciones en world_map | ✅ distancia, más cercano, radio y zona; 177 checks | `game/scripts/world_map.gd`, `docs/m3-mapa.md` |
+| Regiones | ✅ 6 regiones, 275 pueblos (172 medidos + 103 derivados) y 624 zonas | `game/data/world_regions.json`, `town_regions.json`, `docs/m3-regiones.md` |
 | Tratamientos | ✅ venda/botiquín (sangre y partes), tecla `H`; 121 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
 | Comparación de clips | ✅ 78 checks; sagital 1.39 marcas / 4.53 curva; 6 deltas duros | `scripts/compare_clips.py`, `docs/m0-comparacion.md` |
 | Equipo instanciado | ✅ arma `katana@ancient/refitted_blade` y armadura a calidad 70; 124 checks | `game/scripts/fighter.gd`, `docs/m2-combate.md` |
@@ -436,6 +437,7 @@ el juego.
 | 2026-11-29 | **Posiciones en world_map** (carril AS2): distancia, más cercano, radio y zona sobre 403 colocaciones; 177 checks |
 | 2026-11-29 | **Mundo colombiano** (carril AZ): tono serio, La Pausa, 6 regiones, 12 facciones y 8 asentamientos; **facciones > razas**; tema validado |
 | 2026-11-29 | **Facciones en combate** (carril BA): doctrina + multiplicadores 0.9–1.1; Velados no retroceden y Tóxicos huyen; 186 checks |
+| 2026-11-29 | **Regiones** (carril BC): 6 regiones con cajas/corredor del río; 275 pueblos y 624 zonas asignados; 17 negativos en el validador |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar

@@ -25,6 +25,7 @@ CHECKS = [
     ("facciones", ["validate_factions.py"]),
     ("pueblos", ["validate_towns.py"]),
     ("posiciones", ["validate_world_positions.py"]),
+    ("regiones", ["validate_regions.py"]),
     ("tema del mundo", ["validate_theme.py"]),
     ("dialogo", ["validate_dialogue.py"]),
     ("enums de dialogo", ["export_dialogue_enums.py", "--check"]),
