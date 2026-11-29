@@ -99,6 +99,7 @@ tocan al cerrar una tarea**, en un commit propio y corto. Nunca a mitad de obra.
 | 2026-11-29 16:15 | Z+ | **integrado** en `main` (`075674d`): slots 1+racial y topes 10/30 medidos; 133 checks. |
 | 2026-11-29 16:35 | AB | **integrado** en `main` (`6a13312`): economía/loot (113 checks), suite 16. |
 | 2026-11-29 16:35 | J+++ | **integrado** en `main` (`6da9082`): `limb` por técnica y KO 75 s; 144 checks. |
+| 2026-11-29 16:55 | AD | **integrado** en `main` (`a885028`): arena 1 vs N con escuadra, slots y rotación; 51 checks, suite 17. |
 
 ## Datos de trabajo en `lane-b`
 

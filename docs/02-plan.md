@@ -119,6 +119,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
 - Heridas, KO, regeneración (`LOCATIONAL_DAMAGE`, `MedicalSystem`)
   - [x] Vida por zona, efectos y stun/KO en el prototipo (provisional).
   - [x] Armadura por piezas: 5 slots, una pieza por parte por cobertura (94 checks).
+  - [x] Arena 1 vs N: escuadra del árbitro, slots y rotación al KO (51 checks).
 
 ## M3 — Mundo propio
 
