@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 25 suites headless en verde (`re game -Test`).
+  con rig articulado. 26 suites headless en verde (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -124,6 +124,8 @@ tiempos y fórmulas, y se reimplementa.
 - **Mapa M3**: `leveldata` resuelto; 403 colocaciones, 172 pueblos medidos y
   15.580 edificios; cruce 403/403 con `towns.json` (`game/data/world_positions.json`,
   `docs/m3-mapa.md`).
+- **Guardado/carga**: v1 versionado con equipo, inventario y mundo
+  (`game/scripts/game_state.gd`, `docs/m2-guardado.md`, 168 checks).
 - **Animaciones de mods**: 42 esqueletos del workshop, 2.579 filas y 821 nombres
   nuevos (`docs/anim-mods.md`); top 3 MCA Extended, MCA y Nitoryu. El impacto
   visual cae al 47–63 %, no al 77 % del FCS.
@@ -156,7 +158,7 @@ re game           :: editor Godot
 re game -Play     :: arena de combate (rig procedural)
 re game -Play -Model :: arena con el modelo .glb
 re game -Play -AB  :: test A/B ciego (katanas; ESC termina y escribe CSV)
-re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario)
+re game -Test     :: tests headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado)
 re blender        :: abre Blender (MCP incluido)
 re ghidra-up      :: arranca el servidor MCP de Ghidra (compartido, HTTP 8765)
 re ghidra-down    :: lo para
