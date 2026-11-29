@@ -98,7 +98,7 @@ Para el arnés A/B sin abrir ventana (solo verifica que corre y escribe CSV):
 Teclas del A/B: **1** gana A, **2** gana B, **3** empate, **4** eran iguales,
 **R** repite el par, **ESC** termina. `--rounds=N` repite la lista N veces.
 La etiqueta A/B y el orden de presentación son independientes: "B" no es
-siempre el segundo.
+siempre el segundo. Protocolo y tamaño de muestra: `docs/m0-ab-protocolo.md`.
 
 Para leer los votos (excluye pares idénticos y percibidos iguales, y detecta
 sesgo de posición):

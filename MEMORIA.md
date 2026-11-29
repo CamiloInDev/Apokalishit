@@ -379,9 +379,9 @@ el juego.
 ### Pendiente exacto (en orden)
 
 1. **Test A/B ciego** (criterio de salida de M0): `re game -Play -AB`.
-   Es a ojo y con teclado; el arnés ya está verificado. Al terminar,
-   `python scripts/ab_summary.py` da el p-valor exacto (excluye pares
-   idénticos); `--strict` sale 1 si `measured` no gana.
+   Es a ojo y con teclado; el arnés ya está verificado. Protocolo y muestra
+   pre-registrados en `docs/m0-ab-protocolo.md` (por defecto `--rounds=3`,
+   14/18 para p<0.05); al terminar, `python scripts/ab_summary.py`.
 2. **Segunda pasada del clip** (si el A/B no convence): la hoja apunta
    abajo-adelante por el agarre y el paso no tiene IK.
 3. **M1 (carril B, en paralelo)**: armas/armaduras a JSON y fórmula de daño.
