@@ -150,6 +150,7 @@ alcance, medición de caja negra (variando stats en juego y ajustando).
   - [x] Diálogo/acciones: 1.904 diálogos y 22.828 líneas sin texto
         (`docs/m3-dialogo.md`, 135 checks).
   - [x] Coordenadas: 403 colocaciones y 15.580 edificios (`docs/m3-mapa.md`).
+  - [x] Saludo NPC con el grafo medido y opciones en HUD, sin texto (130 checks).
 
 ## Riesgos conocidos
 
