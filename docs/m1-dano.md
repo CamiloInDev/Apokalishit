@@ -85,7 +85,9 @@ python scripts\validate_equipment.py        :: armas/armaduras (exit 0)
 ## 5. Límites conocidos
 
 - No hay localización de golpe: `hit()` recibe la parte (`chest`, `left_arm`…);
-  elegirla es del sistema de combate (M1.1).
+  elegirla es del sistema de combate (M1.1). `type_16.csv` da las 9 partes con
+  banderas (KO, muerte, mutilación, afecta skills/movimiento) pero **no** pesos
+  de probabilidad de impacto.
 - `armours.json` da cobertura en % por zona, no una probabilidad de impacto.
 - El daño no se aplica aún en la arena: el modelo está listo, pero meterlo en
   `arena_model.gd` con una fórmula sin confirmar sería balancear a ciegas.

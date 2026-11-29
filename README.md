@@ -24,12 +24,20 @@ colombian postaapocalñlipse/
 ├── tools/                 # binarios de terceros (no versionado)
 ├── re/                    # un workspace por juego analizado
 │   └── _template/
-├── game/                 # proyecto Godot 4 (M0: feel del combate)
-│   └── data/combat.json  # 44 tecnicas con fases en segundos
+├── game/                 # proyecto Godot 4 (M0: feel del combate; M1: equipo/dano)
+│   ├── data/combat.json  # 44 tecnicas con fases en segundos
+│   ├── data/weapons.json # 19 armas (15 jugables)
+│   ├── data/armors.json  # 94 armaduras/ropa
+│   ├── data/constants.json # constantes de combate medidas (type_27)
+│   └── scripts/          # bone_clip, retiming, damage, arena, tests
+├── blender/              # generador del maniqui + .blend
 ├── docs/
 │   ├── 00-metodologia.md  # pipeline de 6 fases
 │   ├── 01-marco-legal.md  # qué se puede y qué no (contexto CO)
 │   ├── 02-plan.md         # motor, lenguajes, hitos M0-M3
+│   ├── agentes.md         # contrato de carriles entre agentes
+│   ├── m1-equipo.md       # armas y armaduras: esquema y regeneracion
+│   ├── m1-dano.md         # modelo de dano (constantes medidas + hipotesis)
 │   ├── plantilla-mecanicas.md
 │   ├── kenshi-datos.md
 │   └── kenshi-combate.md
@@ -126,8 +134,12 @@ proyecto y reiniciar). Verificar con `re ghidra-status`.
 - [x] Animaciones: 564 con duración real (`.skeleton`)
 - [x] Combate: 44 técnicas con tiempos en segundos y eventos
 - [x] Símbolos: 771 candidatos de 7.630 RVAs (resto exige diff de builds)
-- [ ] Ficha de mecánica (daño vs armadura)
-- [ ] Prototipo que valide la ficha
+- [x] M0: máquina de estados, selector por pesos, arena, retiming medido
+- [x] M0: clip de hueso propio (9 tracks) y test A/B ciego
+- [x] M1: equipo (19 armas, 94 armaduras) con exportador y validador
+- [x] M1: esqueleto de daño con constantes medidas (fórmula por confirmar)
+- [ ] M1: tabla clase×material, escala de reach y fórmula confirmada en Ghidra
+- [ ] M0: pasar el test A/B ciego (necesita ojos humanos)
 
 Detalle en [`docs/kenshi-datos.md`](docs/kenshi-datos.md) y
 [`docs/kenshi-combate.md`](docs/kenshi-combate.md).
