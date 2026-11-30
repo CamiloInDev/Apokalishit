@@ -1,4 +1,4 @@
-# M0 — cómo votar el test A/B ciego
+# M0 — cómo votar el test ciego
 
 > Guía corta para quien se sienta a votar. El diseño contra sesgos, el plan de
 > muestra y la regla de parada están en [`m0-ab-protocolo.md`](m0-ab-protocolo.md);
@@ -13,9 +13,9 @@ golpe y la recuperación:
 - una usa los **tiempos medidos de Kenshi** (`0 → hesitate → impacto → fin`);
 - la otra reparte esos mismos fotogramas **por igual** en la misma duración.
 
-El juego **no dice cuál es cuál**, y el orden en pantalla (A primero o B
-primero) cambia al azar en cada par. Eso es a propósito: si supieras cuál es la
-medida, o si siempre ganara la segunda, el test no valdría.
+El juego **no dice cuál es cuál**, y el orden de las dos se sortea en cada par.
+Eso es a propósito: si supieras cuál es la medida, o si siempre ganara la
+segunda, el test no valdría.
 
 ## Por qué existe
 
@@ -28,25 +28,37 @@ es el tiempo: son las poses (amago, torso, paso), que es el siguiente carril.
 
 1. Al abrir la escena sale una pantalla de instrucciones (una sola vez).
    **ESPACIO o ENTER** empieza; **ESC** sale.
-2. Mira las dos reproducciones seguidas. El HUD te dice cuál estás viendo
-   (`ahora: A` / `ahora: B`) y **no** revela cuál es la medida.
+2. Mira las dos reproducciones seguidas. El HUD te dice cuál estás viendo:
+   **la PRIMERA** o **la SEGUNDA**, y **no** revela cuál es la medida.
 3. Cuando terminen las dos, pulsa:
 
 | Tecla | Qué significa |
 |---|---|
-| **1** | se sintió mejor **A** |
-| **2** | se sintió mejor **B** |
+| **1** | se sintió mejor **la PRIMERA** |
+| **2** | se sintió mejor **la SEGUNDA** |
 | **3** | no distingo / empate |
 | **4** | eran iguales |
-| **R** | repetir el par (mismo orden y misma asignación) |
+| **R** | repetir el par (mismo orden) |
 | **ESC** | terminar y ver el resumen |
+
+**No tienes que recordar A/B; solo di cuál de las dos que acabas de ver te
+pareció mejor.**
+
+Las teclas se refieren siempre a **la posición** en la que viste cada versión,
+no a ninguna etiqueta: la primera que viste es "la PRIMERA" y la segunda es
+"la SEGUNDA", aunque el orden cambie en el siguiente par.
 
 **Si dudas, pulsa 3 o 4.** Es una respuesta válida y honesta: el análisis las
 excluye. No hay premio por elegir un lado.
 
 ## Cuánto tarda
 
-- Base (por defecto): **18 pares** (6 técnicas × 3 rondas), unos **2–3 minutos**.
+- Modo corto (`--quick`): **12 pares** repartidos entre las formas de golpe,
+  unos **2–3 minutos**. Es la sesión recomendada para una primera pasada (sin
+  `--mods` la base solo aporta 6 técnicas, así que la muestra se queda en 6).
+- Base (por defecto): **6 pares** (6 técnicas, una ronda), ~1 minuto; con
+  `--rounds=3`, **18 pares** y 2–3 minutos.
+- Con `--mods`: **38 pares**, unos **8 minutos**.
 - Con `--mods --rounds=3`: **114 pares**, unos **10–15 minutos**.
 - El HUD muestra **"par 3 de 18"** y una barra de progreso, así que siempre
   sabes cuánto queda.
@@ -59,8 +71,10 @@ Al votar el último par (o al pulsar ESC) sale un **resumen en pantalla** con:
 
 - cuántos pares cuentan, cuántos votos para cada versión y empates;
 - el **p-valor** binomial bilateral (mismo cálculo que `scripts/ab_summary.py`);
-- una frase llana: *"A gana"* / *"no hay evidencia suficiente"* / *"sesgo de
-  posición"*;
+- cuántas veces elegiste **la PRIMERA** y cuántas **la SEGUNDA**, con un
+  **aviso** si casi siempre eliges el mismo hueco (sesgo de posición);
+- una frase llana: *"la versión con los tiempos medidos gana"* / *"la versión
+  con los tiempos repartidos gana"* / *"no hay evidencia"*;
 - la ruta del CSV: `game/data/ab_results.csv`.
 
 El análisis completo, con desglose por forma de golpe y por técnica, es:
@@ -69,8 +83,11 @@ El análisis completo, con desglose por forma de golpe y por técnica, es:
 python scripts\ab_summary.py
 ```
 
-El CSV **no se versiona** (está en `.gitignore`). Si sales sin votar ningún par,
-no se escribe: se conserva el de la sesión anterior.
+El CSV guarda tu voto **por posición** (columna `chose_pos`: `primero`/
+`segundo`), que es la única lectura no ambigua; las etiquetas internas siguen
+en otras columnas solo para auditar. El CSV **no se versiona** (está en
+`.gitignore`). Si sales sin votar ningún par, no se escribe: se conserva el de
+la sesión anterior.
 
 ## Qué NO demuestra
 

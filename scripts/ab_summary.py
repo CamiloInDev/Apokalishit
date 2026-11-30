@@ -6,6 +6,13 @@ intento: `winner` vale `measured`, `uniform` o vacio (empate). Las filas con
 `same_timing=1` son pares IDENTICOS (el retime medido ya es uniforme): sus
 empates no dicen nada del feel y se excluyen del test.
 
+AUDITORIA DE POSICION: el voto se lee por POSICION, nunca por etiqueta. El CSV
+trae `chose_pos` (`primero`/`segundo` o vacio) ademas de la columna historica
+`chose_side` (mismo valor). Si `chose_pos` no existe (CSV antiguo) se usa
+`chose_side`. `choice`/`present_first` solo sirven para auditar esa coherencia:
+la etiqueta A/B es interna y se sortea por par, asi que NO debe usarse para
+contar votos.
+
 Si el CSV trae la columna `clip` (`sagital`/`lateral`) se reporta, ademas del
 total, un desglose **por clip**: cada plano de golpe es una muestra distinta y
 mezclarlos en un solo p-valor puede ocultar que uno gane y el otro no.
@@ -61,7 +68,8 @@ def stats_of(rows: list[dict]) -> dict:
     measured = counts.get("measured", 0)
     uniform = counts.get("uniform", 0)
     ties = counts.get("", 0)
-    sides = Counter(r.get("chose_side", "") for r in rows)
+    # La posicion manda: `chose_pos` si existe (CSV nuevo), `chose_side` si no.
+    sides = Counter((r.get("chose_pos") or r.get("chose_side") or "") for r in rows)
     first = sides.get("primero", 0)
     second = sides.get("segundo", 0)
     decided = measured + uniform

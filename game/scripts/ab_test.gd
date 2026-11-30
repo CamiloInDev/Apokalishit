@@ -50,8 +50,15 @@ extends Node3D
 ##  4. Si el filtro deja la cola VACIA se muestra un mensaje con la solucion en
 ##     vez de una pantalla en negro; ESC cierra.
 ##
-## Controles:  1 = gano A   2 = gano B   3 = empate   4 = eran iguales
-##             R = repetir   ESC = terminar
+## TODO SE VOTA POR POSICION, NUNCA POR ETIQUETA
+## ----------------------------------------------
+## Las etiquetas A/B son SOLO internas (sorteo y CSV). En pantalla no se
+## mencionan jamas: quien vota ve "la PRIMERA" y "la SEGUNDA", y las teclas
+## 1/2 significan posicion, no etiqueta. Asi no hay forma de equivocarse
+## aunque el orden de presentacion se sortee en cada par.
+##
+## Controles:  1 = la PRIMERA   2 = la SEGUNDA   3 = no distingo
+##             4 = eran iguales   R = repetir par   ESC = terminar
 ## Ayuda para quien vota: `docs/m0-ab-como-votar.md`.
 
 const DATA := preload("res://scripts/combat_data.gd")
@@ -65,17 +72,23 @@ const START_DELAY := 0.5
 const GAP := 0.45
 ## Cuanto se queda el resumen en pantalla cuando corre `--auto` (headless).
 const AUTO_SUMMARY_HOLD := 2.0
+## Modo corto (`--quick`): muestra repartida por clip para una sesion de 2-3
+## minutos. Se reparte en round-robin sobre los clips presentes y no repite
+## tecnica mientras queden libres.
+const QUICK_PAIRS := 12
 
 ## `--auto` elige al azar sin teclas (verifica el arnes en headless).
 ## `--trials=N` limita los intentos; `--rounds=N` repite la lista.
 ## `--all` incluye tecnicas de cualquier arma; `--controls` incluye los pares
 ## identicos (por defecto se excluyen); `--mods` suma `combat_mods.json`.
+## `--quick` arma una muestra de `QUICK_PAIRS` pares repartidos por clip.
 var auto := false
 var max_trials := 0
 var rounds := 1
 var all_weapons := false
 var include_controls := false
 var include_mods := false
+var quick := false
 
 ## INTRO: instrucciones antes del primer par. EMPTY: no hay pares que votar.
 enum State { INTRO, START, PLAY_FIRST, GAP, PLAY_SECOND, WAIT, DONE, EMPTY }
@@ -118,6 +131,7 @@ func _ready() -> void:
 	all_weapons = OS.get_cmdline_user_args().has("--all")
 	include_controls = OS.get_cmdline_user_args().has("--controls")
 	include_mods = OS.get_cmdline_user_args().has("--mods")
+	quick = OS.get_cmdline_user_args().has("--quick")
 	for a in OS.get_cmdline_user_args():
 		var arg := String(a)
 		if arg.begins_with("--trials="):
@@ -132,20 +146,27 @@ func _ready() -> void:
 		_show_empty()
 		return
 	queue = []
-	for i in rounds:
-		var one := base.duplicate()
-		one.shuffle()
-		queue.append_array(one)
-	if max_trials > 0 and queue.size() > max_trials:
-		queue = queue.slice(0, max_trials)
+	if quick:
+		queue = _quick_queue(base, QUICK_PAIRS)
+		if max_trials > 0 and queue.size() > max_trials:
+			queue = queue.slice(0, max_trials)
+	else:
+		for i in rounds:
+			var one := base.duplicate()
+			one.shuffle()
+			queue.append_array(one)
+		if max_trials > 0 and queue.size() > max_trials:
+			queue = queue.slice(0, max_trials)
 	if queue.is_empty():
 		_show_empty()
 		return
-	print("[ab] %d intentos (%d tecnicas x %d rondas)%s%s%s%s" % [
-		queue.size(), base.size(), rounds,
+	print("[ab] %d intentos (%s)%s%s%s%s" % [
+		queue.size(),
+		"modo corto, repartido por clip" if quick
+				else "%d tecnicas x %d rondas" % [base.size(), rounds],
 		"" if all_weapons else " (katanas)",
 		"" if include_controls else " (sin pares identicos)",
-		"" if max_trials == 0 else " (limite %d)" % max_trials,
+		"" if max_trials == 0 or quick else " (limite %d)" % max_trials,
 		"" if not include_mods else " (+mods)",
 	])
 	var lat := 0
@@ -419,18 +440,28 @@ func _unhandled_input(event: InputEvent) -> void:
 				_begin_trial()
 
 
-func _record(choice: int) -> void:
+## `pos` es POSICION, nunca etiqueta: 1 = la PRIMERA, 2 = la SEGUNDA.
+## La columna `choice` del CSV guarda la etiqueta interna de la reproduccion
+## elegida (`A`/`B`, o empate/iguales); `chose_pos` guarda la posicion.
+func _record(pos: int) -> void:
+	var first_label := String(cur.get("present_first", "A"))
+	var first_is_a := first_label == "A"
+	var first_variant := String(cur.get("variant_a" if first_is_a else "variant_b", ""))
+	var second_label := "B" if first_is_a else "A"
+	var second_variant := String(cur.get("variant_b" if first_is_a else "variant_a", ""))
 	var label := "?"
-	match choice:
-		1: label = "A"
-		2: label = "B"
-		3: label = "empate"
-		4: label = "iguales"
 	var picked := ""
-	if choice == 1:
-		picked = String(cur.get("variant_a", ""))
-	elif choice == 2:
-		picked = String(cur.get("variant_b", ""))
+	match pos:
+		1:
+			label = first_label
+			picked = first_variant
+		2:
+			label = second_label
+			picked = second_variant
+		3:
+			label = "empate"
+		4:
+			label = "iguales"
 	var phases: Dictionary = cur.get("phases", {})
 	var dur := maxf(float(cur.get("playback_s", 0.0)), 1e-6)
 	var hes := float(phases.get("hesitate_s", 0.0))
@@ -442,8 +473,9 @@ func _record(choice: int) -> void:
 		"winner": picked,
 		"order": "A=%s;B=%s" % [cur.get("variant_a", ""), cur.get("variant_b", "")],
 		"present_first": String(cur.get("present_first", "")),
-		"chose_side": _chose_side(choice),
-		"same_perceived": 1 if choice == 4 else 0,
+		"chose_side": _chose_pos(pos),
+		"chose_pos": _chose_pos(pos),
+		"same_perceived": 1 if pos == 4 else 0,
 		"hesitate_s": hes,
 		"impact_s": imp,
 		"playback_s": float(cur.get("playback_s", 0.0)),
@@ -457,11 +489,67 @@ func _record(choice: int) -> void:
 
 
 ## "primero"/"segundo" para detectar sesgo de posicion; "" si no eligio lado.
-func _chose_side(choice: int) -> String:
-	if choice != 1 and choice != 2:
-		return ""
-	var picked_label := "A" if choice == 1 else "B"
-	return "primero" if picked_label == String(cur.get("present_first", "")) else "segundo"
+## Se conserva `chose_side` (columna historica) y se anade `chose_pos`, con el
+## mismo valor: la posicion es la unica lectura no ambigua del voto.
+func _chose_side(pos: int) -> String:
+	return _chose_pos(pos)
+
+
+func _chose_pos(pos: int) -> String:
+	if pos == 1:
+		return "primero"
+	if pos == 2:
+		return "segundo"
+	return ""
+
+
+## Modo corto (`--quick`): `n` pares repartidos en round-robin sobre los clips
+## presentes, sin repetir tecnica mientras queden libres. Sirve para una sesion
+## de 2-3 minutos; el reparto por clip evita que un solo plano domine la muestra.
+func _quick_queue(base: Array, n: int) -> Array:
+	var by_kind := {}
+	for t in base:
+		var k := CS.kind_of(t)
+		if not by_kind.has(k):
+			by_kind[k] = []
+		by_kind[k].append(t)
+	# Orden estable: primero los clips conocidos, luego cualquier otro presente.
+	var kinds: Array = []
+	for k in CS.CLIP_KINDS:
+		if by_kind.has(k):
+			kinds.append(k)
+	for k in by_kind:
+		if not kinds.has(k):
+			kinds.append(k)
+	for k in kinds:
+		by_kind[k].shuffle()
+	var idx := {}
+	for k in kinds:
+		idx[k] = 0
+	var used := {}
+	var out := []
+	while out.size() < n:
+		var added := false
+		for k in kinds:
+			if out.size() >= n:
+				break
+			var list: Array = by_kind[k]
+			var pick = null
+			while int(idx[k]) < list.size():
+				var t = list[int(idx[k])]
+				idx[k] = int(idx[k]) + 1
+				var id := String(t.get("id", ""))
+				if used.has(id):
+					continue
+				pick = t
+				used[id] = true
+				break
+			if pick != null:
+				out.append(pick)
+				added = true
+		if not added:
+			break
+	return out
 
 
 ## `true` cuando el mapa de tiempos medido coincide con el uniforme.
@@ -505,12 +593,13 @@ func _write_csv() -> void:
 	if f == null:
 		push_error("ab_test: no pude escribir " + OUT_PATH)
 		return
-	f.store_line("trial,tech,choice,winner,order,present_first,chose_side,same_perceived,"
-			+ "hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,same_timing,clip")
+	f.store_line("trial,tech,choice,winner,order,present_first,chose_side,chose_pos,"
+			+ "same_perceived,hesitate_s,impact_s,playback_s,hesitate_frac,impact_frac,"
+			+ "same_timing,clip")
 	for r in rows:
-		f.store_line("%d,%s,%s,%s,%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%s,%s" % [
+		f.store_line("%d,%s,%s,%s,%s,%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%s,%s" % [
 			r.trial, r.tech, r.choice, r.winner, r.order, r.present_first,
-			r.chose_side, int(r.same_perceived),
+			r.chose_side, r.chose_pos, int(r.same_perceived),
 			r.hesitate_s, r.impact_s, r.playback_s,
 			r.hesitate_frac, r.impact_frac,
 			"1" if bool(r.same_timing) else "0", r.clip])
@@ -530,12 +619,13 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 # Nada de esta seccion escribe en el CSV ni altera el reparto: solo texto.
 
 ## Fija el texto del HUD y la leyenda de teclas segun el estado del par.
+## NUNCA muestra etiquetas A/B: quien vota solo distingue posicion.
 func _refresh() -> void:
 	if hud == null:
 		return
 	progress.max_value = float(maxi(queue.size(), 1))
 	progress.value = float(clampi(trial - 1, 0, queue.size()))
-	hud.text = "Test A/B ciego  ·  par %d de %d\nTecnica: %s  ·  forma de golpe: %s\n%s" % [
+	hud.text = "Test ciego  ·  par %d de %d\nTecnica: %s  ·  forma de golpe: %s\n%s" % [
 		trial, queue.size(), String(cur.get("id", "?")), String(cur.get("clip", "")),
 		_status_line(),
 	]
@@ -549,14 +639,13 @@ func _status_line() -> String:
 		State.START:
 			return "Preparando el par..."
 		State.PLAY_FIRST:
-			return "Reproduccion 1 de 2  ·  ahora: %s" % label_first
+			return "Reproduccion 1 de 2: la PRIMERA"
 		State.GAP:
-			return "Reproduccion 1 de 2  ·  un momento de separacion..."
+			return "Reproduccion 1 de 2: la PRIMERA (ya termino).  Un momento de separacion..."
 		State.PLAY_SECOND:
-			return "Reproduccion 2 de 2  ·  ahora: %s" % label_second
+			return "Reproduccion 2 de 2: la SEGUNDA"
 		State.WAIT:
-			return "Las dos ya se vieron (primero %s, luego %s).  ¿Cual te parecio mejor?" % [
-				label_first, label_second]
+			return "Ya viste las dos.  ¿Cual te parecio mejor: la PRIMERA o la SEGUNDA?"
 		State.DONE:
 			return ""
 		State.EMPTY:
@@ -569,10 +658,10 @@ func _keys_line() -> String:
 		State.INTRO:
 			return "ESPACIO o ENTER = empezar     ·     ESC = salir"
 		State.START, State.PLAY_FIRST, State.GAP, State.PLAY_SECOND:
-			return "Vota cuando terminen las dos reproducciones:  1 = gana A   2 = gana B   " \
+			return "Vota cuando terminen las dos:  1 = la PRIMERA   2 = la SEGUNDA   " \
 					+ "3 = no distingo   4 = eran iguales     ·     ESC = salir"
 		State.WAIT:
-			return "1 = gana A   2 = gana B   3 = no distingo   4 = eran iguales     ·     " \
+			return "1 = la PRIMERA   2 = la SEGUNDA   3 = no distingo   4 = eran iguales     ·     " \
 					+ "R = repetir el par     ·     ESC = salir"
 		State.DONE:
 			return "ENTER o ESC = cerrar"
@@ -581,15 +670,17 @@ func _keys_line() -> String:
 	return ""
 
 
-## Instrucciones de una sola vez: 3 lineas (que se compara, teclas, cuantos
-## pares) mas titulo y pie. Se oculta al empezar el par.
+## Instrucciones de una sola vez: 4 lineas (que se compara, como se vota por
+## posicion, cuantos pares) mas el recordatorio y el pie. Se oculta al empezar
+## el par. No menciona etiquetas: solo PRIMERA/SEGUNDA.
 func _show_intro() -> void:
 	var n := queue.size()
-	var text := "TEST A/B CIEGO  ·  ¿cual se siente mejor?\n\n"
+	var text := "TEST CIEGO  ·  ¿cual se siente mejor?\n\n"
 	text += "Dos reproducciones del MISMO ataque: solo cambia como se reparte el tiempo.\n"
-	text += "No se dice cual es cual.  Vota:  1 = gana A  ·  2 = gana B  ·  " \
-			+ "3 = no distingo  ·  4 = eran iguales  (R = repetir).\n"
-	text += "Son %s seguidos; el HUD lleva la cuenta. ESC sale y muestra el resumen." % _pares(n)
+	text += "No se dice cual es cual, ni hace falta saberlo: vota por POSICION.\n"
+	text += "1 = la PRIMERA  ·  2 = la SEGUNDA  ·  3 = no distingo  ·  4 = eran iguales  (R = repetir).\n"
+	text += "Son %s seguidos; el HUD lleva la cuenta. ESC sale y muestra el resumen.\n" % _pares(n)
+	text += "\nNo tienes que recordar nada: solo di cual de las dos que acabas de ver te parecio mejor."
 	text += "\n\nESPACIO o ENTER para empezar"
 	intro_label.text = text
 	intro_label.add_theme_font_size_override("font_size", 22)
@@ -716,17 +807,18 @@ func _binom_two_sided(k: int, n: int) -> float:
 
 
 func _print_summary(st: Dictionary) -> void:
-	print("\n== AB CIEGO: %d intentos ==" % rows.size())
+	print("\n== TEST CIEGO: %d intentos ==" % rows.size())
 	print("  validos (sin identicos ni 'eran iguales'): %d" % st.valid)
-	print("  measured (tiempos Kenshi): %d" % st.measured)
-	print("  uniform  (control)       : %d" % st.uniform)
+	print("  tiempos medidos          : %d" % st.measured)
+	print("  tiempos repartidos       : %d" % st.uniform)
 	print("  empates / eran iguales   : %d / %d" % [
 		st.ties, _count_same_perceived()])
 	print("  excluidos del test       : %d" % (rows.size() - st.valid))
 	print("  p binomial bilateral     : %.4f" % st.p)
 	print("  veredicto                : %s" % st.verdict)
-	print("  eligio primero/segundo   : %d / %d  (si uno domina, hay sesgo)" % [
-		st.first, st.second])
+	print("  eligio primero/segundo   : %d / %d%s" % [
+		st.first, st.second,
+		"  <-- SESGO DE POSICION" if st.decided > 0 and st.bias >= 0.8 else ""])
 	print("  resultados: " + ProjectSettings.globalize_path(OUT_PATH))
 
 
@@ -742,11 +834,16 @@ func _show_summary(st: Dictionary) -> void:
 	var lines: Array = []
 	lines.append("TEST TERMINADO  ·  %s votados" % _pares(rows.size()))
 	lines.append("")
-	lines.append("Version con tiempos MEDIDOS: %d" % st.measured)
-	lines.append("Version con tiempos IGUALES: %d" % st.uniform)
+	lines.append("Tiempos medidos: %d    ·    tiempos repartidos: %d" % [
+		st.measured, st.uniform])
 	lines.append("Empates (3): %d  ·  \"eran iguales\" (4): %d" % [
 		st.ties, _count_same_perceived()])
 	lines.append("Pares que cuentan: %d  ·  p = %.4f" % [st.decided, st.p])
+	lines.append("Elegiste la PRIMERA %d veces  ·  la SEGUNDA %d veces" % [
+		st.first, st.second])
+	if st.decided > 0 and st.bias >= 0.8:
+		lines.append("AVISO: casi siempre elegiste el mismo hueco (sesgo de posicion);"
+				+ " la ronda no sirve para decidir.")
 	if rows.size() != st.valid:
 		lines.append("No cuentan: %d (pares identicos o \"eran iguales\")" % (rows.size() - st.valid))
 	lines.append("")
@@ -758,7 +855,7 @@ func _show_summary(st: Dictionary) -> void:
 		for name in groups:
 			var group: Array = groups[name]
 			var g: Dictionary = _stats(group)
-			lines.append("  %-11s n=%d  medidos=%d  iguales=%d  p=%.4f  %s" % [
+			lines.append("  %-11s n=%d  medidos=%d  repartidos=%d  p=%.4f  %s" % [
 				name, g.valid, g.measured, g.uniform, g.p, g.verdict])
 	if rows.size() == 0:
 		lines.append("")
@@ -777,22 +874,21 @@ func _show_summary(st: Dictionary) -> void:
 	keys.text = _keys_line()
 
 
+## Frase llana del veredicto. Nunca habla de etiquetas A/B: solo de las dos
+## versiones comparadas (tiempos medidos / repartidos) o de que no hay evidencia.
 func _plain_verdict(st: Dictionary) -> String:
 	match String(st.verdict):
 		"measured gana":
-			return "La version con los TIEMPOS MEDIDOS de Kenshi gana de forma clara (p < 0.05):" \
-					+ " la hipotesis del retiming queda apoyada con este clip."
+			return "La version con los tiempos medidos gana."
 		"uniform gana":
-			return "La version con los tiempos REPARTIDOS POR IGUAL gana (p < 0.05):" \
-					+ " el reparto medido no mejora el feel con este clip; hay que revisar el mapa de tiempos."
+			return "La version con los tiempos repartidos gana."
 		"sesgo de posicion":
-			return "Elegiste casi siempre el mismo hueco (primero/segundo): la ronda no sirve para decidir." \
-					+ " Vuelve a empezar y alterna la mirada."
+			return "No hay evidencia: elegiste casi siempre el mismo hueco (sesgo de posicion);" \
+					+ " la ronda no sirve para decidir."
 		"sin votos decididos":
-			return "No hubo votos que decidan: todo fueron empates o \"eran iguales\"."
+			return "No hay evidencia: no hubo votos que decidan (todo empates o \"eran iguales\")."
 		_:
-			return "NO hay evidencia suficiente: con estos pares no se distingue una version de la otra." \
-					+ " No repitas la votacion con el mismo clip; cambia el clip (poses) y prueba otra vez."
+			return "No hay evidencia: con estos pares no se distingue una version de la otra."
 
 
 ## Filas validas agrupadas por `clip`, en el orden de aparicion. Sirve para

@@ -36,14 +36,15 @@ son **independientes** (§6).
 
 | Sesgo | Defensa |
 |---|---|
-| Elegir siempre el segundo | La etiqueta A/B y el orden de presentación son **independientes**: a veces A va primero y a veces B. El CSV guarda `present_first` y `chose_side`. |
+| Elegir siempre el segundo | La etiqueta A/B y el orden de presentación son **independientes**: a veces A va primero y a veces B. El CSV guarda `present_first` y `chose_pos`. |
+| Confundir etiqueta con posición | La interfaz solo muestra **la PRIMERA**/**la SEGUNDA**; las teclas 1/2 son posición y el análisis cuenta `chose_pos`, nunca A/B. |
 | Votar cuando no se distingue | Tecla **4 = "eran iguales"**; se registra y se excluye del test. |
 | Pares idénticos | Si el retime medido ya es uniforme, el par se excluye por defecto (no gasta intentos). |
 | Fatiga | `--rounds=N` baraja la lista por rondas; no se repite la misma técnica seguida. |
 | Pocos laterales | `--mods` suma Nitoryu; sin el flag la cola por defecto es solo la base (y la base no aporta laterales votables). |
 
-Teclas: **1** gana A · **2** gana B · **3** empate · **4** eran iguales ·
-**R** repite el par · **ESC** termina.
+Teclas: **1** la PRIMERA · **2** la SEGUNDA · **3** no distingo · **4** eran
+iguales · **R** repite el par · **ESC** termina.
 
 ## 4. Cómo votar el clip lateral
 
@@ -130,11 +131,38 @@ decisión (regla 6) es **no repetir** esta votación; se construye una bibliotec
 de clips distintos por animación base (BE/BF/BG) y se vuelve a votar con
 `--mods --rounds=3`.
 
+## 6.2 Auditoría del CSV: el voto se lee por POSICIÓN (2026-11-29)
+
+La ronda 2 se **descartó** (`game/data/ab_results_ronda2_descartada.csv`): quien
+votó creía que **1 = la primera reproducción**, mientras el HUD hablaba de
+etiquetas **A/B** que además se sortean por par. En los pares en los que B se
+presentó primero, ese voto significa lo contrario. No fue un fallo de datos:
+fue un fallo de interfaz.
+
+Reglas desde ahora:
+
+1. **La interfaz nunca pide razonar sobre etiquetas.** En pantalla solo existen
+   **la PRIMERA** y **la SEGUNDA**; las teclas **1 = la PRIMERA** y
+   **2 = la SEGUNDA** son posiciones. A/B queda como etiqueta interna del
+   sorteo y del CSV.
+2. **El análisis usa `chose_pos`** (`primero`/`segundo`), no la etiqueta. La
+   columna se añadió **al final del bloque de posición**, sin quitar ni
+   reordenar las existentes (`clip` sigue siendo la última columna).
+3. `present_first` + `choice` sirven solo para **auditar** que `chose_pos` es
+   coherente (`choice == present_first → primero`); no para contar votos.
+4. `scripts/ab_summary.py` lee `chose_pos` y, si el CSV es antiguo y no la
+   trae, cae a `chose_side` (mismo significado). Un CSV con `same_timing=1` o
+   `same_perceived=1` se sigue excluyendo igual.
+5. La ronda descartada **no se analiza ni se suma** a ninguna muestra.
+
 ## 7. Cómo se corre
 
 ```bat
 :: votar la base (6 pares de katana sin mods)
 re game -Play -AB
+
+:: sesión corta: 12 pares repartidos por clip (~2-3 min)
+re game -Play -AB --mods --quick
 
 :: votar la biblioteca completa: 38 pares (~8 min) — la sesión recomendada
 re game -Play -AB --mods
