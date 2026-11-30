@@ -101,6 +101,7 @@ const ECON := preload("res://scripts/economy.gd")
 const TALK := preload("res://scripts/npc_talk.gd")
 const LIMB := preload("res://scripts/limb_visual.gd")   # BQ: desmembramiento visual
 const WVIS := preload("res://scripts/weapon_visual.gd")  # CA: arma visible
+const AVIS := preload("res://scripts/armor_visual.gd")   # CF: armadura visible
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -355,6 +356,8 @@ func _build_scene() -> void:
 	# CARRL CA: la malla del arma equipada, en la mano (antes salia siempre la
 	# katana integrada del `.glb`)
 	_attach_weapon(f1, p1)
+	# CARRL CF: la armadura equipada y el cuerpo base, encima del maniqui
+	_attach_armor(f1, p1)
 
 	# P2 es una ESCUADRA del arbitro de IA, no un luchador suelto
 	_build_enemy_squad(presets)
@@ -403,6 +406,8 @@ func _build_enemy_squad(presets: Array) -> void:
 		# cada miembro lleva SU arma (`Fighter.weapon`, la del viaje/arbitro); la
 		# arena solo la pone en la mano
 		_attach_weapon(fighter, visual)
+		# y su armadura real (`Fighter.armor_by_slot`), con el cuerpo de su raza
+		_attach_armor(fighter, visual)
 		# IA determinista por miembro (semilla fija: misma escuadra = mismas
 		# decisiones) y su propio estado de ataque/animacion.
 		var ai = EAI.new(enemy_seed * 31 + i + 1, techs)
@@ -450,6 +455,30 @@ func _sync_weapons() -> void:
 		var visual: Dictionary = unit.visual
 		if visual.has("weapon_visual"):
 			visual["weapon_visual"].refresh(unit.fighter)
+
+
+## CARRL CF: monta encima del maniqui el CUERPO base (`body_<complexion>`) y una
+## malla por slot con la armadura que lleva el `Fighter` (`armor_visual.gd`).
+## Oculta el `M0_Body` del `.glb`, que trae armadura modelada. Si el modelo no
+## trae esqueleto, se queda sin visual (no rompe la arena).
+func _attach_armor(fighter, visual: Dictionary) -> void:
+	var av = AVIS.new()
+	var model: Node3D = visual.get("model")
+	if not av.attach(fighter, model, String(visual.get("skel_path", ""))):
+		return
+	visual["armor_visual"] = av
+
+
+## Un frame de la capa de armadura: `refresh` solo reconstruye el slot que cambio
+## (equipar desde el inventario), el cuerpo si cambio la complexion, o la
+## visibilidad si amputaron. No duplica nodos.
+func _sync_armor() -> void:
+	if p1 != null and p1.has("armor_visual"):
+		p1["armor_visual"].refresh(f1)
+	for unit in enemy_units:
+		var visual: Dictionary = unit.visual
+		if visual.has("armor_visual"):
+			visual["armor_visual"].refresh(unit.fighter)
 
 
 ## Las 5 piezas de `Fighter.DEFAULT_ARMOR_SET` con la calidad de la demo, en el
@@ -1605,6 +1634,9 @@ func _process(delta: float) -> void:
 	# CARRL CA: el arma en la mano. Barato: `refresh` sale sin tocar el arbol si
 	# el arma y el estado del brazo no cambiaron.
 	_sync_weapons()
+	# CARRL CF: la armadura puesta. Igual de barato: si nada cambio, sale sin
+	# tocar el arbol (clave cuerpo + id por slot + amputaciones).
+	_sync_armor()
 
 	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
 	if ko_timer > 0.0:
