@@ -20,14 +20,14 @@
 
 | Pieza | Qué hace |
 |---|---|
-| `game/scripts/clip_fit.gd` | lee el volcado crudo, elige los instantes por cadena, reconstruye la pose sobre nuestro `Skeleton3D` y devuelve el `Animation` (20 tracks). Tope de claves y `time_wobble` por clip en `CLIPS`. Cache por esqueleto y nombre. |
-| `game/scripts/test_clip_fit.gd` | test **standalone**: **529 checks** (duración, claves y tope por clip, cadencia, marcas, curva, geometría, diferencias deliberadas, cache, respaldo y retiming por técnica). |
+| `game/scripts/clip_fit.gd` | lee el volcado crudo, elige los instantes por cadena, reconstruye la pose sobre nuestro `Skeleton3D` y devuelve el `Animation` (20 tracks). Tope de claves y `time_wobble` por clip en `CLIPS`. Cache por esqueleto y nombre. Desde el carril BS, **planta los pies con IK de dos huesos** y corrige los pops de arranque (`docs/m0-calidad-visual.md`). |
+| `game/scripts/test_clip_fit.gd` | test **standalone**: **543 checks** (duración, claves y tope por clip, cadencia, marcas, curva, geometría, diferencias deliberadas, cache, respaldo y retiming por técnica). Las **piernas** se miden aparte porque el IK las aparta de la medida (la vara de las piernas es `test_clip_visual.gd`). |
 | `docs/m0-clip-fit.md` | este documento. |
 
 ```bat
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_clip_fit.gd
-== CLIP FIT OK ==   (529 checks)
+== CLIP FIT OK ==   (543 checks)
 ```
 
 No se tocaron `arena_model.gd`, `ab_test.gd`, `bone_clip.gd` ni los `clip_*.gd`
@@ -116,6 +116,12 @@ comprueba el test en las marcas.
 ## 3. Resultado
 
 ### 3.1 Las catorce animaciones base
+
+> **Nota (carril BS).** Esta tabla es la de la pasada de los clips densos. Desde
+> el carril de calidad visual las **piernas** se resuelven con IK y quedan fuera
+> de las marcas/curva; la del gesto baja o sube ±2° y la vara de las piernas es
+> `test_clip_visual.gd`. Los valores vigentes de marcas/curva por clip los
+> imprime `test_clip_fit.gd` (543 checks). Ver `docs/m0-calidad-visual.md`.
 
 Medido con `test_clip_fit.gd` (41 tiempos para la curva, todas las claves para
 las marcas, 8 segmentos de un solo hueso para la geometría):
@@ -224,8 +230,8 @@ IK).
 | **tope por clip** | `bigchopv2` 26; el resto 20 | el latigazo del hacha recorre ~40°/fotograma a 24 fps; con 20 claves (una cada 142 ms) la interpolación lineal no lo seguía y daba 17.4°. Con 26 da **8.03°** (medido) y margen sobre el presupuesto de 12°. `heavy swing` llega a 10.4° con 20: no se sube. |
 | **presupuesto de claves** | ≤ 30 por track y ≤ 600 por clip | el encargo; el máximo real es 26 × 20 = 520 |
 | **cadencia** | hueco mediano ≤ 250 ms | un track con un tramo muerto dejaría la pose congelada; las bases quedan en 39-241 ms de mediana (241 ms en `heavy swing`, 4 s con 20 claves) |
-| **pies que patinan** | igual que en todos los clips | no hay IK ni raíz; el pie sigue la rotación de la pierna |
-| **hoja sin calibrar** | — | el `BoneAttachment3D` es fijo: el plano de la hoja es el de la muñeca, y el twist de 2° es justo lo que lo separa del mod |
+| **pies plantados (BS)** | ancla única por pie y tobillo a 0.09–0.11 m | `clip_fit._plant_feet` resuelve la pierna con IK de 2 huesos; ver `docs/m0-calidad-visual.md`. Sin pasos en esta pasada |
+| **hoja** | 25–64 cm libre del torso | la malla real (guarda → punta) se mide en `test_clip_visual.gd`; la auditoría BT mide desde la muñeca (proxy) |
 | **topología del torso** | `hips→chest` y `chest→head` no son comparables (8-16°) | el Biped tiene `Spine`+`Spine1`+`Spine2` y el M0 `spine`+`chest`; la dirección a través de la cadena depende de longitudes que no coinciden. Por eso el test mide **segmentos de un solo hueso** |
 | **sin la referencia no hay clip** | el juego usa el de 5 poses | el volcado no se commitea ni se hornea: en una máquina sin Kenshi/el volcado, `fitted()` devuelve el clip de siempre (§6) |
 | **brazos 18 % más cortos** | el arco es ×0.84 | 0.50 m los nuestros (0.27 + 0.23) frente a 0.61 m los de Kenshi |
@@ -282,13 +288,13 @@ miente. Con el volcado presente manda el clip denso, que es el que se juega.
 :: 1. test del generador (standalone; sin volcado sale 0 diciendo "no disponible")
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_clip_fit.gd
-:: == CLIP FIT OK ==  (529 checks)
+:: == CLIP FIT OK ==  (543 checks)
 
 :: 2. las suites del proyecto (39 en verde, exit 0; las 3 de aceptación van aparte)
 re.cmd game -Test
 ```
 
-Los 529 checks cubren: disponibilidad y parseo de los **14 volcados** (30 huesos,
+Los 543 checks cubren: disponibilidad y parseo de los **14 volcados** (30 huesos,
 19 mapeados, marcas del gesto, respaldo declarado), que las 14 bases tengan
 técnica en `combat.json`; por animación: duración medida, 20 tracks (19 + cadera),
 paths reales, **12 hasta el tope del clip** (20 o 26), monotonía, cuaterniones
@@ -311,15 +317,16 @@ que usan estas bases.
    clips eran la misma plantilla.
 3. ~~Más bases~~ — **hecho**: `chop down static`, `heavy swing`,
    `desperate attack` y los seis bloqueos están en `CLIPS` con su respaldo y sus
-   529 checks. Las de Nitoryu que usan `chop down static`/`chop left` entran
+   543 checks. Las de Nitoryu que usan `chop down static`/`chop left` entran
    solas por `animation`.
 4. ~~Decidir el tope de claves~~ — **hecho**: por clip en `CLIPS`; 26 en
    `bigchopv2` baja el peor instante de 17.4° a 8.0°, el resto se queda en 20 y
    todas las bases cumplen ≤ 12°.
 5. **Destilar a constantes** (§6) si los clips densos tienen que jugarse sin la
    referencia local.
-6. **IK de dos huesos** si se quiere que el paso deje de patinar y que el ancla
-   del pie sea comparable.
+6. ~~IK de dos huesos~~ — **hecho** en el carril BS para plantar el pie de
+   apoyo (ancla fija); falta el paso con *foot lock* por fase y el IK de punta
+   (`docs/m0-calidad-visual.md` §5).
 7. **Bloqueos en el selector**: hoy son densos por `animation`, pero su `clip`
    sigue etiquetado `sagital` (la regla por nombre no distingue una guardia). Si
    el A/B necesita comparar guardias, habrá que añadir una séptima clase.

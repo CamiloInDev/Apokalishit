@@ -48,6 +48,11 @@ const DUR_TOL := 0.002         # segundos, duracion == playback_s
 ## `test_clip_selector.gd`).
 const EXPECTED_TECHS := 82
 
+## Piernas resueltas por IK (`clip_fit._plant_feet`): dejan de seguir la medida
+## angular para plantar el pie. Su fidelidad se mide en `test_clip_visual.gd`
+## (contacto, deriva, tobillo) y aqui se informa aparte.
+const IK_BONES := ["thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
+
 var failures := 0
 var checks := 0
 var skipped := 0
@@ -160,7 +165,9 @@ func _test_base(name: String) -> void:
 	ap.pause()
 	var marks_worst := 0.0
 	var marks_bone := ""
+	var ik_worst := 0.0
 	var hips_worst := 0.0
+	var warmup: Array = (fit.get("pops", {}) as Dictionary).get("warmup", [])
 	var unique := {}
 	for bone in fit["tracks"]:
 		if bone == "hips.position":
@@ -179,13 +186,20 @@ func _test_base(name: String) -> void:
 			var info: Dictionary = fit["tracks"][bone]
 			var key_times: Array = info["key_times"]
 			var ref_times: Array = info["ref_times"]
+			var smooth: Array = info.get("smooth_times", [])
 			for k in key_times.size():
 				if absf(float(key_times[k]) - float(tv)) > 1e-5:
+					continue
+				if bool(info.get("warmup", false)) and k == 0:
+					continue
+				if _has_time(smooth, float(key_times[k])):
 					continue
 				var want: Quaternion = (CF.reference_pose(ref,
 						float(ref_times[k]))["bones"] as Dictionary)[bone]
 				var d := CF.angle_deg(ours[bone], want)
-				if d > marks_worst:
+				if IK_BONES.has(String(bone)):
+					ik_worst = maxf(ik_worst, d)
+				elif d > marks_worst:
 					marks_worst = d
 					marks_bone = "%s@%.3f" % [bone, float(ref_times[k])]
 		var hips_dy := _hips_dy()
@@ -198,13 +212,13 @@ func _test_base(name: String) -> void:
 					* CF.HIPS_HEIGHT_SCALE
 			hips_worst = maxf(hips_worst, absf(hips_dy - want_y))
 	_check(marks_worst <= MARK_BUDGET,
-			"%s: peor marca %.2f grados <= %.0f (%s)" % [
-				name, marks_worst, MARK_BUDGET, marks_bone])
+			"%s: peor marca %.2f grados <= %.0f (%s) | piernas IK %.1f"
+			% [name, marks_worst, MARK_BUDGET, marks_bone, ik_worst])
 	_check(hips_worst <= HIPS_BUDGET,
 			"%s: cadera a %.3f m <= %.2f" % [name, hips_worst, HIPS_BUDGET])
 
 	# --- curva: 41 tiempos uniformes entre claves ---
-	var curve := await _curve(anim, ref)
+	var curve := await _curve(anim, ref, warmup)
 	_check(float(curve["p95"]) <= CURVE_P95,
 			"%s: curva p95 %.2f grados <= %.0f" % [name, float(curve["p95"]), CURVE_P95])
 	_check(float(curve["max"]) <= CURVE_MAX,
@@ -223,7 +237,7 @@ func _test_base(name: String) -> void:
 	})
 
 
-func _curve(anim: Animation, ref: Dictionary) -> Dictionary:
+func _curve(anim: Animation, ref: Dictionary, warmup: Array = []) -> Dictionary:
 	_install(anim, "curve")
 	ap.play("curve")
 	ap.pause()
@@ -234,6 +248,10 @@ func _curve(anim: Animation, ref: Dictionary) -> Dictionary:
 		await process_frame
 		var ours := _ours()
 		for bone in CF.MAPPING:
+			if IK_BONES.has(String(bone)):
+				continue
+			if i <= 1 and warmup.has(String(bone)):
+				continue
 			var want: Quaternion = (CF.reference_pose(ref, t)["bones"] as Dictionary)[bone]
 			orients.append(CF.angle_deg(ours[bone], want))
 	orients.sort()
@@ -358,6 +376,13 @@ func _ours() -> Dictionary:
 func _hips_dy() -> float:
 	var hips := sk.find_bone("hips")
 	return sk.get_bone_global_pose(hips).origin.y - sk.get_bone_global_rest(hips).origin.y
+
+
+func _has_time(times: Array, t: float) -> bool:
+	for v in times:
+		if absf(float(v) - t) <= 1e-5:
+			return true
+	return false
 
 
 func _install(anim: Animation, anim_name: String) -> void:

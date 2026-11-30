@@ -14,6 +14,7 @@ extends SceneTree
 
 const MODEL := "res://assets/models/m0_mannequin.glb"
 const CS := preload("res://scripts/clip_selector.gd")
+const CF := preload("res://scripts/clip_fit.gd")
 const DATA := preload("res://scripts/combat_data.gd")
 
 const FRAMES := 6
@@ -28,7 +29,11 @@ var out_dir := ""
 
 
 func _initialize() -> void:
+	CF.legacy_visual = OS.get_environment("CLIP_FIT_LEGACY") == "1"
 	out_dir = ProjectSettings.globalize_path("user://clip_sheets")
+	var custom := OS.get_environment("CLIP_SHEET_DIR")
+	if custom != "":
+		out_dir = custom
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var packed: PackedScene = load(MODEL)
 	if packed == null:
@@ -56,9 +61,12 @@ func _build_stage() -> void:
 	ground.mesh = box
 	ground.position = Vector3(0, -0.05, 0)
 	get_root().add_child(ground)
+	# 3/4 FRONTAL: el modelo mira a -Z (la nariz y la visera estan en -Z), asi
+	# que la camara va delante y a la izquierda del personaje (el lado de la
+	# katana, hand.R). Antes estaba en +Z y se revisaba la ESPALDA.
 	cam = Camera3D.new()
-	cam.position = Vector3(1.55, 1.45, 2.15)
-	cam.look_at_from_position(cam.position, Vector3(0, 1.02, 0))
+	cam.position = Vector3(-1.75, 1.40, -2.20)
+	cam.look_at_from_position(cam.position, Vector3(0, 0.98, 0))
 	get_root().add_child(cam)
 	cam.current = true
 	cam.fov = 50.0

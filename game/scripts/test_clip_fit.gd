@@ -71,6 +71,12 @@ const BLOCK_BASES := [
 	"block left upper",
 ]
 
+## Las piernas ya NO siguen la medida: `clip_fit._plant_feet` las resuelve con IK
+## para dejar el pie de apoyo plantado (carril BS). Su fidelidad angular se mide
+## aparte (`ik_worst`, informativa) y los presupuestos de contacto/deriva los
+## comprueba `test_clip_visual.gd` y `test_visual_audit.gd`.
+const IK_BONES := ["thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
+
 ## Segmentos de UN SOLO hueso en los dos rigs: la direccion sale de las
 ## posiciones, asi que es una vara independiente del retarget.
 const SEGMENTS := [
@@ -300,6 +306,8 @@ func _test_clip(name: String) -> void:
 	ap.pause()
 	var marks_worst := 0.0
 	var marks_bone := ""
+	var ik_worst := 0.0
+	var ik_bone := ""
 	var hips_worst := 0.0
 	var unique_times := {}
 	for bone in fit.tracks:
@@ -319,13 +327,24 @@ func _test_clip(name: String) -> void:
 			var info: Dictionary = fit.tracks[bone]
 			var key_times: Array = info.key_times
 			var ref_times: Array = info.ref_times
+			var smooth: Array = info.get("smooth_times", [])
 			for k in key_times.size():
 				if absf(float(key_times[k]) - float(t_v)) > 1e-5:
+					continue
+				# claves que NO son una medida: el calentamiento (t=0 = guardia) y
+				# las interpoladas para suavizar un pop (decision de continuidad)
+				if bool(info.get("warmup", false)) and k == 0:
+					continue
+				if _has_time(smooth, float(key_times[k])):
 					continue
 				var want: Quaternion = (CF.reference_pose(ref, float(ref_times[k]))["bones"]
 						as Dictionary)[bone]
 				var d := CF.angle_deg(ours[bone], want)
-				if d > marks_worst:
+				if IK_BONES.has(String(bone)):
+					if d > ik_worst:
+						ik_worst = d
+						ik_bone = "%s@%.3f" % [bone, float(ref_times[k])]
+				elif d > marks_worst:
 					marks_worst = d
 					marks_bone = "%s@%.3f" % [bone, float(ref_times[k])]
 		var hips_dy := _hips_dy()
@@ -336,16 +355,21 @@ func _test_clip(name: String) -> void:
 			var want_y: float = float((CF.reference_pose(ref,
 					float(info2.ref_times[k])) as Dictionary)["hips_y"]) * CF.HIPS_HEIGHT_SCALE
 			hips_worst = maxf(hips_worst, absf(hips_dy - want_y))
-	print("  marcas: peor %.2f grados (%s) | cadera %.3f m" % [marks_worst, marks_bone, hips_worst])
+	print("  marcas: peor %.2f grados (%s) | piernas IK %.2f (%s) | cadera %.3f m"
+			% [marks_worst, marks_bone, ik_worst, ik_bone, hips_worst])
 	_check(marks_worst < MARK_TOL,
 			"en las marcas la orientacion esta a < %.0f grados (peor %.2f en %s)"
 			% [MARK_TOL, marks_worst, marks_bone])
+	_check(ik_worst < 179.0,
+			"las piernas con IK se mantienen finitas (< 179 grados; peor %.1f en %s)"
+			% [ik_worst, ik_bone])
 	_check(hips_worst < HIPS_TOL,
 			"la cadera esta a < %.0f cm de la medida (peor %.1f cm)"
 			% [HIPS_TOL * 100.0, hips_worst * 100.0])
 
 	# --- curva: 41 tiempos uniformes ---
-	var curve := await _curve_errors(anim, ref)
+	var curve := await _curve_errors(anim, ref,
+			(fit.get("pops", {}) as Dictionary).get("warmup", []))
 	var orients: Array = curve["orient"]
 	orients.sort()
 	var dirs: Array = curve["dir"]
@@ -385,8 +409,6 @@ func _test_clip(name: String) -> void:
 
 	# --- diferencias deliberadas ---
 	var twisted := 0.0
-	var step_ratio := 1.0
-	var step_ref_angle := 0.0
 	var time_shift := 0.0
 	for bone in fit.tracks:
 		if bone == "hips.position":
@@ -411,29 +433,15 @@ func _test_clip(name: String) -> void:
 			"la muneca se separa %.2f grados de la medida (twist propio de 2 grados sobre su eje; el resto es el muestreo)"
 			% twisted)
 
-	var thigh_info: Dictionary = fit.tracks["thigh.R"]
-	for k in (thigh_info.key_times as Array).size():
-		ap.seek(float(thigh_info.key_times[k]), true)
-		await process_frame
-		var got: Quaternion = _ours()["thigh.R"]
-		var want: Quaternion = (CF.reference_pose(ref,
-				float(thigh_info.ref_times[k]))["bones"] as Dictionary)["thigh.R"]
-		var rest_q := Quaternion.IDENTITY
-		var ref_angle := CF.angle_deg(want, rest_q)
-		if ref_angle > step_ref_angle:
-			step_ref_angle = ref_angle
-			step_ratio = CF.angle_deg(got, rest_q) / maxf(ref_angle, 1e-6)
-	print("  paso: femur al %.3f del recorrido medido (mayor %.0f grados)"
-			% [step_ratio, step_ref_angle])
-	if step_ref_angle > 1.0:
-		_check(step_ratio >= STEP_RATIO_MIN and step_ratio <= STEP_RATIO_MAX,
-				"el femur recorre el 97 %% del paso medido (ratio %.3f)" % step_ratio)
-	else:
-		# en una guardia (o un clip sin paso) el femur no gira: no hay paso que
-		# medir y exigir el 97 % de 0 grados seria una division por cero
-		_check(step_ref_angle <= 1.0,
-				"el femur no se mueve en este clip (%.1f grados): sin paso que medir"
-				% step_ref_angle)
+	# El paso ya no es "97 % del femur": el IK lo sustituye para plantar el pie.
+	# Se comprueba que el resumen del IK existe y que la cadera no se mueve.
+	var ik: Dictionary = fit.get("ik", {})
+	_check(bool(ik.get("planted", false)),
+			"las piernas se resolvieron con IK de dos huesos (%d claves de apoyo, %d pasos)"
+			% [int(ik.get("support", 0)), int(ik.get("swing", 0))])
+	var pops: Dictionary = fit.get("pops", {})
+	print("  continuidad: calentamiento %s | claves interpoladas %s"
+			% [str(pops.get("warmup", [])), str(pops.get("smooth", {}))])
 
 	# --- distinto del clip de 5 poses ---
 	var fallback_anim := _fallback_animation(name)
@@ -475,7 +483,8 @@ func _test_clip(name: String) -> void:
 	})
 
 
-func _curve_errors(anim: Animation, ref: Dictionary) -> Dictionary:
+func _curve_errors(anim: Animation, ref: Dictionary,
+		warmup: Array = []) -> Dictionary:
 	_install(anim, "curve")
 	ap.play("curve")
 	ap.pause()
@@ -488,10 +497,20 @@ func _curve_errors(anim: Animation, ref: Dictionary) -> Dictionary:
 		await process_frame
 		var ours := _ours()
 		for bone in CF.MAPPING:
+			if IK_BONES.has(String(bone)):
+				continue
+			# el primer fotograma de los clips con pop arranca en la guardia (no
+			# en el bind): esa ventana es una decision de continuidad, no medida
+			if i <= 1 and warmup.has(String(bone)):
+				continue
 			var want: Quaternion = (CF.reference_pose(ref, t)["bones"] as Dictionary)[bone]
 			orients.append(CF.angle_deg(ours[bone], want))
 		var w := _ref_world(ref, t)
 		for seg in SEGMENTS:
+			if IK_BONES.has(String(seg[0])) or IK_BONES.has(String(seg[1])):
+				continue
+			if i == 0 and (warmup.has(String(seg[0])) or warmup.has(String(seg[1]))):
+				continue
 			var ours_a := sk.get_bone_global_pose(sk.find_bone(seg[0])).origin
 			var ours_b := sk.get_bone_global_pose(sk.find_bone(seg[1])).origin
 			var a: Vector3 = w["pos"][ref["mapped"][seg[0]]]
@@ -701,6 +720,13 @@ func _ref_world(ref: Dictionary, t: float) -> Dictionary:
 			pos[i] = pos[p] + Basis(rot[p]) * lp
 			rot[i] = (rot[p] * lq).normalized()
 	return {"rot": rot, "pos": pos}
+
+
+func _has_time(times: Array, t: float) -> bool:
+	for v in times:
+		if absf(float(v) - t) <= 1e-5:
+			return true
+	return false
 
 
 func _bone_of(path: NodePath) -> String:

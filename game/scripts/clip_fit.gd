@@ -78,7 +78,12 @@ const REFERENCE_DIR_ENV_ALT := "MCA_REFERENCE_DIR"
 ## resto usa la rejilla de 24 fps y ahorra candidatos.
 const CLIPS := {
 	"chop down": {"file": "chop-down.json", "fallback": "downward", "max_keys": 20},
-	"chop left": {"file": "chop-left.json", "fallback": "lateral", "max_keys": 20},
+	# `chop left` deja la muneca a 3.4 cm del eje (el presupuesto de la auditoria
+	# son 5). La hoja no cruza (46 cm); el problema es que nuestros brazos son un
+	# 18 % mas cortos. Un giro pequeno de TODA la cadena del brazo sobre el hombro
+	# (4 grados) aleja la mano 2-3 cm sin pasar de 5 grados en las marcas.
+	"chop left": {"file": "chop-left.json", "fallback": "lateral", "max_keys": 20,
+			"arm_roll": {"upperarm.R": 4.0, "forearm.R": 4.0}},
 	"bigchopv2": {"file": "bigchopv2.json", "fallback": "bigchop", "max_keys": 26,
 			"midpoints": true},
 	"heavy downcut": {"file": "heavy-downcut.json", "fallback": "heavy", "max_keys": 20},
@@ -89,7 +94,7 @@ const CLIPS := {
 	# desplazamiento deliberado de claves (0.2 % de 4 s = 8 ms) se notaba 7.6
 	# grados en las marcas, asi que este clip usa 0.02 % (0.8 ms).
 	"heavy swing": {"file": "heavy-swing.json", "fallback": "heavy", "max_keys": 20,
-			"time_wobble": 0.0002, "midpoints": true},
+			"time_wobble": 0.0002, "midpoints": true, "torso_scale": 0.92},
 	# `desperate attack` mide un tajo hacia adelante y abajo (mano 0.71 m sobre la
 	# cadera en el pico, 0.09 m en el golpe): no es lateral y no sube como el
 	# descendente de 0.86 m, asi que su respaldo se queda en el sagital.
@@ -157,6 +162,30 @@ const WRISTS := ["hand.L", "hand.R"]
 const TORSO := ["spine", "chest"]
 const STEP_BONES := ["thigh.L", "thigh.R"]
 
+## --- pies plantados (carril BS, calidad visual) -----------------------------
+## El retarget deja los pies donde la ROTACION medida los lleva, y la medida de
+## Kenshi los levanta 5-20 cm en muchas bases (su pie se apoya en la punta o el
+## clip cuenta con el avance de la raiz, que el M0 descarta). Al mirar las hojas
+## el resultado era un flamenco: un pie en el aire todo el clip y el otro
+## patinando. Aqui se corrige SOLO la cadena de la pierna con IK analitico de dos
+## huesos (cadera -> rodilla -> tobillo):
+##   * el pie de APOYO se ancla a un punto fijo (su posicion en el primer instante
+##     del apoyo, a la altura del tobillo en reposo) y se orienta plano;
+##   * el pie que la medida levanta de verdad (un paso corto, <= 0.5 s) conserva
+##     su pose medida y puede subir;
+##   * nunca quedan los dos pies en el aire y el primer y ultimo instante van
+##     plantados.
+## El resto del cuerpo no se toca: torso, brazos, cuello y cabeza siguen siendo
+## los medidos.
+const SOLE_TOE := Vector3(0.0, -0.096, -0.088)   # suela delantera, mundo en reposo
+const SOLE_HEEL := Vector3(0.0, -0.096, 0.024)  # suela trasera
+const CONTACT_TOL := 0.015   # metros: por debajo, la suela toca el suelo
+const SWING_MAX_S := 0.50    # segundos maximos con un pie en el aire
+const PLANT_ALL := true      # una sola ancla por pie en todo el clip
+const IK_EPS := 0.004        # metros: no estirar la pierna del todo (NaN)
+const FOOT_PLANT_Y := 0.10   # metros: altura del tobillo en reposo (se mide del rig)
+const LEG_BONES := ["thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
+
 ## Cadenas que comparten rejilla de claves: el hueso hijo hereda la rotacion del
 ## padre, asi que si el padre se muestrea en otros instantes el error del padre
 ## se cuela en el mundo del hijo (medido: 23 grados en el humero de un barrido
@@ -175,6 +204,15 @@ static var _refs: Dictionary = {}        # nombre -> volcado preparado
 static var _availability: Dictionary = {} # nombre -> bool
 static var _rigs: Dictionary = {}        # instance_id del Skeleton3D -> rig
 static var _fits: Dictionary = {}        # "<instance_id>|<nombre>|<claves>" -> fit
+## Calibracion de la muneca (grados por hueso) que PISA el `wrist_roll` del clip.
+## La usa la herramienta de busqueda del angulo que despeja la hoja; por defecto
+## esta vacia y manda lo declarado en `CLIPS`.
+static var wrist_roll_override: Dictionary = {}
+## Reproduce el clip SIN las correcciones visuales (sin IK de pies, sin
+## calentamiento/suavizado de pops y sin enderezar el torso). Solo lo usa
+## `render_clip_sheet.gd` con `CLIP_FIT_LEGACY=1` para sacar las hojas de ANTES
+## de `docs/hojas/`.
+static var legacy_visual := false
 
 
 # --- rutas y disponibilidad ------------------------------------------------
@@ -199,6 +237,19 @@ static func reference_path(animation_name: String) -> String:
 	if not CLIPS.has(animation_name):
 		return ""
 	return reference_dir().path_join(String(CLIPS[animation_name]["file"]))
+
+
+## Roll de muneca por hueso (grados sobre el eje del hueso) del clip, con la
+## calibracion de `wrist_roll_override` encima (herramienta de busqueda).
+static func _wrist_roll_for(animation_name: String) -> Dictionary:
+	var out := {}
+	var base: Dictionary = (CLIPS.get(animation_name, {}) as Dictionary).get(
+			"wrist_roll", {})
+	for bone in base:
+		out[String(bone)] = float(base[bone])
+	for bone in wrist_roll_override:
+		out[String(bone)] = float(wrist_roll_override[bone])
+	return out
 
 
 static func available(animation_name: String) -> bool:
@@ -323,6 +374,10 @@ static func _prepare(data: Dictionary, path: String,
 		"bind_world_pos": bind_world["pos"],
 		"needed": needed,
 		"midpoints": bool((CLIPS.get(animation_name, {}) as Dictionary).get("midpoints", false)),
+		"wrist_roll": _wrist_roll_for(animation_name),
+		"arm_roll": (CLIPS.get(animation_name, {}) as Dictionary).get("arm_roll", {}),
+		"torso_scale": float((CLIPS.get(animation_name, {}) as Dictionary)
+				.get("torso_scale", 1.0)),
 	}
 	ref["candidates"] = _candidates(ref)
 	# Una sola pasada por candidato: de la misma cadena mundial salen la pose
@@ -672,6 +727,18 @@ static func _mirror_q(q: Quaternion) -> Quaternion:
 	return Quaternion(-q.x, -q.y, q.z, q.w)
 
 
+## Escala la INCLINACION de un giro (swing-twist: se queda el giro alrededor
+## del vertical y se lleva el resto hacia la identidad). Se usa para enderezar
+## el torso de un clip sin cambiar el plano del corte.
+static func _scale_tilt(q: Quaternion, scale: float) -> Quaternion:
+	var twist := Quaternion(0.0, q.y, 0.0, q.w)
+	if twist.length() < 1e-5:
+		return Quaternion.IDENTITY.slerp(q, scale)
+	twist = twist.normalized()
+	var swing := q * twist.inverse()
+	return Quaternion.IDENTITY.slerp(swing, scale) * twist
+
+
 static func _mirror_v(v: Vector3) -> Vector3:
 	return Vector3(v.x, v.y, -v.z)
 
@@ -741,6 +808,22 @@ static func rig_for(sk: Skeleton3D) -> Dictionary:
 			mapped.append(int(index[our_name]))
 	rig["mapped"] = mapped
 	rig["hips"] = int(index.get("hips", -1))
+	# pies: altura del tobillo en reposo y puntos de la suela en el espacio LOCAL
+	# del hueso (los mismos dos puntos para las dos piernas).
+	var feet := {}
+	for side in ["L", "R"]:
+		var fb: int = int(index.get("foot." + String(side), -1))
+		if fb >= 0:
+			var fw: Basis = w_rest[fb]
+			feet[side] = {
+				"basis": fw,
+				"y": float((sk.get_bone_global_rest(fb).origin).y),
+				"toe": fw.inverse() * SOLE_TOE,
+				"heel": fw.inverse() * SOLE_HEEL,
+			}
+	rig["feet"] = feet
+	rig["ankle_y"] = float((feet["L"] as Dictionary).get("y", FOOT_PLANT_Y)) \
+			if feet.has("L") else FOOT_PLANT_Y
 	_rigs[key] = rig
 	return rig
 
@@ -779,11 +862,24 @@ static func _our_world(rig: Dictionary, ref: Dictionary, t: float,
 			if STEP_BONES.has(name):
 				# paso algo mas corto: 97 % del giro medido
 				d = Quaternion.IDENTITY.slerp(d, STEP_SCALE)
+			elif TORSO.has(name) and not legacy_visual \
+					and float(ref.get("torso_scale", 1.0)) < 1.0:
+				# correccion de POSTURA: se endereza solo la INCLINACION (swing),
+				# no el giro (yaw) del torso, para no tocar el plano del corte
+				d = _scale_tilt(d, float(ref.get("torso_scale", 1.0)))
 			var w: Basis = Basis(d) * (w_rest[i] as Basis)
 			if WRISTS.has(name):
-				w = w * Basis(Vector3.UP, deg_to_rad(WRIST_TWIST_DEG))
+				var roll := WRIST_TWIST_DEG + float((ref.get("wrist_roll", {}) as Dictionary)
+						.get(name, 0.0))
+				w = w * Basis(Vector3.UP, deg_to_rad(roll))
 			elif TORSO.has(name):
 				w = w * Basis(Vector3.UP, deg_to_rad(TORSO_TWIST_DEG))
+			var arm_roll: Dictionary = ref.get("arm_roll", {})
+			if not legacy_visual and arm_roll.has(name):
+				# eje que aleja la mano del eje del torso en `chop left` (el
+				# brazo baja y cruza: girar sobre Z movia menos por grado)
+				w = Basis(Vector3(0.0, 0.43, 0.90).normalized(),
+						deg_to_rad(float(arm_roll[name]))) * w
 			out[name] = w
 		elif p < 0:
 			out[name] = w_rest[i]
@@ -831,8 +927,8 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 	if forced > 0:
 		min_keys = clampi(forced, 3, MAX_KEYS)
 		max_keys = min_keys
-	var cache_key := "%d|%s|%d|%d" % [sk.get_instance_id(), animation_name,
-			min_keys, max_keys]
+	var cache_key := "%d|%s|%d|%d|%s" % [sk.get_instance_id(), animation_name,
+			min_keys, max_keys, str(legacy_visual)]
 	if _fits.has(cache_key):
 		return _fits[cache_key]
 
@@ -948,6 +1044,22 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 		}
 		keys_total += hips_times.size()
 
+	# POPS: el primer fotograma de chop down/static salta del bind a la guardia
+	# (~52 grados) y block left upper tiene un cambio de 35 grados en una clave
+	# de 39 ms. Se arranca en la guardia y se parte el tramo rapido, sin tocar el
+	# hueso (solo el valor de la clave de calentamiento y una clave interpolada).
+	# Va ANTES del IK: el IK de las piernas tiene que ver la cadera definitiva.
+	var pops := {}
+	var ik := {}
+	if not legacy_visual:
+		pops = _fix_pops(rig, anim, tracks, float(ref["duration"]), pose_cache)
+		# PIES PLANTADOS: se corrige la cadena de cada pierna DESPUES de tener el
+		# clip entero (el IK necesita la cadera posada, con su descenso vertical).
+		ik = _plant_feet(rig, ref, anim, tracks, pose_cache)
+	keys_total = 0
+	for bone_name in tracks:
+		keys_total += int((tracks[bone_name] as Dictionary)["count"])
+
 	var out2 := {
 		"clip": animation_name,
 		"fitted": true,
@@ -960,18 +1072,501 @@ static func fitted(sk: Skeleton3D, skeleton_path: String, animation_name: String
 		"marks": ref["marks"].duplicate(),
 		"reference": String(ref["path"]),
 		"mapping": MAPPING.size(),
+		"ik": ik,
+		"pops": pops,
+		"feet_planted": true,
 	}
 	_fits[cache_key] = out2
 	return out2
 
 
+## --- pies plantados: IK de dos huesos -------------------------------------
+
+## Mundos de TODOS los huesos del rig en el instante `t` del clip YA construido:
+## reproduce el Animation sin AnimationPlayer (rotaciones por track, la cadera
+## con su track de posicion y el resto en su rest local). Cachea por tiempo.
+static func _anim_worlds(rig: Dictionary, anim: Animation, track_of: Dictionary,
+		t: float, cache: Dictionary, wanted: Dictionary = {}) -> Dictionary:
+	var key := roundi(t * 10000.0)
+	if cache.has(key):
+		return cache[key]
+	var out := {}
+	var names: Array = rig["names"]
+	var parent: Array = rig["parent"]
+	var rest_local: Array = rig["rest_local"]
+	var rest_origin: Array = rig["rest_origin"]
+	for i in rig["order"]:
+		var name: String = names[i]
+		if not wanted.is_empty() and not wanted.has(name):
+			continue
+		var local := Transform3D(rest_local[i] as Basis, rest_origin[i] as Vector3)
+		var tracks: Dictionary = track_of.get(name, {})
+		var rot_ti := int(tracks.get("rot", -1))
+		var pos_ti := int(tracks.get("pos", -1))
+		if rot_ti >= 0:
+			local.basis = Basis(anim.rotation_track_interpolate(rot_ti, t))
+		if pos_ti >= 0:
+			local.origin = anim.position_track_interpolate(pos_ti, t)
+		var p: int = parent[i]
+		out[name] = local if p < 0 else (out[names[p]] as Transform3D) * local
+	cache[key] = out
+	return out
+
+
+## Altura del punto mas bajo de la suela (toe o heel) con el pie en `foot_xf`.
+static func _sole_min_y(rig: Dictionary, side: String, foot_xf: Transform3D) -> float:
+	var info: Dictionary = rig["feet"][side]
+	return minf((foot_xf * (info["toe"] as Vector3)).y,
+			(foot_xf * (info["heel"] as Vector3)).y)
+
+
+## Tramos consecutivos de la misma bandera: [[inicio, fin, bandera], ...].
+static func _runs(flags: Array) -> Array:
+	var out := []
+	var n := flags.size()
+	if n == 0:
+		return out
+	var start := 0
+	for k in range(1, n + 1):
+		if k == n or bool(flags[k]) != bool(flags[start]):
+			out.append([start, k - 1, bool(flags[start])])
+			start = k
+	return out
+
+
+## Altura minima de la suela en un tramo [inicio, fin, ...].
+static func _run_min_sole(soles: Array, run: Array) -> float:
+	var low := INF
+	for k in range(int(run[2]), int(run[3]) + 1):
+		low = minf(low, float(soles[k]))
+	return low
+
+
+## IK analitico de dos huesos (cadera -> rodilla -> tobillo). Mantiene el plano
+## de flexion actual (la rodilla no gira de lado) y devuelve las bases MUNDIALES
+## nuevas del femur, la tibia y el pie. `foot_basis` es la orientacion plana que
+## se quiere para el pie; el tobillo se queda en `target` salvo que la pierna no
+## llegue (`short` > 0).
+static func _solve_leg(thigh_xf: Transform3D, shin_xf: Transform3D,
+		foot_xf: Transform3D, target: Vector3, foot_basis: Basis,
+		pole_hint: Vector3 = Vector3.ZERO) -> Dictionary:
+	var hip := thigh_xf.origin
+	var knee := shin_xf.origin
+	var ankle := foot_xf.origin
+	var l1 := hip.distance_to(knee)
+	var l2 := knee.distance_to(ankle)
+	var to_target := target - hip
+	var dist := to_target.length()
+	var max_reach := l1 + l2 - IK_EPS
+	var short := maxf(0.0, dist - max_reach)
+	var reach := clampf(dist, 0.02, max_reach)
+	var u := Vector3.DOWN
+	if dist > 1e-6:
+		u = to_target / dist
+	# plano de flexion: el que ya tenia la rodilla; si esta casi recta, adelante.
+	# `pole_hint` lo fija el llamador para TODO un tramo de apoyo: si cada clave
+	# eligiera su plano, la rodilla podia girar de lado entre dos claves y el
+	# tobillo interpolado se iba 50 cm.
+	var pole := pole_hint
+	if pole.length() < 0.05:
+		pole = (knee - hip) - u * (knee - hip).dot(u)
+	if pole.length() < 0.03:
+		var forward := Vector3(0.0, 0.0, -1.0)
+		pole = forward - u * forward.dot(u)
+		if pole.length() < 0.03:
+			pole = Vector3.RIGHT - u * u.x
+	pole = (pole - u * pole.dot(u)).normalized()
+	var along := (l1 * l1 - l2 * l2 + reach * reach) / (2.0 * reach)
+	var out := sqrt(maxf(l1 * l1 - along * along, 0.0))
+	var new_knee := hip + u * along + pole * out
+	var new_ankle := hip + u * reach
+	var q1 := Quaternion((knee - hip).normalized(), (new_knee - hip).normalized())
+	var q2 := Quaternion((ankle - knee).normalized(), (new_ankle - new_knee).normalized())
+	return {
+		"thigh": Basis(q1) * thigh_xf.basis,
+		"shin": Basis(q2) * shin_xf.basis,
+		"foot": foot_basis,
+		"pole": pole,
+		"short": short,
+	}
+
+
+## Corrige la cadena de cada pierna para que el pie de apoyo quede plantado y
+## sin patinar. Ver el bloque de constantes `SOLE_*`. Devuelve un resumen medido.
+static func _plant_feet(rig: Dictionary, ref: Dictionary, anim: Animation,
+		tracks: Dictionary, pose_cache: Dictionary) -> Dictionary:
+	var track_of := {}
+	for ti in anim.get_track_count():
+		var path := String(anim.track_get_path(ti))
+		var bone := path.substr(path.rfind(":") + 1)
+		if not track_of.has(bone):
+			track_of[bone] = {}
+		if anim.track_get_type(ti) == Animation.TYPE_ROTATION_3D:
+			track_of[bone]["rot"] = ti
+		elif anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
+			track_of[bone]["pos"] = ti
+	if rig["feet"].is_empty() or not tracks.has("thigh.L"):
+		return {"planted": false}
+
+	var sides := ["L", "R"]
+	var leg_wanted := {}
+	for n in ["root", "hips", "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R",
+			"foot.R"]:
+		leg_wanted[n] = true
+	var key_times := {}
+	var base_ankle := {}
+	var soles := {}
+	var support := {}
+	var cache := {}
+	# 1. medir la suela del clip base en cada clave de la cadena de la pierna
+	for side in sides:
+		var info: Dictionary = tracks["thigh." + side]
+		var kt: Array = info.key_times
+		key_times[side] = kt
+		var sup: Array[bool] = []
+		var sole: Array[float] = []
+		var ank: Array[Vector3] = []
+		for k in kt.size():
+			var w := _anim_worlds(rig, anim, track_of, float(kt[k]), cache, leg_wanted)
+			var fx: Transform3D = w["foot." + side]
+			sole.append(_sole_min_y(rig, side, fx))
+			ank.append(fx.origin)
+			sup.append(sole[k] <= CONTACT_TOL)
+		soles[side] = sole
+		base_ankle[side] = ank
+		support[side] = sup
+
+	# 2. los pies que la medida deja en el aire demasiado tiempo se plantan
+	#    (un paso de verdad dura menos de SWING_MAX_S); primero y ultimo, plantados
+	for side in sides:
+		var kt: Array = key_times[side]
+		var sup: Array = support[side]
+		for run in _runs(sup):
+			if not bool(run[2]) and float(kt[int(run[1])]) - float(kt[int(run[0])]) > SWING_MAX_S:
+				for k in range(int(run[0]), int(run[1]) + 1):
+					sup[k] = true
+		sup[0] = true
+		sup[sup.size() - 1] = true
+	# 2b. ancla UNICA por pie: el pie no se mueve del sitio en todo el clip. Un
+	#     paso medido que no llega a despegar del suelo (la interpolacion entre
+	#     claves se queda por debajo de 0.11 m) se veia como un arrastre de 50 cm;
+	#     con ancla unica la deriva es cero por construccion. El pie pivotara
+	#     sobre si mismo si el cuerpo gira, que es lo natural en un giro.
+	if PLANT_ALL:
+		for side in sides:
+			var sup: Array = support[side]
+			for k in sup.size():
+				sup[k] = true
+
+	# 3. nunca los dos pies en el aire a la vez: si dos tramos de vuelo se solapan
+	#    en el tiempo, se planta el que va mas bajo (el otro sigue siendo el paso)
+	var changed := true
+	var guard := 0
+	while changed and guard < 10:
+		changed = false
+		guard += 1
+		var swing := {}
+		for side in sides:
+			var kt: Array = key_times[side]
+			var sup: Array = support[side]
+			var list := []
+			for run in _runs(sup):
+				if not bool(run[2]):
+					list.append([float(kt[int(run[0])]), float(kt[int(run[1])]),
+							int(run[0]), int(run[1])])
+			swing[side] = list
+		for a in (swing["L"] as Array):
+			for b in (swing["R"] as Array):
+				if float(a[1]) <= float(b[0]) + 1e-6 or float(b[1]) <= float(a[0]) + 1e-6:
+					continue
+				var low := "L" if _run_min_sole(soles["L"], a) <= _run_min_sole(soles["R"], b) else "R"
+				var run: Array = a if low == "L" else b
+				var sup: Array = support[low]
+				for q in range(int(run[2]), int(run[3]) + 1):
+					sup[q] = true
+				changed = true
+
+	# 4. anclar y resolver: el tobillo de apoyo va a la altura del reposo y a un
+	#    punto fijo por tramo; el pie plano, mirando hacia donde mira el medido
+	var stats := {"planted": true, "support": 0, "swing": 0, "short_max": 0.0,
+			"ik_max_deg": 0.0}
+	var ankle_rest: float = float(rig["ankle_y"])
+	for side in sides:
+		var info: Dictionary = tracks["thigh." + side]
+		var kt: Array = info.key_times
+		var rt: Array = info.ref_times
+		var sup: Array = support[side]
+		var ank: Array = base_ankle[side]
+		var anchor := Vector3.ZERO
+		var prev_sup := false
+		var run_pole := Vector3.ZERO
+		var foot_name := "foot." + String(side)
+		for k in kt.size():
+			if bool(sup[k]):
+				if not prev_sup:
+					var a: Vector3 = ank[k]
+					anchor = Vector3(a.x, ankle_rest, a.z)
+					run_pole = Vector3.ZERO
+				var w := _anim_worlds(rig, anim, track_of, float(kt[k]), cache, leg_wanted)
+				var thigh_xf: Transform3D = w["thigh." + side]
+				var shin_xf: Transform3D = w["shin." + side]
+				var foot_xf: Transform3D = w[foot_name]
+				# yaw del pie medido (ya espejado a nuestro mundo): el pie plano
+				# mira hacia donde miraba el de la referencia, no siempre a -Z
+				var delta: Quaternion = ((_reference_cached(ref, float(rt[k]),
+						pose_cache)["bones"] as Dictionary)[foot_name] as Quaternion)
+				var fwd := Basis(delta) * Vector3(0.0, 0.0, -1.0)
+				fwd.y = 0.0
+				var yaw := 0.0
+				if fwd.length() > 0.01:
+					fwd = fwd.normalized()
+					yaw = atan2(-fwd.x, -fwd.z)
+				var foot_basis: Basis = Basis(Vector3.UP, yaw) \
+						* (rig["feet"][side]["basis"] as Basis)
+				var res := _solve_leg(thigh_xf, shin_xf, foot_xf, anchor, foot_basis,
+						run_pole)
+				run_pole = res["pole"] as Vector3
+				var hips_xf: Transform3D = w["hips"]
+				var thigh_local: Basis = hips_xf.basis.inverse() * (res["thigh"] as Basis)
+				var shin_local: Basis = (res["thigh"] as Basis).inverse() * (res["shin"] as Basis)
+				var foot_local: Basis = (res["shin"] as Basis).inverse() * (res["foot"] as Basis)
+				anim.track_set_key_value(int((track_of["thigh." + side] as Dictionary)["rot"]), k,
+						thigh_local.get_rotation_quaternion())
+				anim.track_set_key_value(int((track_of["shin." + side] as Dictionary)["rot"]), k,
+						shin_local.get_rotation_quaternion())
+				anim.track_set_key_value(int((track_of[foot_name] as Dictionary)["rot"]), k,
+						foot_local.get_rotation_quaternion())
+				stats["support"] = int(stats["support"]) + 1
+				stats["short_max"] = maxf(float(stats["short_max"]),
+						float(res["short"]))
+				var d_thigh := angle_deg((res["thigh"] as Basis).get_rotation_quaternion(),
+						thigh_xf.basis.get_rotation_quaternion())
+				var d_shin := angle_deg((res["shin"] as Basis).get_rotation_quaternion(),
+						shin_xf.basis.get_rotation_quaternion())
+				stats["ik_max_deg"] = maxf(float(stats["ik_max_deg"]),
+						maxf(d_thigh, d_shin))
+			else:
+				stats["swing"] = int(stats["swing"]) + 1
+			prev_sup = bool(sup[k])
+		stats["support_" + side] = sup.duplicate()
+	return stats
+
+
+## Mapa hueso -> {"rot": track, "pos": track} de un Animation (la cadera tiene
+## los dos; por eso no basta un indice por hueso).
+static func _track_map(anim: Animation) -> Dictionary:
+	var out := {}
+	for ti in anim.get_track_count():
+		var path := String(anim.track_get_path(ti))
+		var bone := path.substr(path.rfind(":") + 1)
+		if not out.has(bone):
+			out[bone] = {}
+		if anim.track_get_type(ti) == Animation.TYPE_ROTATION_3D:
+			out[bone]["rot"] = ti
+		elif anim.track_get_type(ti) == Animation.TYPE_POSITION_3D:
+			out[bone]["pos"] = ti
+	return out
+
+
+## Corrige los saltos de mas de ~28 grados por 1/60 s que se ven como tiron:
+##   * en el PRIMER intervalo, arranca en la pose del segundo fotograma (la
+##     guardia) en vez del bind: la clave 0 toma el valor de la clave 1;
+##   * a mitad del clip, parte el intervalo por la mitad con un slerp (una clave
+##     interpolada entre las dos; no se toca la pose de las claves medidas).
+## Las claves tocadas se marcan (`warmup` / `smooth_times`) para que el test de
+## fidelidad no las compare contra la medida: son una decision de continuidad.
+static func _fix_pops(rig: Dictionary, anim: Animation, tracks: Dictionary,
+		duration: float, pose_cache: Dictionary) -> Dictionary:
+	var track_of := _track_map(anim)
+	var dt := 1.0 / 60.0
+	var warmup: Array[String] = []
+	# 1. primer fotograma: iterar porque calentar un padre cambia el mundo del hijo.
+	#    Antes se hacian las dos cadenas mundiales de TODOS los clips; ahora una
+	#    comprobacion barata de la primera clave evita el trabajo en los que no
+	#    tienen pop de arranque.
+	var first_suspect := false
+	for bone_name in tracks:
+		var bone0 := String(bone_name)
+		if bone0 == "hips.position" or LEG_BONES.has(bone0):
+			continue
+		var info0: Dictionary = tracks[bone0]
+		var ti0 := int(info0["track"])
+		if anim.track_get_type(ti0) != Animation.TYPE_ROTATION_3D:
+			continue
+		var kt0: Array = info0["key_times"]
+		if kt0.size() < 2:
+			continue
+		var gap0 := float(kt0[1]) - float(kt0[0])
+		if gap0 <= 1e-6:
+			continue
+		var qa0: Quaternion = anim.track_get_key_value(ti0, 0)
+		var qb0: Quaternion = anim.track_get_key_value(ti0, 1)
+		if angle_deg(qa0, qb0) / gap0 / 60.0 > 20.0:
+			first_suspect = true
+			break
+	if first_suspect:
+		warmup = _warm_up(rig, anim, track_of, tracks, dt, duration)
+	# 2. tramos rapidos a mitad del clip: insertar una clave interpolada. Solo se
+	#    escanea a 60 Hz si una comprobacion BARATA de las claves (velocidad
+	#    local) encuentra un tramo sospechoso: el barrido completo de los 14
+	#    clips costaba ~150 ms de construccion (presupuesto de `test_budget_perf`).
+	var suspicious := false
+	for bone_name in tracks:
+		var bone := String(bone_name)
+		if bone == "hips.position" or LEG_BONES.has(bone):
+			continue
+		var info0: Dictionary = tracks[bone]
+		var ti0 := int(info0["track"])
+		if anim.track_get_type(ti0) != Animation.TYPE_ROTATION_3D:
+			continue
+		var kt0: Array = info0["key_times"]
+		for k in range(1, kt0.size()):
+			if float(kt0[k]) < 0.10:
+				continue
+			var gap0 := float(kt0[k]) - float(kt0[k - 1])
+			if gap0 <= 1e-6:
+				continue
+			var qa0: Quaternion = anim.track_get_key_value(ti0, k - 1)
+			var qb0: Quaternion = anim.track_get_key_value(ti0, k)
+			if angle_deg(qa0, qb0) / gap0 / 60.0 > 24.0:
+				suspicious = true
+				break
+		if suspicious:
+			break
+	var smooth := {}
+	if not suspicious:
+		return {"warmup": warmup, "smooth": smooth}
+	for _iter in 4:
+		var samples := maxi(61, int(ceil(duration * 60.0)) + 1)
+		var prev := {}
+		var worst := 0.0
+		var worst_bone := ""
+		var worst_t := 0.0
+		var cache := {}
+		for i in samples:
+			var t := duration * float(i) / float(samples - 1)
+			var w := _anim_worlds(rig, anim, track_of, t, cache)
+			if i > 0:
+				for bone_name in tracks:
+					var bone := String(bone_name)
+					if bone == "hips.position" or LEG_BONES.has(bone):
+						continue
+					if not prev.has(bone):
+						continue
+					var q: Quaternion = (w[bone] as Transform3D).basis.get_rotation_quaternion()
+					var d := angle_deg(prev[bone] as Quaternion, q)
+					if d > worst:
+						worst = d
+						worst_bone = bone
+						worst_t = t
+			for bone_name in tracks:
+				var bone := String(bone_name)
+				if bone != "hips.position":
+					prev[bone] = (w[bone] as Transform3D).basis.get_rotation_quaternion()
+		if worst <= 28.0 or worst_bone == "":
+			break
+		var info: Dictionary = tracks[worst_bone]
+		if bool(info.has("warmup")) and worst_t <= dt * 1.5:
+			break
+		var mid := clampf(worst_t - 0.5 * dt, 0.0, duration)
+		# El salto lo produce la CADENA entera: se parte el mismo instante en el
+		# hueso peor y en sus ancestros. Insertar solo en el peor no bajaba el
+		# pico (el padre seguia girando 35 grados por fotograma).
+		var inserted := false
+		for bone in _chain_to_root(rig, worst_bone):
+			if LEG_BONES.has(bone) or bone == "hips.position":
+				continue
+			if not tracks.has(bone):
+				continue
+			var binfo: Dictionary = tracks[bone]
+			var bti := int(binfo["track"])
+			if anim.track_get_type(bti) != Animation.TYPE_ROTATION_3D:
+				continue
+			if _has_time_near(binfo["key_times"], mid, 0.002):
+				continue
+			var qa: Quaternion = anim.rotation_track_interpolate(bti, mid - 0.0015)
+			var qb: Quaternion = anim.rotation_track_interpolate(bti, mid + 0.0015)
+			anim.track_insert_key(bti, mid, qa.slerp(qb, 0.5))
+			_insert_time(binfo, mid)
+			binfo["count"] = int(binfo["count"]) + 1
+			if not smooth.has(bone):
+				smooth[bone] = []
+			(smooth[bone] as Array).append(mid)
+			inserted = true
+		if not inserted:
+			break
+	return {"warmup": warmup, "smooth": smooth}
+
+
+## Calienta la clave 0 de los huesos que saltan entre el primer y el segundo
+## fotograma (bind -> guardia): la clave 0 toma el valor de la clave 1. Itera
+## porque calentar un padre cambia el mundo del hijo.
+static func _warm_up(rig: Dictionary, anim: Animation, track_of: Dictionary,
+		tracks: Dictionary, dt: float, duration: float) -> Array[String]:
+	var warmup: Array[String] = []
+	for _iter in 6:
+		var w0 := _anim_worlds(rig, anim, track_of, 0.0, {})
+		var w1 := _anim_worlds(rig, anim, track_of, minf(dt, duration * 0.5), {})
+		var changed := false
+		for bone_name in tracks:
+			var bone := String(bone_name)
+			if bone == "hips.position" or LEG_BONES.has(bone):
+				continue
+			var info: Dictionary = tracks[bone]
+			var ti := int(info["track"])
+			if anim.track_get_type(ti) != Animation.TYPE_ROTATION_3D:
+				continue
+			var q0 := (w0[bone] as Transform3D).basis.get_rotation_quaternion()
+			var q1 := (w1[bone] as Transform3D).basis.get_rotation_quaternion()
+			if angle_deg(q0, q1) > 28.0:
+				anim.track_set_key_value(ti, 0, anim.track_get_key_value(ti, 1))
+				info["warmup"] = true
+				if not warmup.has(bone):
+					warmup.append(bone)
+				changed = true
+		if not changed:
+			break
+	return warmup
+
+
+## Cadena de `bone` hacia la raiz (el hueso y sus ancestros).
+static func _chain_to_root(rig: Dictionary, bone: String) -> Array[String]:
+	var out: Array[String] = []
+	var idx := int((rig["index"] as Dictionary).get(bone, -1))
+	var guard := 0
+	while idx >= 0 and guard < 50:
+		guard += 1
+		out.append(String((rig["names"] as Array)[idx]))
+		idx = int((rig["parent"] as Array)[idx])
+	return out
+
+
+static func _has_time_near(times: Array, t: float, tol: float) -> bool:
+	for v in times:
+		if absf(float(v) - t) <= tol:
+			return true
+	return false
+
+
+## Inserta `t` en las rejillas `key_times` y `ref_times` del track, alineadas.
+static func _insert_time(info: Dictionary, t: float) -> void:
+	for field in ["key_times", "ref_times"]:
+		var arr: Array = info[field]
+		var at := arr.size()
+		for k in arr.size():
+			if float(arr[k]) > t:
+				at = k
+				break
+		arr.insert(at, t)
+	var smooth_times: Array = info.get("smooth_times", [])
+	smooth_times.append(t)
+	info["smooth_times"] = smooth_times
+
+
 ## Atajo: solo el `Animation` (lo que cablea el selector).
 static func build(sk: Skeleton3D, skeleton_path: String, animation_name: String,
 		opts: Dictionary = {}) -> Animation:
-	return fitted(sk, skeleton_path, animation_name, opts)["anim"] as Animation
-
-
-## Duracion medida de la animacion base (0 si no hay volcado).
+	return fitted(sk, skeleton_path, animation_name, opts)["anim"] as Animation## Duracion medida de la animacion base (0 si no hay volcado).
 static func reference_duration(animation_name: String) -> float:
 	var ref := load_reference(animation_name)
 	return float(ref.get("duration", 0.0)) if not ref.is_empty() else 0.0
