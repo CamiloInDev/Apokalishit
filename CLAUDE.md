@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 49 suites headless en verde, 6.708 checks (`re game -Test`).
+  con rig articulado. 51 suites headless en verde, 7.029 checks (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -59,6 +59,7 @@ tiempos y fórmulas, y se reimplementa.
 - **Auditoría visual**: mide contacto del pie, deriva, penetración de la hoja y
   pops; hoy **suspenden 8 de 14 bases** y el carril BS las corrige
   (`visual_audit.gd`, `docs/testing-visual.md`).
+- **Arma visible**: el maniquí empuña la malla del arma **equipada** (7 mallas propias, tabla `assignments`), oculta la katana integrada y suelta el arma si amputan el brazo derecho (`weapon_visual.gd`, `docs/m1-arma-visible.md`, 169 checks).
 - **Ciclo de caminar**: IK de 2 huesos con **0,1 mm de deriva** en el pie de apoyo, 100 % de contacto, bucle sin costura (0,000°) y andar/correr; transición con mezcla de 0,12–0,15 s (`walk_cycle.gd`, `docs/m0-caminar.md`, 138 checks). Sustituye el paso provisional.
 - **Progresión**: skills suben usándolas (1–100, curva de diseño) y se guardan
   por luchador (`progression.gd`, `docs/m3-progresion.md`, 132 checks).
