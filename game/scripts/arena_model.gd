@@ -4,7 +4,17 @@ extends Node3D
 ##
 ##   re game -Play -Model        (o: godot --path game scenes/arena_model.tscn)
 ##
-##   ESP : atacar (tecnica por pesos)    C : AMAGAR    B : bloquear a mano
+## COMBATE SEMIAUTOMATICO (carril BR). P1 **pelea solo**, como en Kenshi: el
+## jugador da ORDENES y el personaje se acerca, elige tecnica por pesos, bloquea
+## por su skill, amaga por su cuenta y encadena golpes a su cadencia. El
+## controlador es `game/scripts/player_controller.gd` (equivalente a `EnemyAI`
+## pero para el jugador) y la arena solo APLICA su decision.
+##
+##   1..N / click : fijar objetivo            TAB : siguiente objetivo
+##   ESPACIO      : ATACAR al objetivo (engancha; vuelve a enganchar tras retirar)
+##   F            : mantener posicion (no avanza; si ataca y bloquea)
+##   R            : retirarse (se aleja hasta 3 m y deja de atacar)
+##   M            : modo MANUAL de depuracion (ESP ataca, C amaga, B bloqueo P2)
 ##   H : tratar a P1 (venda si sangra / botiquin en la parte mas danada)
 ##   G : recoger el botin pendiente (la recogida ya es automatica al caer)
 ##   T : saludar al objetivo (M3, carriles AW+BH): elige un DIALOGUE medido y
@@ -12,10 +22,12 @@ extends Node3D
 ##       las opciones. NO interrumpe nada y NO muestra texto del juego.
 ##   ESC : salir
 ##
-## AMAGO: `C` solo aborta dentro de la ventana medida `[0, hesitate_s)`. Ahi el
-## arma aun no esta comprometida: no hay impacto, no hay dano y vuelve a idle con
-## una recuperacion corta (FEINT_RECOVERY). Pasado `hesitate_s` la tecnica esta
-## comprometida y `C` NO aborta: el golpe sigue. Ver `docs/m2-combate.md`.
+## AMAGO: el controlador amaga con la probabilidad `feint` de la faccion
+## (`FactionProfile`, la misma que `EnemyAI.feint_chance`) y siempre dentro de la
+## ventana medida `[0, hesitate_s)`: ahi el arma aun no esta comprometida, no hay
+## impacto ni dano y vuelve a idle con una recuperacion corta (FEINT_RECOVERY).
+## En manual, `C` hace lo mismo a mano. Pasado `hesitate_s` la tecnica esta
+## comprometida y no se aborta: el golpe sigue. Ver `docs/m2-control.md`.
 ##
 ## La pose sale de un CLIP DE HUESO real (`bone_clip.gd` sagital o
 ## `clip_lateral.gd` lateral) reproducido por un AnimationPlayer, ya retimeado a
@@ -83,6 +95,8 @@ const DMG := preload("res://scripts/damage.gd")
 const F := preload("res://scripts/fighter.gd")
 const AI := preload("res://scripts/ai_director.gd")
 const EAI := preload("res://scripts/enemy_ai.gd")
+const PC := preload("res://scripts/player_controller.gd")
+const WALK := preload("res://scripts/walk_clip.gd")
 const ECON := preload("res://scripts/economy.gd")
 const TALK := preload("res://scripts/npc_talk.gd")
 const LIMB := preload("res://scripts/limb_visual.gd")   # BQ: desmembramiento visual
@@ -108,6 +122,15 @@ const P1_PRESET := "ninja_40"
 const P2_PRESET := "retired_soldier"
 const P1_WEAPON := "katana"
 const P2_WEAPON := "katana"
+
+## Control de P1 (carril BR). La faccion del TEMA aporta la probabilidad de
+## amago (`feint`) y la distancia de plantada (`standoff`); se elige
+## `cortocircuito` porque su puente medido es `flotsam_ninjas`, el mismo perfil
+## de ninja que el preset `ninja_40` de P1. Es una eleccion de DEMO (P1 no tiene
+## faccion de partida: el modelo no tiene faccion de jugador) y esta marcada en
+## `docs/m2-control.md`.
+const P1_FACTION := "cortocircuito"
+const P1_SEED := 4242
 
 ## EQUIPO DE LA DEMO: grada de arma y calidad de armadura FIJAS (deterministas,
 ## no se sortean). No es balance medido, es una eleccion de demo para que el HUD
@@ -248,6 +271,17 @@ var last_pickup: Dictionary = {}
 ## Interruptor de la IA de la escuadra (por defecto encendida). Los tests que
 ## miden cajas ajenas a la IA pueden apagarla sin tocar el comportamiento normal.
 var enemy_ai_enabled := true
+## Controlador de P1 (carril BR): ordenes + pelea automatica. `null` solo si la
+## arena se construye a mano en algun test.
+var player_ai = null
+## Fase del clip de caminar (vueltas 0..1) y si este frame se reproduce.
+var p1_walk_phase := 0.0
+var p1_walking := false
+## Velocidad a la que anda P1 este frame (m/s): fija la cadencia del paso.
+var p1_walk_speed := 0.0
+## La tecnica en curso la lanzo el CONTROLADOR (`_new_attack(tech, true)`): su
+## impacto solo cobra si el rival esta en alcance.
+var p1_auto_swing := false
 ## SALUDO (`T`): faccion/relacion con las que se pide el dialogo del objetivo,
 ## la semilla base y la ultima linea pintada en el HUD. Se pueden cambiar por
 ## instancia (tests) sin tocar el combate.
@@ -273,6 +307,7 @@ func _ready() -> void:
 	consts = DMG.load_constants()
 	_build_scene()
 	_new_attack()
+	_build_player_controller()
 
 
 func _build_scene() -> void:
@@ -294,7 +329,8 @@ func _build_scene() -> void:
 	cam.look_at(Vector3(0, 1.1, 0))
 	cam.make_current()
 
-	p1 = _spawn_fighter(Color(0.85, 0.35, 0.25), Vector3(-0.9, 0, 0), -PI / 2.0)
+	p1 = _spawn_fighter(Color(0.85, 0.35, 0.25), Vector3(-0.9, 0, 0), -PI / 2.0,
+			true)
 
 	var presets := F.load_presets()
 	f1 = F.new("P1", P1_WEAPON, "", F.preset_values(P1_PRESET, presets),
@@ -379,11 +415,199 @@ static func demo_armor_set() -> Array:
 
 
 ## Apunta `f2`/`p2` al objetivo actual (lo demas del codigo sigue igual: un solo
-## rival "activo" por golpe, como en el motor con `attack_slots`).
+## rival "activo" por golpe, como en el motor con `attack_slots`). Si el
+## controlador de P1 ya existe, se le pasa el objetivo nuevo (carril BR).
 func _sync_target() -> void:
 	var unit: Dictionary = enemy_units[clampi(target_index, 0, enemy_units.size() - 1)]
 	f2 = unit.fighter
 	p2 = unit.visual
+	if player_ai != null:
+		player_ai.set_target(f2, p2.root)
+
+
+# --- Control de P1 (carril BR): ordenes + pelea automatica -------------------
+## Construye el controlador de P1. La orden de partida es ATACAR, asi que P1
+## engancha solo (modelo de Kenshi): el jugador no pulsa "atacar" en cada golpe.
+## La faccion solo aporta `feint` y `standoff` (doctrina del tema).
+func _build_player_controller() -> void:
+	player_ai = PC.new(P1_SEED, techs)
+	player_ai.set_faction(P1_FACTION)
+	player_ai.set_actors(f1, p1.root, f2, p2.root, consts)
+	p1_walk_phase = 0.0
+	p1_walking = false
+
+
+## Tecnica de P1 cerrada (o ninguna): se puede lanzar otra. Un amago (FEINT)
+## NO cuenta: durante su recuperacion corta el controlador no debe encadenar
+## otra tecnica (la libera `_process` al acabar `feint_timer`).
+func _p1_free() -> bool:
+	if tl == null:
+		return true
+	return tl.state in [TL.State.DONE, TL.State.CLASHED,
+			TL.State.CANCELLED, TL.State.STAGGER]
+
+
+## Distancia en el plano XZ entre P1 y el objetivo actual (m).
+func p1_target_distance() -> float:
+	if p1 == null or p2 == null:
+		return 0.0
+	var a: Vector3 = p1.root.global_position
+	var b: Vector3 = p2.root.global_position
+	return Vector2(b.x - a.x, b.z - a.z).length()
+
+
+## True si el arma de P1 llega al objetivo (`Damage.reach_m` + el margen
+## PROVISIONAL de `EnemyAI`). Un golpe automatico fuera de alcance es un FALLO.
+func p1_in_reach() -> bool:
+	if f1 == null:
+		return false
+	return p1_target_distance() <= DMG.reach_m(f1.weapon, consts) \
+			+ EAI.REACH_MARGIN_M
+
+
+## Un frame del controlador: decide, mueve a P1 y lanza su tecnica si toca.
+## La orden y la decision las pone `player_controller.gd`; aqui solo se APLICAN.
+func _process_player(delta: float) -> void:
+	p1_walking = false
+	if player_ai == null or player_ai.manual or delta <= 0.0:
+		return
+	if ko_timer > 0.0 or not _round_live():
+		return
+	var decision: Dictionary = player_ai.tick(delta)
+	var action := String(decision.get("action", ""))
+	var factor := clampf(f1.move_speed_factor(), 0.0, 1.0)
+	if action == "acercarse":
+		# paso de cierre: si la tecnica sigue viva se avanza SIN cambiar el clip
+		# (el golpe manda en la pose); si esta cerrada, se reproduce el paso.
+		_move_towards(p1.root, p2.root.global_position,
+				PC.APPROACH_SPEED_MPS * factor, delta,
+				float(decision.get("standoff_m", PC.MIN_SEPARATION_M)))
+		_face(p1.root, p2.root.global_position)
+		p1_walk_speed = PC.APPROACH_SPEED_MPS * factor
+		p1_walking = bool(decision.get("walk", true)) and _p1_free() \
+				and p1_walk_speed > 0.0
+	elif action == "retirar":
+		_move_away(p1.root, p2.root.global_position,
+				PC.RETREAT_SPEED_MPS * factor, delta, PC.RETREAT_DISTANCE_M)
+		p1_walk_speed = PC.RETREAT_SPEED_MPS * factor
+		p1_walking = bool(decision.get("walk", true)) and _p1_free() \
+				and p1_walk_speed > 0.0
+	elif action == "atacar":
+		_face(p1.root, p2.root.global_position)
+		var tech: Dictionary = decision.get("tech", {})
+		if _p1_free() and _new_attack(tech, true):
+			player_ai.attack_started(f1, tech)
+
+
+## Reproduce el paso en la fase actual y la avanza. La zancada fija la velocidad
+## del ciclo (`walk_clip.phase_advance`), asi que el pie no patina.
+func _play_walk(delta: float) -> void:
+	var ap: AnimationPlayer = p1.ap
+	var walk: Animation = ap.get_animation("walk")
+	if walk == null or p1_walk_speed <= 0.0:
+		ap.play("idle")
+		p1_walking = false
+		return
+	p1_walk_phase = fposmod(p1_walk_phase \
+			+ WALK.phase_advance(p1_walk_speed, delta), 1.0)
+	if ap.current_animation != "walk":
+		ap.play("walk")
+	ap.seek(p1_walk_phase * walk.length, true)
+
+
+# --- Ordenes del jugador (carril BR) -----------------------------------------
+## ESPACIO: atacar al objetivo (enganchar). Devuelve la orden resultante.
+func engage() -> String:
+	if player_ai == null:
+		return ""
+	player_ai.set_manual(false)
+	player_ai.set_order(PC.ORDER_ATTACK)
+	status = "orden: ATACAR %s  (la pelea sigue sola)" % f2.label
+	_refresh_hud()
+	return player_ai.order
+
+
+## F: mantener posicion (no avanza; ataca si el rival entra en alcance).
+func hold_position() -> String:
+	if player_ai == null:
+		return ""
+	player_ai.set_manual(false)
+	player_ai.set_order(PC.ORDER_HOLD)
+	status = "orden: MANTENER posicion  (ataca en alcance, no avanza)"
+	_refresh_hud()
+	return player_ai.order
+
+
+## R: retirarse hasta `PlayerController.RETREAT_DISTANCE_M` y dejar de atacar.
+func retreat() -> String:
+	if player_ai == null:
+		return ""
+	player_ai.set_manual(false)
+	player_ai.set_order(PC.ORDER_RETREAT)
+	status = "orden: RETIRARSE a %.0f m  (ESPACIO para volver)" \
+			% PC.RETREAT_DISTANCE_M
+	_refresh_hud()
+	return player_ai.order
+
+
+## M: modo manual de depuracion (ESP ataca, C amaga, B bloqueo de P2).
+func toggle_manual() -> bool:
+	if player_ai == null:
+		return false
+	player_ai.set_manual(not player_ai.manual)
+	p1_walking = false
+	if player_ai.manual:
+		status = "MODO MANUAL  (ESP ataca, C amaga, B bloqueo de P2; M vuelve a AUTO)"
+	else:
+		status = "MODO AUTO  (ordenes: ESPACIO atacar, F mantener, R retirar)"
+	_refresh_hud()
+	return player_ai.manual
+
+
+## Fija el objetivo `index` si esta en pie. Devuelve true si cambio.
+func select_target(index: int) -> bool:
+	if enemy_units.is_empty():
+		return false
+	var i := clampi(index, 0, enemy_units.size() - 1)
+	var fighter = enemy_units[i].fighter
+	if fighter.is_ko() or fighter.is_dead():
+		return false
+	if i == target_index:
+		return false
+	_switch_target(i)
+	return true
+
+
+## TAB: siguiente rival en pie (rotacion). False si no hay otro.
+func next_target() -> bool:
+	if enemy_units.size() <= 1:
+		return false
+	for step in range(1, enemy_units.size() + 1):
+		var i := (target_index + step) % enemy_units.size()
+		var fighter = enemy_units[i].fighter
+		if fighter.is_ko() or fighter.is_dead():
+			continue
+		if i == target_index:
+			return false
+		_switch_target(i)
+		return true
+	return false
+
+
+## Cambio de objetivo por orden del jugador: corta la tecnica de P1 (no se pega
+## a un rival que ya no es el objetivo) y resincroniza el controlador.
+func _switch_target(index: int) -> void:
+	tl = null
+	p1.ap.play("idle")
+	p1_walking = false
+	_clear_enemy_attacks()
+	target_index = index
+	_sync_target()
+	_layout_squad()
+	talk_line = ""
+	status = "objetivo: %s  (%d/%d en pie)  orden %s" % [
+		f2.label, alive_enemies(), enemy_units.size(), _order_text()]
+	_refresh_hud()
 
 
 ## Coloca la escuadra: los `max_attackers` primeros vivos delante y el resto
@@ -584,7 +808,13 @@ func _start_enemy_attack(index: int, tech: Dictionary) -> void:
 	visual.ap.play("swing")
 	visual.ap.seek(0.0, true)
 	var etl := TL.new(tech)
-	etl.blocked = f1.block_roll(fighter.attack_skill_effective(), consts)
+	# El bloqueo de P1 lo tira su CONTROLADOR (carril BR): misma probabilidad
+	# medida (`Damage.block_chance` via `Fighter.block_chance`) pero sin tecla.
+	# En modo manual vuelve `Fighter.block_roll`, como antes.
+	if player_ai != null and not player_ai.manual:
+		etl.blocked = player_ai.resolve_block(fighter)
+	else:
+		etl.blocked = f1.block_roll(fighter.attack_skill_effective(), consts)
 	etl.impact.connect(_on_enemy_impact.bind(index))
 	etl.clash.connect(_on_enemy_clash.bind(index))
 	etl.start()
@@ -834,7 +1064,10 @@ func loot_text() -> String:
 	return "botin (%s): %s" % [loot_tier, " · ".join(bits)]
 
 
-func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
+## Monta un luchador visual. `with_walk` instala ademas el paso procedural de
+## `walk_clip.gd` (solo P1: la escuadra se mueve sin clip, ver `docs/m2-ia.md`).
+func _spawn_fighter(color: Color, pos: Vector3, yaw: float,
+		with_walk := false) -> Dictionary:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = yaw
@@ -859,6 +1092,8 @@ func _spawn_fighter(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 		var idle := CS.idle_animation(sk, f.skel_path)
 		_install(ap, "idle", idle)
 		_install(ap, "swing", idle)
+		if with_walk:
+			_install(ap, "walk", WALK.build(sk, f.skel_path).anim)
 		ap.play("idle")
 
 	# aro de color a los pies para distinguir p1/p2
@@ -902,7 +1137,13 @@ func p1_can_attack() -> bool:
 	return f1.attack_skill_effective() > 0.0
 
 
-func _new_attack() -> void:
+## Arranca una tecnica de P1. `tech` vacio = la elige el selector con los datos
+## MEDIDOS (categoria del arma, distancia al objetivo y skill efectiva), que es
+## lo que hace el controlador. `auto = true` marca el golpe como lanzado por el
+## controlador: ese golpe solo cobra si el rival esta en alcance (`_on_impact`),
+## porque P1 lo decidio desde lejos. Las llamadas manuales (depuracion) no
+## cambian de comportamiento. Devuelve true si arranco.
+func _new_attack(tech: Dictionary = {}, auto := false) -> bool:
 	# Brazo que empuna destruido = no puede atacar (`collapse part` deshabilita el
 	# miembro; X §4.4). Sin esto el ataque sale con skill 0: dano de suelo y el
 	# rival bloquea contra skill 0, que es lo que el carril AE midio como el
@@ -912,11 +1153,15 @@ func _new_attack() -> void:
 		p1.ap.play("idle")
 		status = "%s brazo inutilizado  -  no puede atacar" % f1.label
 		_refresh_hud()
-		return
-	var tech: Dictionary = selector.pick("katanas", 1.8, 50.0)
+		return false
 	if tech.is_empty():
-		push_error("arena_model: ninguna tecnica valida para katanas")
-		return
+		tech = selector.pick(String(f1.weapon.get("category", "unarmed")),
+				p1_target_distance(), f1.attack_skill_effective())
+	if tech.is_empty():
+		push_error("arena_model: ninguna tecnica valida para "
+				+ String(f1.weapon.get("category", "?")))
+		return false
+	p1_auto_swing = auto
 	var clip := CS.build(p1.skeleton, p1.skel_path, tech)
 	anim = clip.anim
 	clip_kind = String(clip.clip)
@@ -949,6 +1194,7 @@ func _new_attack() -> void:
 	tl.clash.connect(_on_clash)
 	tl.phase_changed.connect(_on_phase)
 	tl.start()
+	return true
 
 
 func _on_phase(ph: String) -> void:
@@ -968,6 +1214,16 @@ func _on_impact(_hit: int) -> void:
 	if tl == null or tl.state in [TL.State.FEINT, TL.State.CANCELLED,
 			TL.State.STAGGER] or tl.blocked or not _round_live():
 		return
+	# Un golpe lanzado por el CONTROLADOR solo cobra si el rival esta en alcance
+	# AHORA: P1 decide atacar al entrar en alcance, pero el objetivo puede
+	# retroceder durante el windup. Las llamadas manuales (depuracion, tests) no
+	# se filtran: se comportan como antes.
+	if p1_auto_swing and not p1_in_reach():
+		status = "%s [%s] | FALLO  fuera de alcance (%.2f m > %.2f m)  t=%.3fs" % [
+			tl.tech.id, clip_kind, p1_target_distance(),
+			DMG.reach_m(f1.weapon, consts) + EAI.REACH_MARGIN_M, tl.t]
+		_refresh_hud()
+		return
 	var part := _hit_part(_hit)
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
@@ -981,11 +1237,16 @@ func _on_impact(_hit: int) -> void:
 
 func _on_clash() -> void:
 	hit_stop = HIT_STOP
+	if tl == null or not _round_live():
+		return
+	if p1_auto_swing and not p1_in_reach():
+		status = "%s [%s] | FALLO  fuera de alcance (%.2f m)  t=%.3fs" % [
+			tl.tech.id, clip_kind, p1_target_distance(), tl.t]
+		_refresh_hud()
+		return
 	var dir: Vector3 = (p1.root.position - p2.root.position).normalized()
 	p1.root.position += dir * 0.25
 	p2.root.position -= dir * 0.25
-	if tl == null or not _round_live():
-		return
 	# El bloqueo no anula el golpe: entra el mismo `Damage.hit()` escalado por el
 	# factor PROVISIONAL de fighter.gd, en la parte que tocaba.
 	var part := _hit_part(1)
@@ -1144,11 +1405,53 @@ func try_pick_up() -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# --- ORDENES del jugador (carril BR) -----------------------------------
+	if event.is_action_pressed("attack_p1"):
+		# ESPACIO: en AUTO da la orden de ATACAR (engancha; la pelea sigue
+		# sola). En MANUAL ataca a mano, como el banco de pruebas de antes.
+		if player_ai != null and not player_ai.manual:
+			engage()
+		else:
+			_manual_attack()
+		return
+	if event.is_action_pressed("hold_position"):
+		hold_position()
+		return
+	if event.is_action_pressed("retreat_p1"):
+		retreat()
+		return
+	if event.is_action_pressed("manual_mode"):
+		toggle_manual()
+		return
+	if event.is_action_pressed("next_target"):
+		if not next_target():
+			status = "no hay otro objetivo en pie"
+			_refresh_hud()
+		return
+	# `1..N`: fijar objetivo directo (teclas crudas: no son acciones del mapa).
+	if event is InputEventKey and event.pressed and not event.echo:
+		var digit := _digit_target(event as InputEventKey)
+		if digit >= 0:
+			if not select_target(digit):
+				status = "objetivo %d no disponible (caido o ya es el actual)" % [
+					digit + 1]
+				_refresh_hud()
+			return
+	# click: fijar el rival mas cercano al puntero
+	if event is InputEventMouseButton and event.pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var picked := target_at_screen((event as InputEventMouseButton).position)
+		if picked >= 0:
+			select_target(picked)
+		return
 	if event.is_action_pressed("block_p2"):
-		p2_block = not p2_block
-		status = "bloqueo forzado de P2: %s" % ("si" if p2_block else "no (tirada)")
-		_refresh_hud()
-	elif event.is_action_pressed("treat_p1"):
+		# B ya no forma parte del combate: solo depura en modo manual.
+		if player_ai == null or player_ai.manual:
+			p2_block = not p2_block
+			status = "bloqueo forzado de P2: %s" % ("si" if p2_block else "no (tirada)")
+			_refresh_hud()
+		return
+	if event.is_action_pressed("treat_p1"):
 		try_treatment()
 	elif event.is_action_pressed("pick_up"):
 		try_pick_up()
@@ -1157,16 +1460,52 @@ func _unhandled_input(event: InputEvent) -> void:
 		# combate, el botin ni la IA, y no interrumpe la tecnica en curso.
 		talk_to_target()
 	elif event.is_action_pressed("cancel_p1"):
-		# C = amagar. Fuera de la ventana NO aborta: la tecnica sigue y golpea.
+		# C = amagar a mano (tambien en AUTO: es una orden puntual). Fuera de la
+		# ventana NO aborta: la tecnica sigue y golpea.
 		try_feint()
-	elif event.is_action_pressed("attack_p1") and ko_timer <= 0.0 \
-			and feint_timer <= 0.0 and not f1.is_staggered() \
-			and (tl == null or tl.state in [TL.State.DONE, TL.State.CLASHED,
-			TL.State.STAGGER]):
-		p1.root.position.x = -0.9
-		# La escuadra ya NO se recoloca a mano: la IA la mueve y el que esta a
-		# tiro se queda cerca (antes cada ESP la teletransportaba a x = 0.9).
-		_new_attack()
+
+
+## Ataque manual (modo MANUAL o sin controlador): la tecla ESP de siempre.
+func _manual_attack() -> void:
+	if ko_timer > 0.0 or feint_timer > 0.0 or f1.is_staggered():
+		return
+	if not _p1_free():
+		return
+	_new_attack()
+
+
+## Indice de objetivo de una tecla `1..9`, o -1 si no es una de ellas o no hay
+## ese rival. No comprueba si esta en pie: eso lo hace `select_target`.
+func _digit_target(event: InputEventKey) -> int:
+	var code := event.keycode if event.keycode != 0 else event.physical_keycode
+	var idx := int(code) - int(KEY_1)
+	if idx < 0 or idx >= mini(9, enemy_units.size()):
+		return -1
+	return idx
+
+
+## Rival mas cercano al puntero en pantalla (radio 140 px), o -1. No usa rayos:
+## proyecta la posicion de cada rival y se queda con el mas cercano al click, que
+## es lo que se espera al pinchar un muñeco.
+func target_at_screen(pos: Vector2) -> int:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or enemy_units.is_empty():
+		return -1
+	var best := -1
+	var best_d := 140.0
+	for i in enemy_units.size():
+		var fighter = enemy_units[i].fighter
+		if fighter.is_ko() or fighter.is_dead():
+			continue
+		var p: Vector3 = enemy_units[i].visual.root.global_position \
+				+ Vector3(0.0, 0.9, 0.0)
+		if cam.is_position_behind(p):
+			continue
+		var d := cam.unproject_position(p).distance_to(pos)
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
 
 
 ## Amago del jugador. Devuelve true solo si la tecnica estaba en la ventana
@@ -1221,6 +1560,19 @@ func _process(delta: float) -> void:
 		if ko_timer > 0.0:
 			return
 
+	# CONTROLADOR DE P1 (carril BR): decide con las distancias ya movidas por la
+	# escuadra, mueve a P1 y lanza su tecnica. La orden la manda el jugador.
+	if delta > 0.0:
+		_process_player(delta)
+
+	# Amago AUTOMATICO: el controlador lo decidio al arrancar la tecnica y lo
+	# suelta dentro de la ventana medida `[0, hesitate_s)`. Nunca despues.
+	if tl != null and player_ai != null and not player_ai.manual \
+			and player_ai.take_feint_due(tl):
+		if try_feint():
+			player_ai.note_feint()
+			return
+
 	# Amago: el reloj de la tecnica esta congelado (state FEINT). Se cuenta la
 	# recuperacion corta y, al acabar, se libera la tecnica.
 	if tl and tl.state == TL.State.FEINT:
@@ -1229,7 +1581,7 @@ func _process(delta: float) -> void:
 		if feint_timer <= 0.0:
 			feint_timer = 0.0
 			tl = null
-			status = "amago recuperado  -  ESP para atacar"
+			status = "amago recuperado  -  el controlador vuelve a enganchar"
 			_refresh_hud()
 		return
 
@@ -1241,6 +1593,12 @@ func _process(delta: float) -> void:
 			p1.ap.play("idle")
 			status = "P1 ATURDIDO %.1fs  -  tecnica interrumpida" % f1.stagger_timer
 			_refresh_hud()
+
+	# CAMINAR manda sobre la pose cuando la tecnica ya esta cerrada: el paso se
+	# reproduce en bucle a la cadencia que fija la velocidad (ver `walk_clip.gd`).
+	if p1_walking:
+		_play_walk(delta)
+		return
 
 	if tl and anim:
 		if tl.state == TL.State.STAGGER:
@@ -1334,6 +1692,7 @@ func _target_down() -> void:
 	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
 	tl = null
 	p1.ap.play("idle")
+	p1_walking = false
 	_clear_enemy_attacks()
 	target_index = next
 	_sync_target()
@@ -1359,6 +1718,7 @@ func _next_alive_index() -> int:
 func _round_over(winner: String, dead: bool) -> void:
 	ko_timer = KO_RESET_DELAY
 	tl = null
+	p1_walking = false
 	_clear_enemy_attacks()
 	var visual = p1 if winner == "P1" else p2
 	var loser = f1 if winner == "P1" else f2
@@ -1395,6 +1755,12 @@ func _reset_round() -> void:
 	_sync_target()
 	_layout_squad()
 	tl = null
+	p1_walking = false
+	p1_walk_phase = 0.0
+	p1_auto_swing = false
+	if player_ai != null:
+		player_ai.set_actors(f1, p1.root, f2, p2.root, consts)
+		player_ai.reset()
 	ko_timer = 0.0
 	feint_timer = 0.0
 	hit_index = 0
@@ -1402,7 +1768,7 @@ func _reset_round() -> void:
 	last_limb = -1
 	talk_line = ""
 	last_greeting = {}
-	status = "reset  -  ESP para atacar"
+	status = "reset  -  orden ATACAR (P1 pelea solo)  -  ESPACIO reengancha"
 	p1.root.position.x = -0.9
 	p1.model.rotation_degrees.z = 0.0
 	p1.ap.play("idle")
@@ -1417,13 +1783,71 @@ func _refresh_hud() -> void:
 		stun = "  STUN %.1fs" % f2.stagger_timer
 	elif f2.stun > 0.0:
 		stun = "  stun %d/%d" % [roundi(f2.stun), roundi(f2.stagger_threshold())]
-	hud.text = "%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\n%s\nP2 arm: %s\nP1: %s\nP1 inv: %s\n%s\n%s" % [
-		f1.label, f1.hp_text(), alive_enemies(), enemy_units.size(),
-		max_attackers, stun, f2.label, f2.blood_text(), _blood_text(),
-		f2.parts_text(), _squad_text(), _ai_text(), f2.armor_set_text(),
-		f1.weapon_text(), inventory_hud_text(), loot_text(), status]
+	hud.text = "%s\n%s %s     P2 %d/%d  slots %d%s\nP2 objetivo: %s  sangre %s%s\nP2: %s\n%s\n%s\nP2 arm: %s\nP1: %s\nP1 inv: %s\n%s\n%s" % [
+		_control_text(), f1.label, f1.hp_text(), alive_enemies(),
+		enemy_units.size(), max_attackers, stun, f2.label, f2.blood_text(),
+		_blood_text(), f2.parts_text(), _squad_text(), _ai_text(),
+		f2.armor_set_text(), f1.weapon_text(), inventory_hud_text(), loot_text(),
+		status]
 	if talk_line != "":
 		hud.text += "\n" + talk_line
+
+
+## Linea 1 del HUD (carril BR): modo, orden, objetivo y que esta haciendo P1.
+## Se lee sin explicacion: `P1 control: AUTO · orden ATACAR · objetivo P2-1 ·
+## distancia 0.84 m · accion: golpea Cut left [lateral] · cadencia 1.05 s`.
+func _control_text() -> String:
+	if player_ai == null:
+		return "P1 control: -  (sin controlador)"
+	var bits := [
+		"P1 control: " + ("MANUAL" if player_ai.manual else "AUTO"),
+		"orden " + PC.order_label(player_ai.order),
+		"objetivo " + f2.label,
+	]
+	if not player_ai.manual:
+		bits.append("distancia %.2f m" % p1_target_distance())
+	bits.append("accion: " + _p1_action_text())
+	if not player_ai.manual and player_ai.attack_times.size() >= 2:
+		bits.append("cadencia %.2f s" % player_ai.mean_cadence())
+	return "  ·  ".join(bits)
+
+
+## Que esta haciendo P1 AHORA: tecnica en curso, bloqueo, amago o la decision
+## del controlador. Es lo que se pinta en la linea de control.
+func _p1_action_text() -> String:
+	if player_ai != null and player_ai.manual:
+		return "libre (ESP ataca, C amaga, B bloqueo de P2)"
+	if f1.is_dead() or f1.is_ko():
+		return "fuera de combate"
+	if f1.is_staggered():
+		return "aturdido %.1fs" % f1.stagger_timer
+	if tl != null:
+		var tech := String(tl.tech.get("id", "?"))
+		if tl.state == TL.State.WINDUP:
+			return "prepara %s [%s]" % [tech, clip_kind]
+		if tl.state == TL.State.SWING:
+			return "golpea %s [%s]" % [tech, clip_kind]
+		if tl.state == TL.State.RECOVERY:
+			return "recupera %s" % tech
+		if tl.state == TL.State.FEINT:
+			return "AMAGO %s" % tech
+		if tl.state == TL.State.CLASHED:
+			return "clash %s" % tech
+		if tl.state == TL.State.CANCELLED:
+			return "cancelada %s" % tech
+	if player_ai != null and player_ai.blocking:
+		return "bloqueo (%.0f %%)" % player_ai.last_block_chance
+	if p1_walking:
+		return "andando (fase %.0f %%)" % (p1_walk_phase * 100.0)
+	if player_ai != null and not player_ai.last.is_empty():
+		return PC.decision_text(player_ai.last)
+	return "guardia"
+
+
+## Texto de la orden actual (`atacar`/`mantener`/`retirar`), o "-" sin
+## controlador.
+func _order_text() -> String:
+	return PC.order_label(player_ai.order) if player_ai != null else "-"
 
 
 ## Sangrado del objetivo para el HUD: "(-2.4/s)" si pierde sangre, "(KO 76 s)"

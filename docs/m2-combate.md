@@ -799,17 +799,27 @@ re game -Play -Model
 
 | Tecla | Acción |
 |---|---|
-| `ESP` | atacar (técnica de katana elegida por pesos `chance`) |
-| `C` | **amagar**: solo dentro de `[0, hesitate_s)`; fuera no aborta y el HUD lo dice |
-| `B` | forzar el bloqueo de P2 (al 100 %) para mirar el clash; por defecto **tira** |
+| `1`…`9` / click | **fijar objetivo** (el rival en pie de ese índice / el más cercano al puntero) |
+| `TAB` | siguiente objetivo |
+| `ESP` | **atacar** al objetivo: da la orden de enganchar y, a partir de ahí, P1 pelea solo |
+| `F` | **mantener posición** (no avanza; ataca en alcance y bloquea) |
+| `R` | **retirarse** hasta 3 m (deja de atacar; `ESP` vuelve) |
+| `M` | **modo manual** de depuración (`ESP` ataca, `C` amaga, `B` fuerza el bloqueo de P2). Apagado por defecto |
 | `H` | **tratar a P1**: venda si sangra, botiquín en la parte más dañada (§1.8) |
 | `G` | **recoger** el botín pendiente del suelo (§1.10); al caer ya se recoge solo |
 | `T` | **saludar** al objetivo: pinta la frase propia del pack, el id del nodo y las opciones (§1.11). No interrumpe el combate |
 | `ESC` | salir |
 
-HUD (diez líneas; la última, el saludo de `T`, solo cuando se pide):
+> El combate es **semiautomático** (carril BR): el jugador da órdenes y P1 se
+> acerca, elige técnica por pesos, bloquea por su skill, amaga por su cuenta y
+> encadena golpes. El modelo completo —órdenes, cadencia medida, paso
+> procedural, qué es diseño y qué falta— está en **`docs/m2-control.md`**.
+
+HUD (once líneas; la primera es el control de P1, la última el saludo de `T`,
+solo cuando se pide):
 
 ```
+P1 control: AUTO · orden ATACAR · objetivo P2-2 · distancia 0.84 m · accion: golpea Cut left [lateral] · cadencia 1.05 s
 P1 150/150     P2 3/4  slots 1  STUN 0.6s
 P2 objetivo: P2-2  sangre 138/150  -2.4/s
 P2: cab 18 · pecho 38 · est 27 · brI 15 · brD 15 · piI 19 · piD 19
@@ -823,29 +833,32 @@ ma Double punch high | IMPACTO brI [armoured_rags@70]  (limb 0)  -7.1  (P2 127/1
 P2-1 [berserkers]: «Si vuelves con el casco de otra barra, vuelves sin casco.»  [linea 95674 · 1 cajas · 0 condiciones] -> opciones: 95675   ← tras pulsar T (§1.11)
 ```
 
-- Línea 1: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
+- Línea 1: **control de P1** (carril BR): modo `AUTO`/`MANUAL`, orden
+  (`ATACAR`/`MANTENER`/`RETIRAR`), objetivo, distancia, **qué está haciendo P1**
+  (técnica, amago, bloqueo, paso) y cadencia media. Ver `docs/m2-control.md`.
+- Línea 2: vida de P1, **`P2 vivos/total`**, **`slots N`** (cuántos atacan a la
   vez) y el estado de aturdimiento (`STUN 0.6s` o `stun 12/30`).
-- Línea 2: el rival al que se está pegando (cambia con la rotación, §1.5) y su
+- Línea 3: el rival al que se está pegando (cambia con la rotación, §1.5) y su
   **sangre**: `-2.4/s` mientras sangra, `DESANGRADO 76s` si ha caído por sangre.
-- Línea 3: vida por zona de ese rival (`·sev` marca una parte amputada).
-- Línea 4: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
+- Línea 4: vida por zona de ese rival (`·sev` marca una parte amputada).
+- Línea 5: **lista corta de la escuadra** (`>` = objetivo; los caídos se marcan
   `KO`/`MUERTO`).
-- Línea 5: el **set de armadura** del rival con su calidad (`id@calidad`, §1.9).
-- Línea 6: **arma de P1** con su grada (`id@fabricante/modelo`, §1.9).
-- Línea 7: **inventario de P1** con el peso del catálogo (`P1 inv: id×n … (kg)`,
+- Línea 6: el **set de armadura** del rival con su calidad (`id@calidad`, §1.9).
+- Línea 7: **arma de P1** con su grada (`id@fabricante/modelo`, §1.9).
+- Línea 8: **inventario de P1** con el peso del catálogo (`P1 inv: id×n … (kg)`,
   `P1 inv: -` al empezar; §1.10).
-- Línea 8: **botín de la ronda** (`botin: -` al empezar, §1.6).
-- Línea 9: técnica (y clip `[sagital]`/`[lateral]`), fase
+- Línea 9: **botín de la ronda** (`botin: -` al empezar, §1.6).
+- Línea 10: técnica (y clip `[sagital]`/`[lateral]`), fase
   (`windup`/`swing`/`recovery`/`clashed`/`feint`/`stagger`), **parte golpeada**,
   **pieza que la cubre** (`[armoured_hood@70]`) y **de dónde sale la parte**
   (`(limb 0)` = la manda la técnica, `(ciclo)` = fallback), daño aplicado, vida y
   sangre resultantes y la tirada de bloqueo (`bloqueo rival 33%`). Cuando cae el
   último: `P2-2 DESANGRADO cae  -  escuadra P2 KO (0/4 en pie, KO real 75 s)` y
   reinicio; si cae P1: `P1 KO  -  reinicio en 2 s (KO real 75 s)`.
-- Esa misma línea 9 es la de los **tratamientos de `H`** (§1.8) y la de la
+- Esa misma línea 10 es la de los **tratamientos de `H`** (§1.8) y la de la
   **recogida de `G`** (`RECOGIDO …` / `recoger: no hay botin pendiente`, §1.10):
   `VENDA … sangrado detenido` o `BOTIQUIN … +X vida`, con los cargos calculados.
-- Línea 10 (opcional): el **saludo de `T`** (§1.11), con la **frase real** del
+- Línea 11 (opcional): el **saludo de `T`** (§1.11), con la **frase real** del
   pack entre comillas, el id corto del nodo, cajas, condiciones y opciones. Solo
   aparece después de pulsar `T`; el combate no se entera y el texto se envuelve
   si no cabe.
@@ -861,13 +874,16 @@ Amago en el HUD:
 ```
 Cut left | AMAGO t=0.120s  (compromiso 0.344s, sin impacto ni dano)
 Cut left | sin amago: comprometido en 0.344s (t=0.360s)      ← C llego tarde
-amago recuperado  -  ESP para atacar                          ← al acabar la recuperacion
+amago recuperado  -  el controlador vuelve a enganchar        ← al acabar la recuperacion
 P1 ATURDIDO 1.0s  -  tecnica interrumpida                     ← si el atacante queda STUN
 ```
 
-El amago suelta la pose a `idle` en el acto (no hay clip de amago propio, ver §5)
-y bloquea el ataque siguiente durante `FEINT_RECOVERY` (0,25 s **provisional**).
-Un P1 aturdido tampoco puede atacar (`ESP` bloqueado).
+En **AUTO** el amago lo suelta el controlador con la probabilidad de la facción
+(§`docs/m2-control.md`), siempre dentro de `[0, hesitate_s)`; `C` sigue
+funcionando como orden puntual en AUTO y como amago a mano en manual. El amago
+suelta la pose a `idle` en el acto (no hay clip de amago propio, ver §5) y
+bloquea el ataque siguiente durante `FEINT_RECOVERY` (0,25 s **provisional**).
+Un P1 aturdido tampoco puede atacar.
 
 Luchadores de la demo (skills de plantillas `STATS` **medidas**, no inventadas):
 
