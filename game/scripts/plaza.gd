@@ -39,7 +39,8 @@ const F := preload("res://scripts/fighter.gd")
 const FP := preload("res://scripts/faction_profile.gd")
 const NPC := preload("res://scripts/npc_talk.gd")
 const WC := preload("res://scripts/walk_cycle.gd")
-const CS := preload("res://scripts/clip_selector.gd")
+const GP := preload("res://scripts/guard_pose.gd")   # CG: guardia con arma
+const WVIS := preload("res://scripts/weapon_visual.gd")
 
 const DATA_PATH := "res://data/plaza.json"
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
@@ -621,7 +622,13 @@ func _make_mannequin(parent: Node3D) -> Dictionary:
 			"skel_path": String(model.get_path_to(sk)) if sk != null else ""}
 	if sk != null:
 		var path := String(visual["skel_path"])
-		_install(ap, "idle", CS.idle_animation(sk, path))
+		# CG: en la plaza el jugador lleva SU arma (la del roster). Con arma el
+		# idle es la guardia; sin arma (origen "sin nada") es el reposo de siempre.
+		var fighter = run.p1() if run != null else null
+		var wv = WVIS.new()
+		if wv.attach(fighter, model, path):
+			visual["weapon_visual"] = wv
+		GP.install_idle(ap, sk, path, fighter)
 		var walk_anim: Animation = WC.build(sk, path, WC.GAIT_WALK).get(
 				"anim", Animation.new())
 		_install(ap, "walk", walk_anim)
@@ -729,12 +736,12 @@ func _update_walk(delta: float) -> void:
 	var ap: AnimationPlayer = p1_visual["ap"]
 	if p1_speed <= 0.0:
 		if ap.current_animation != "idle":
-			ap.play("idle")
+			GP.play_idle(ap)
 		return
 	var gait := String(WC.profile_for_speed(p1_speed).get("id", WC.GAIT_WALK))
 	p1_phase = fposmod(p1_phase + WC.phase_advance(p1_speed, delta, gait), 1.0)
 	if ap.current_animation != "walk":
-		ap.play("walk")
+		GP.play_walk(ap)
 	var walk := ap.get_animation("walk")
 	if walk != null:
 		ap.seek(p1_phase * walk.length, true)
@@ -742,10 +749,23 @@ func _update_walk(delta: float) -> void:
 
 # --- Cámara / HUD -------------------------------------------------------------
 
+func _sync_player_look() -> void:
+	if p1_visual.is_empty() or p1_visual.get("ap") == null:
+		return
+	var fighter = run.p1() if run != null else null
+	if p1_visual.has("weapon_visual"):
+		p1_visual["weapon_visual"].refresh(fighter)
+	var sk: Skeleton3D = p1_visual.get("skeleton")
+	if sk != null:
+		GP.sync_idle(p1_visual["ap"], sk,
+				String(p1_visual.get("skel_path", "")), fighter)
+
+
 func _process(delta: float) -> void:
 	if arena != null and bool(battle.get("active", false)):
 		_check_battle()
 		return
+	_sync_player_look()
 	_update_camera(delta, false)
 	near_npc = nearest_npc()
 	if encounter_armed and not encounter_used and p1_body != null:

@@ -43,7 +43,8 @@ const LOOP := preload("res://scripts/run_loop.gd")
 const ORIGINS := preload("res://scripts/origins.gd")
 const F := preload("res://scripts/fighter.gd")
 const FP := preload("res://scripts/faction_profile.gd")
-const CS := preload("res://scripts/clip_selector.gd")
+const GP := preload("res://scripts/guard_pose.gd")   # CG: guardia con arma
+const WVIS := preload("res://scripts/weapon_visual.gd")
 const PROG := preload("res://scripts/progression.gd")
 const TRAVEL := preload("res://scripts/travel.gd")
 const NPC := preload("res://scripts/npc_talk.gd")
@@ -202,10 +203,12 @@ func _spawn_roster_visuals() -> void:
 		var offset := Vector3(-0.55 + 0.45 * float(i), 0.0, 0.35 * float(i))
 		var yaw := 0.25 - 0.18 * float(i)
 		var color := P1_COLOR if i == 0 else RECRUIT_COLOR
-		visuals.append(_spawn_model(color, offset, yaw))
+		var fighter = run.roster[i].get("fighter")
+		visuals.append(_spawn_model(color, offset, yaw, fighter))
 
 
-func _spawn_model(color: Color, pos: Vector3, yaw: float) -> Dictionary:
+func _spawn_model(color: Color, pos: Vector3, yaw: float,
+		fighter = null) -> Dictionary:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = yaw
@@ -222,7 +225,13 @@ func _spawn_model(color: Color, pos: Vector3, yaw: float) -> Dictionary:
 			"skel_path": ""}
 	if sk:
 		visual["skel_path"] = String(model.get_path_to(sk))
-		_install(ap, "idle", CS.idle_animation(sk, String(visual["skel_path"])))
+		# CG: el miembro lleva SU arma del roster (el maniqui de serie solo trae
+		# la katana integrada, que `WeaponVisual` oculta). Con arma, guardia.
+		var wv = WVIS.new()
+		if wv.attach(fighter, model, String(visual["skel_path"])):
+			visual["weapon_visual"] = wv
+		visual["fighter"] = fighter
+		GP.install_idle(ap, sk, String(visual["skel_path"]), fighter)
 		ap.play("idle")
 	var ring := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -1066,7 +1075,22 @@ func _hash(text: String) -> int:
 	return value
 
 
+func _sync_roster_look() -> void:
+	for visual in visuals:
+		var fighter = visual.get("fighter")
+		if fighter == null or visual.get("ap") == null:
+			continue
+		if visual.has("weapon_visual"):
+			visual["weapon_visual"].refresh(fighter)
+		var sk: Skeleton3D = visual.get("skeleton")
+		if sk != null:
+			GP.sync_idle(visual["ap"], sk,
+					String(visual.get("skel_path", "")), fighter)
+
+
 func _process(_delta: float) -> void:
+	# CG: equipar desde el inventario o el botin cambia el arma y el idle.
+	_sync_roster_look()
 	if arena == null or not bool(battle.get("active", false)):
 		return
 	_check_battle()

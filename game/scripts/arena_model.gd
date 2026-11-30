@@ -102,6 +102,7 @@ const TALK := preload("res://scripts/npc_talk.gd")
 const LIMB := preload("res://scripts/limb_visual.gd")   # BQ: desmembramiento visual
 const WVIS := preload("res://scripts/weapon_visual.gd")  # CA: arma visible
 const AVIS := preload("res://scripts/armor_visual.gd")   # CF: armadura visible
+const GP := preload("res://scripts/guard_pose.gd")       # CG: guardia con arma
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -358,6 +359,9 @@ func _build_scene() -> void:
 	_attach_weapon(f1, p1)
 	# CARRL CF: la armadura equipada y el cuerpo base, encima del maniqui
 	_attach_armor(f1, p1)
+	# CARRL CG: con la katana equipada el idle es la guardia (antes colgaba la
+	# hoja 50 grados abajo, con la punta a 1,4 cm del suelo).
+	GP.install_idle(p1.ap, p1.skeleton, p1.skel_path, f1)
 
 	# P2 es una ESCUADRA del arbitro de IA, no un luchador suelto
 	_build_enemy_squad(presets)
@@ -408,6 +412,8 @@ func _build_enemy_squad(presets: Array) -> void:
 		_attach_weapon(fighter, visual)
 		# y su armadura real (`Fighter.armor_by_slot`), con el cuerpo de su raza
 		_attach_armor(fighter, visual)
+		# y la guardia como idle (carril CG: su arma tambien va adelante)
+		GP.install_idle(visual.ap, visual.skeleton, String(visual.skel_path), fighter)
 		# IA determinista por miembro (semilla fija: misma escuadra = mismas
 		# decisiones) y su propio estado de ataque/animacion.
 		var ai = EAI.new(enemy_seed * 31 + i + 1, techs)
@@ -451,10 +457,15 @@ func _attach_weapon(fighter, visual: Dictionary) -> void:
 func _sync_weapons() -> void:
 	if p1 != null and p1.has("weapon_visual"):
 		p1["weapon_visual"].refresh(f1)
+		# CG: si equipa/desequipa desde el inventario, el idle cambia solo
+		# (guardia con arma, reposo de siempre sin arma). Barato si nada cambia.
+		GP.sync_idle(p1.ap, p1.skeleton, p1.skel_path, f1)
 	for unit in enemy_units:
 		var visual: Dictionary = unit.visual
 		if visual.has("weapon_visual"):
 			visual["weapon_visual"].refresh(unit.fighter)
+			GP.sync_idle(visual.ap, visual.skeleton,
+					String(visual.skel_path), unit.fighter)
 
 
 ## CARRL CF: monta encima del maniqui el CUERPO base (`body_<complexion>`) y una
@@ -581,13 +592,13 @@ func _play_walk(delta: float) -> void:
 	var ap: AnimationPlayer = p1.ap
 	var walk: Animation = ap.get_animation("walk")
 	if walk == null or p1_walk_speed <= 0.0:
-		ap.play("idle")
+		GP.play_idle(ap)
 		p1_walking = false
 		return
 	p1_walk_phase = fposmod(p1_walk_phase \
 			+ WALK.phase_advance(p1_walk_speed, delta), 1.0)
 	if ap.current_animation != "walk":
-		ap.play("walk")
+		GP.play_walk(ap)
 	ap.seek(p1_walk_phase * walk.length, true)
 
 
@@ -674,7 +685,7 @@ func next_target() -> bool:
 ## a un rival que ya no es el objetivo) y resincroniza el controlador.
 func _switch_target(index: int) -> void:
 	tl = null
-	p1.ap.play("idle")
+	GP.play_idle(p1.ap)
 	p1_walking = false
 	_clear_enemy_attacks()
 	target_index = index
@@ -912,14 +923,14 @@ func _advance_enemy_timeline(unit: Dictionary, delta: float) -> void:
 		return
 	var visual: Dictionary = unit.visual
 	if etl.state == TL.State.STAGGER:
-		visual.ap.play("idle")
+		GP.play_idle(visual.ap)
 		return
 	if delta > 0.0:
 		etl.advance(delta)
 	if unit.get("tl") != etl:
 		return          # la tecnica murio dentro de `advance()` (KO/rotacion)
 	if etl.state in [TL.State.DONE, TL.State.CLASHED]:
-		visual.ap.play("idle")
+		GP.play_idle(visual.ap)
 		return
 	var anim = unit.get("anim")
 	if anim != null:
@@ -1003,7 +1014,7 @@ func _clear_enemy_attacks() -> void:
 		unit["block_timer"] = 0.0
 		unit["decision"] = {}
 		if unit.get("visual") != null:
-			unit.visual.ap.play("idle")
+			GP.play_idle(unit.visual.ap)
 
 
 ## Linea de HUD con el estado de cada miembro (`> P2-1 attack Cut left`).
@@ -1228,7 +1239,7 @@ func _new_attack(tech: Dictionary = {}, auto := false) -> bool:
 	# artefacto de los duelos eternos (docs/m2-balance.md §5.2).
 	if not p1_can_attack():
 		tl = null
-		p1.ap.play("idle")
+		GP.play_idle(p1.ap)
 		status = "%s brazo inutilizado  -  no puede atacar" % f1.label
 		_refresh_hud()
 		return false
@@ -1614,7 +1625,7 @@ func try_feint() -> bool:
 		_refresh_hud()
 		return false
 	feint_timer = FEINT_RECOVERY
-	p1.ap.play("idle")
+	GP.play_idle(p1.ap)
 	combat_stats["feints"] = int(combat_stats.get("feints", 0)) + 1
 	status = "%s | AMAGO t=%.3fs  (compromiso %.3fs, sin impacto ni dano)" % [
 		tl.tech.id, tl.t, tl.commit_s()]
@@ -1674,7 +1685,7 @@ func _process(delta: float) -> void:
 	# recuperacion corta y, al acabar, se libera la tecnica.
 	if tl and tl.state == TL.State.FEINT:
 		feint_timer -= delta
-		p1.ap.play("idle")
+		GP.play_idle(p1.ap)
 		if feint_timer <= 0.0:
 			feint_timer = 0.0
 			tl = null
@@ -1687,7 +1698,7 @@ func _process(delta: float) -> void:
 	if tl and f1.is_staggered() and tl.state in [TL.State.WINDUP, TL.State.SWING,
 			TL.State.RECOVERY]:
 		if tl.interrupt():
-			p1.ap.play("idle")
+			GP.play_idle(p1.ap)
 			status = "P1 ATURDIDO %.1fs  -  tecnica interrumpida" % f1.stagger_timer
 			_refresh_hud()
 
@@ -1699,7 +1710,7 @@ func _process(delta: float) -> void:
 
 	if tl and anim:
 		if tl.state == TL.State.STAGGER:
-			p1.ap.play("idle")
+			GP.play_idle(p1.ap)
 			return
 		if delta > 0.0:
 			tl.advance(delta)
@@ -1710,9 +1721,9 @@ func _process(delta: float) -> void:
 		# exactamente el frame del impacto, sin acumular deriva
 		p1.ap.seek(minf(tl.t, anim.length), true)
 		if tl.state in [TL.State.DONE, TL.State.CLASHED]:
-			p1.ap.play("idle")
+			GP.play_idle(p1.ap)
 	elif tl == null:
-		p1.ap.play("idle")
+		GP.play_idle(p1.ap)
 
 
 ## Hay pelea mientras P1 y el objetivo actual sigan en pie.
@@ -1762,7 +1773,7 @@ func _target_down() -> void:
 	var fighter = unit.fighter
 	var visual: Dictionary = unit.visual
 	visual.model.rotation_degrees.z = 75.0
-	visual.ap.play("idle")
+	GP.play_idle(visual.ap)
 	# Botin: se tira UNA vez al caer (KO o muerte), nunca por golpe.
 	var drop := _roll_loot(target_index)
 	var loot_bit := ""
@@ -1788,7 +1799,7 @@ func _target_down() -> void:
 		return
 	# la tecnica en curso se corta: el siguiente rival no estaba a tiro
 	tl = null
-	p1.ap.play("idle")
+	GP.play_idle(p1.ap)
 	p1_walking = false
 	_clear_enemy_attacks()
 	target_index = next
@@ -1820,7 +1831,7 @@ func _round_over(winner: String, dead: bool) -> void:
 	var visual = p1 if winner == "P1" else p2
 	var loser = f1 if winner == "P1" else f2
 	visual.model.rotation_degrees.z = 75.0
-	visual.ap.play("idle")
+	GP.play_idle(visual.ap)
 	var label := "MUERTO" if dead else ("DESANGRADO" if loser.ko_by_blood else "KO")
 	var dur: float = loser.blood_ko_duration() if loser.ko_by_blood else loser.ko_duration()
 	status = "%s %s  -  reinicio en %.0f s (KO real %.0f s)" % [
@@ -1868,7 +1879,7 @@ func _reset_round() -> void:
 	status = "reset  -  orden ATACAR (P1 pelea solo)  -  ESPACIO reengancha"
 	p1.root.position.x = -0.9
 	p1.model.rotation_degrees.z = 0.0
-	p1.ap.play("idle")
+	GP.play_idle(p1.ap)
 	_refresh_hud()
 
 
