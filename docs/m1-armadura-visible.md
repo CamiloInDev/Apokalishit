@@ -185,9 +185,10 @@ maniquí** (`M0_Katana`, también 1,246 m) —la que la arena oculta— en el re
 del rig: la empuñadura de `weapon_meshes.json` (`grip_rotation_deg` −140°) deja
 la hoja **50° abajo-adelante**, con la punta a **1,4 cm del suelo**. Vista de
 frente y sin pose, esa hoja larga y fina se lee como una vara clavada. Para la
-hoja se monta el arma equipada y se levanta el brazo (pose de catálogo); en el
-juego el reposo sigue siendo el del rig y la punta queda 1,4 cm sobre el suelo,
-nunca por debajo.
+hoja se monta el arma equipada y se levanta el brazo (pose de catálogo). El
+reposo del juego **ya no es ese**: desde el carril CG el idle con arma es la
+guardia de `game/scripts/guard_pose.gd` (`docs/m1-guardia.md`), con la hoja
+adelante y arriba; sin arma se usa el reposo del rig de siempre.
 
 ## 6. Amputación
 
@@ -296,5 +297,8 @@ edita aquí).
    `weapon_meshes.json` (`grip_rotation_deg` −140°) deja la katana 50°
    abajo-adelante: con la mano a 0,88 m, la punta queda a **1,4 cm del suelo**
    (nunca por debajo; medido en la suite §10). Es diseño de `WeaponVisual`, no
-   del cuerpo, y por eso las hojas de este doc usan una pose de catálogo con el
-   brazo levantado. Cambiar el reposo del arma es otro carril.
+   del cuerpo. **Ya tiene carril**: `game/scripts/guard_pose.gd` (carril CG,
+   `docs/m1-guardia.md`) sustituye el reposo con arma por una guardia con la
+   hoja adelante y arriba (mano a 1,10 m, punta a 1,72 m); sin arma se sigue
+   usando este reposo. Las hojas de este doc son anteriores a ese carril y
+   siguen usando su pose de catálogo.
