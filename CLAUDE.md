@@ -258,7 +258,10 @@ Si `uvx` no aparece en PATH, usar la ruta absoluta
 3. **Política de ejecución bloquea `.ps1`** → usar `re.cmd` (no cambiar la
    política del sistema).
 4. **Godot necesita `.godot/global_script_class_cache.cfg`** para `class_name`;
-   generarlo con `--headless --editor --quit` tras clonar. En scripts headless,
+   generarlo con `--headless --editor --quit` tras clonar **y cada vez que se
+   integran scripts nuevos con `class_name`** (si no, las suites arrancan sin
+   error visible pero los `RunState`/`Origins`… no existen: "Identifier not
+   found", checks que no se ejecutan y verde falso). En scripts headless,
    usar `preload()` y no anotar tipos con `class_name`.
 5. Los `.mod` de Kenshi guardan **solo campos cambiados**: merge campo a campo
    (base + mods), nunca reemplazo por registro.

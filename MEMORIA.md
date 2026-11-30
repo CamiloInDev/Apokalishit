@@ -168,8 +168,10 @@ Campos clave: `anim hesitate point` (amago), `anim stop frame` (impacto),
 3. La política de ejecución bloquea `.ps1` y `npm.ps1`/`npx.ps1` → usar `re.cmd`
    y `npx.cmd` (o `cmd /c npx`). No cambiar la política del sistema.
 4. Godot necesita `.godot/global_script_class_cache.cfg` para `class_name`;
-   regenerar con `--headless --editor --quit`. En scripts headless usar `preload()`
-   y evitar anotar tipos con `class_name`.
+   regenerar con `--headless --editor --quit` **tras clonar y tras integrar
+   scripts nuevos con `class_name`** (si no, las suites dan verde falso con
+   "Identifier not found" y los checks no se ejecutan). En scripts headless
+   usar `preload()` y evitar anotar tipos con `class_name`.
 5. Los `.mod` de Kenshi guardan **solo campos cambiados** → merge campo a campo.
 6. **El MCP de Ghidra ya no se lanza por sesión.** Antes cada cliente abría su
    propio `pyghidra-mcp` con lock exclusivo del proyecto: al abrir una segunda
