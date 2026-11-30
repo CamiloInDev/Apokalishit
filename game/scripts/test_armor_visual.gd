@@ -27,9 +27,16 @@ extends SceneTree
 const AVIS := preload("res://scripts/armor_visual.gd")
 const F := preload("res://scripts/fighter.gd")
 const LIMB := preload("res://scripts/limb_visual.gd")
+const WVIS := preload("res://scripts/weapon_visual.gd")
 const MODEL := "res://assets/models/m0_mannequin.glb"
 const MESHES_JSON := "res://data/armor_meshes.json"
 const ARMORS_JSON := "res://data/armors.json"
+const WEAPONS_JSON := "res://data/weapon_meshes.json"
+
+## Tolerancia del largo del arma medido en el mundo (m).
+const WEAPON_TOL := 0.02
+## Suelo: ningun vertice del arma por debajo de esto en reposo (m).
+const FLOOR_LIMIT := -0.02
 
 ## Set de la demo: las 5 piezas de `Fighter.DEFAULT_ARMOR_SET` con calidad 70
 ## (las mismas de la arena).
@@ -72,6 +79,7 @@ func _run() -> void:
 	await _test_full_set()
 	await _test_amputation()
 	await _test_detach()
+	await _test_weapon_with_body()
 	await _test_arena()
 	_end()
 
@@ -120,6 +128,19 @@ func _find(n: Node, nm: String) -> Node:
 func _find_mesh(n: Node, nm: String) -> MeshInstance3D:
 	var hit := _find(n, nm)
 	return hit as MeshInstance3D
+
+
+## Primer `MeshInstance3D` que cuelga de un nodo (recursivo).
+func _first_mesh(n: Node) -> MeshInstance3D:
+	if n is MeshInstance3D:
+		return n
+	if n == null:
+		return null
+	for c in n.get_children():
+		var hit := _first_mesh(c)
+		if hit != null:
+			return hit
+	return null
 
 
 func _json(path: String) -> Dictionary:
@@ -557,9 +578,112 @@ func _test_detach() -> void:
 	_check("refresh tras detach no hace nada", not av.refresh(f))
 
 
-# --- 10. la arena de verdad --------------------------------------------------
+# --- 10. el arma con el cuerpo nuevo ----------------------------------------
+## El cambio de cuerpo NO puede tocar el arma: se monta `ArmorVisual` (cuerpo
+## propio) + `WeaponVisual` (katana equipada) y se mide el arma EN EL MUNDO.
+## Regresion del fallo de la hoja: la "vara" que se veia era la katana de serie
+## del `.glb` (`M0_Katana`), que la arena oculta, y el reposo de la empunadura
+## (50 grados abajo-adelante, punta a 1,4 cm del suelo). Aqui se comprueba que
+## con `body_medio` y `body_robusto` el arma mide lo que dice el catalogo, esta a
+## escala 1, hay UNA sola y ningun vertice baja de `FLOOR_LIMIT`.
+func _test_weapon_with_body() -> void:
+	print("\n-- 10. el arma con el cuerpo nuevo (escala, agarre y suelo) --")
+	var rec := {}
+	for w in _json(WEAPONS_JSON).get("weapons", []):
+		if String(w.get("id", "")) == "katana":
+			rec = w
+	_check("catalogo: katana declarada", not rec.is_empty())
+	var total := float(rec.get("total_length_m", 0.0))
+	var grip_y := float((rec.get("grip_offset", [0.0, 0.0, 0.0]) as Array)[1])
+	var sin_cuerpo := await _weapon_sample("")
+	_check("sin ArmorVisual: katana montada (1 nodo, %.3f m)" % sin_cuerpo.length,
+			sin_cuerpo.weapons == 1 and absf(sin_cuerpo.length - total) <= WEAPON_TOL)
+	for body in ["medio", "robusto"]:
+		var s := await _weapon_sample(String(body))
+		_check("%s: UNA sola arma montada (%d)" % [body, s.weapons], s.weapons == 1)
+		_check("%s: un solo anclaje WeaponGrip (%d)" % [body, s.grips], s.grips == 1)
+		_check("%s: la katana del .glb esta OCULTA (sin vara duplicada)" % body,
+				not s.builtin_visible)
+		_check("%s: largo del AABB en el mundo %.4f m (catalogo %.3f, +-2 cm)" % [
+				body, s.length, total], absf(s.length - total) <= WEAPON_TOL)
+		_check("%s: escala global del arma %s" % [body, str(s.scale)],
+				(s.scale - Vector3.ONE).length() <= 0.001)
+		_check("%s: agarre en la palma %s" % [body, str(s.grip)],
+				s.grip.distance_to(Vector3(-0.24, 0.88, 0.0)) <= 0.005)
+		_check("%s: hoja a %.3f m del agarre (catalogo %.3f)" % [
+				body, s.tip.distance_to(s.grip), total - grip_y],
+				absf(s.tip.distance_to(s.grip) - (total - grip_y)) <= 0.03)
+		_check("%s: ningun vertice bajo el suelo (y_min %.4f >= %.2f)" % [
+				body, s.min_y, FLOOR_LIMIT], s.min_y >= FLOOR_LIMIT)
+		_check("%s: el cuerpo no mueve el arma (agarre y punta iguales)" % body,
+				s.grip.distance_to(sin_cuerpo.grip) <= 0.0001 \
+				and s.tip.distance_to(sin_cuerpo.tip) <= 0.0001)
+		_check("%s: el cuerpo no escala el arma (mismo largo %.4f vs %.4f)" % [
+				body, s.length, sin_cuerpo.length],
+				absf(s.length - sin_cuerpo.length) <= 0.0001)
+
+
+## Monta el maniqui (opcionalmente con `ArmorVisual` de esa complexion) y la
+## katana equipada; devuelve las medidas del arma ya en el mundo.
+func _weapon_sample(body: String) -> Dictionary:
+	var root := Node3D.new()
+	get_root().add_child(root)
+	var packed: PackedScene = load(MODEL)
+	var model: Node3D = packed.instantiate()
+	root.add_child(model)
+	var sk := _find_skel(model)
+	var skel_path := String(model.get_path_to(sk))
+	if body != "":
+		var av = AVIS.new()
+		av.attach(_demo_fighter("WB"), model, skel_path, body)
+	var f = _fighter("W")
+	var wv = WVIS.new()
+	wv.attach(f, model, skel_path)
+	await process_frame
+	await process_frame
+	var mesh := _first_mesh(wv.weapon_node) as MeshInstance3D
+	var out := {"weapons": 0, "builtin_visible": false, "length": 0.0,
+			"scale": Vector3.ZERO, "grip": Vector3.ZERO, "tip": Vector3.ZERO,
+			"min_y": 0.0, "grips": _count_prefix(model, "WeaponGrip")}
+	if mesh != null:
+		var aabb := mesh.get_aabb()
+		out.length = (mesh.global_transform.basis * Vector3(0.0, aabb.size.y, 0.0)).length()
+		out.scale = mesh.global_transform.basis.get_scale()
+		out.grip = wv.grip_world()
+		out.tip = wv.blade_tip_world()
+		out.min_y = _mesh_min_y(mesh)
+		out.weapons = _visible_meshes(wv.weapon_node)
+		var builtin := _find_mesh(model, "M0_Katana")
+		out.builtin_visible = builtin != null and builtin.visible
+	root.queue_free()
+	await process_frame
+	return out
+
+
+## `MeshInstance3D` visibles colgando de un nodo (la vara montada).
+func _visible_meshes(n: Node) -> int:
+	if n == null:
+		return 0
+	var total := 0
+	if n is MeshInstance3D and (n as MeshInstance3D).visible:
+		total += 1
+	for c in n.get_children():
+		total += _visible_meshes(c)
+	return total
+
+
+## Vertice mas bajo de una malla rigida en el mundo (el arma no va skineada).
+func _mesh_min_y(m: MeshInstance3D) -> float:
+	var verts: PackedVector3Array = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var low := 1e9
+	for v in verts:
+		low = minf(low, (m.global_transform * v).y)
+	return low
+
+
+# --- 11. la arena de verdad --------------------------------------------------
 func _test_arena() -> void:
-	print("\n-- 10. arena: P1 y cada miembro con SU armadura --")
+	print("\n-- 11. arena: P1 y cada miembro con SU armadura --")
 	var scene: PackedScene = load("res://scenes/arena_model.tscn")
 	if scene == null:
 		_fail("no carga arena_model.tscn")

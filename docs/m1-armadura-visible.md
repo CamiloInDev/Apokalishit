@@ -19,10 +19,15 @@ plano del torso):
 
 De izquierda a derecha: **llanero** (poncho rojo de la Guardia del Llano),
 **penitente** (capucha de los Velados, placas soldadas y botas de placa),
-**aduanero** (el set de la demo: casco de placas, peto, quijotes, botas y
-jubón acolchado) y **harapiento** (tela naranja de la Banda del Sur y sandalias).
+**aduanero** (el set de la demo: casco de placas, peto, quijotes, botas y una
+camisa de tela) y **harapiento** (tela naranja de la Banda del Sur y sandalias).
 
 ![tres cuartos](armaduras-cf/cf_conjuntos_tres_cuartos.png)
+
+Cada figura lleva **el arma equipada** (`WeaponVisual`, la misma katana de la
+arena) en la mano; la katana de serie del `.glb` queda oculta. La pose es de
+catálogo: el brazo que empuña va 15° adelante y 35° afuera con el antebrazo a
+20° (ver §5.1), para que la hoja se vea entera y no toque el cuerpo ni el suelo.
 
 El resto de primeros planos (torso, hombreras y cuello):
 
@@ -159,6 +164,31 @@ av.attach(f, model_root, skel_path, "robusto")
 Los aros, los clips y el IK miden **alturas de hueso**, así que la altura no
 cambia entre complexiones: solo el grosor.
 
+### 5.1 El arma con el cuerpo nuevo
+
+El cambio de cuerpo **no toca el arma**: `WeaponVisual` cuelga su
+`BoneAttachment3D` de `hand.R` y calcula la empuñadura con
+`get_bone_global_rest()`, que es del esqueleto, no de la malla. Medido sobre el
+maniquí (suite §10) con y sin `ArmorVisual`, y en `body_medio` y `body_robusto`:
+
+| Medida | Sin cuerpo | `body_medio` | `body_robusto` | Catálogo |
+|---|---:|---:|---:|---:|
+| Escala global del arma | 1,0 | 1,0 | 1,0 | 1,0 |
+| Largo del AABB en el mundo | 1,2460 m | 1,2460 m | 1,2460 m | 1,246 m |
+| Agarre en el mundo | (-0,24, 0,88, 0) | igual | igual | palma del rig |
+| Hoja del agarre a la punta | 1,100 m | 1,100 m | 1,100 m | 1,100 m |
+| Vértice más bajo (reposo) | 0,0139 m | 0,0139 m | 0,0139 m | ≥ −0,02 |
+
+**Causa del susto de la primera hoja**: no era escala, ni anclaje, ni altura.
+El render no montaba `WeaponVisual`, así que enseñaba la **katana de serie del
+maniquí** (`M0_Katana`, también 1,246 m) —la que la arena oculta— en el reposo
+del rig: la empuñadura de `weapon_meshes.json` (`grip_rotation_deg` −140°) deja
+la hoja **50° abajo-adelante**, con la punta a **1,4 cm del suelo**. Vista de
+frente y sin pose, esa hoja larga y fina se lee como una vara clavada. Para la
+hoja se monta el arma equipada y se levanta el brazo (pose de catálogo); en el
+juego el reposo sigue siendo el del rig y la punta queda 1,4 cm sobre el suelo,
+nunca por debajo.
+
 ## 6. Amputación
 
 `LimbVisual` escala el hueso padre del miembro a ~0 (`HIDDEN_SCALE`). Como la
@@ -187,7 +217,7 @@ vuelve a poner el arma).
 ## 8. Verificación
 
 ```bat
-:: la suite del carril (128 checks)
+:: la suite del carril (150 checks)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_armor_visual.gd
 
@@ -206,7 +236,7 @@ re.cmd game -Test
 **Nombre de la suite para `scripts/game.ps1`: `test_armor_visual.gd`** (no se
 edita aquí).
 
-`test_armor_visual.gd` (128 checks):
+`test_armor_visual.gd` (150 checks):
 
 | Bloque | Qué comprueba |
 |---|---|
@@ -219,7 +249,8 @@ edita aquí).
 | 7. conjunto | 5 piezas + cuerpo = 6 mallas, 200 `refresh()` sin crecer, 3 complexiones |
 | 8. amputación | regla por huesos, protesis, colapso del hueso con `LimbVisual` |
 | 9. detach | 0 slots, `M0_Body` visible, sin nodos huérfanos, referencias limpias |
-| 10. escuadra | P1 y cada miembro con sus 5 piezas, cambio en el tick, reinicio sin duplicar |
+| 10. arma | con `body_medio` y `body_robusto`: un solo arma, sin la de serie, largo 1,246 ±2 cm en el mundo, escala 1, agarre y punta del catálogo, ningún vértice bajo −0,02 m, y el cuerpo no mueve ni escala el arma |
+| 11. escuadra | P1 y cada miembro con sus 5 piezas, cambio en el tick, reinicio sin duplicar |
 
 ## 9. Qué es medido y qué es diseño
 
@@ -232,6 +263,7 @@ edita aquí).
 | Clase → tier y nivel → ±1 tier | **diseño** | primera regla que ata calidad a malla |
 | Raza → complexión | **diseño** | shek ancho / colmena delgado; el resto medio |
 | Que la armadura tape y no flote | **medido en la práctica** | binds == rests; hojas de contacto y renders de este doc |
+| El cuerpo no mueve ni escala el arma | **medido** | suite §10: agarre y punta iguales con y sin cuerpo, escala 1,0, 1,246 m |
 
 ## 10. Límites
 
@@ -260,3 +292,9 @@ edita aquí).
    una elección del jugador.
 8. **No hay LOD.** Cada luchador lleva 6 mallas nuevas (cuerpo + hasta 5
    piezas); a 120–492 tris por pieza no se justifica.
+9. **El reposo de la empuñadura apunta abajo.** El agarre medido de
+   `weapon_meshes.json` (`grip_rotation_deg` −140°) deja la katana 50°
+   abajo-adelante: con la mano a 0,88 m, la punta queda a **1,4 cm del suelo**
+   (nunca por debajo; medido en la suite §10). Es diseño de `WeaponVisual`, no
+   del cuerpo, y por eso las hojas de este doc usan una pose de catálogo con el
+   brazo levantado. Cambiar el reposo del arma es otro carril.

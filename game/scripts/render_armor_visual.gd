@@ -5,12 +5,17 @@ extends SceneTree
 ##     --path game -s scripts/render_armor_visual.gd
 ##
 ## Abre una ventana (no `--headless`: sin render no hay imagen), monta el maniqui
-## con `ArmorVisual` —el mismo codigo que la arena— y guarda en
+## con `ArmorVisual` y `WeaponVisual` —el mismo codigo que la arena— y guarda en
 ## `docs/armaduras-cf/`:
 ##
 ##   cf_conjuntos_frente.png       los 4 de frente
 ##   cf_conjuntos_tres_cuartos.png los 4 en tres cuartos
 ##   cf_close_<conjunto>.png       primer plano del torso de cada uno
+##
+## Cada figura lleva la katana EQUIPADA (la de serie del `.glb` queda oculta) y
+## el brazo que empuna va en pose de catalogo (`POSE_*`): el reposo de la arena
+## deja la punta a 1,4 cm del suelo y en una hoja se lee como una vara clavada.
+## Por cada figura se imprime el largo del arma en el mundo y su vertice mas bajo.
 ##
 ## Los cuatro son piezas REALES de `armors.json` mapeadas por el visual (no se
 ## elige la malla a mano): asi la hoja comprueba el mapeo ademas del montaje.
@@ -18,9 +23,23 @@ extends SceneTree
 ## pieza sobre un cuerpo): esto pinta lo que lleva puesto un `Fighter`.
 
 const AV := preload("res://scripts/armor_visual.gd")
+const WV := preload("res://scripts/weapon_visual.gd")
+const BP := preload("res://scripts/bone_pose.gd")
 const F := preload("res://scripts/fighter.gd")
 const MODEL := "res://assets/models/m0_mannequin.glb"
 const OUT_DIR := "res://../docs/armaduras-cf/"
+
+## Pose de CATALOGO del brazo que empuna (grados). El reposo de la arena deja la
+## katana a 50 grados abajo-adelante con la punta a 1,4 cm del suelo; en una hoja
+## eso se lee como una vara clavada. Se levanta el brazo lo justo para que la hoja
+## quede a la vista y despegada del cuerpo y del suelo (medido: punta a ~0,66 m,
+## minimo de vertices 0,63 m). El resto del rig va en reposo.
+const POSE_PITCH := 15.0
+const POSE_YAW := -35.0
+const POSE_FORE := 20.0
+
+## Figuras montadas: `{label, av, wv, mesh}` (para medir tras el primer frame).
+var _built: Array = []
 
 
 func _initialize() -> void:
@@ -28,6 +47,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# el root no esta "inside tree" durante `_initialize`: sin este frame, los
+	# huesos que se posan se revierten al entrar el esqueleto y la camara no
+	# puede mirar (ver la trampa del carril CA con `look_at`).
+	await process_frame
 	get_root().size = Vector2i(1280, 760)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -49,7 +72,7 @@ func _run() -> void:
 
 	var ground := MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(9, 0.1, 6)
+	box.size = Vector3(16, 0.1, 12)
 	ground.mesh = box
 	ground.position = Vector3(0, -0.05, 0)
 	var gm := StandardMaterial3D.new()
@@ -58,9 +81,9 @@ func _run() -> void:
 	get_root().add_child(ground)
 
 	var cam := Camera3D.new()
-	cam.fov = 32.0
+	cam.fov = 36.0
 	get_root().add_child(cam)
-	cam.look_at_from_position(Vector3(0.0, 1.45, -5.6), Vector3(0.0, 0.98, 0.0))
+	cam.look_at_from_position(Vector3(0.25, 1.45, -6.4), Vector3(0.0, 0.98, 0.0))
 	cam.make_current()
 
 	var outfits := _outfits()
@@ -71,9 +94,16 @@ func _run() -> void:
 
 	await process_frame
 	await process_frame
+	# ahora sí: transforms globales validas (el arma cuelga del BoneAttachment)
+	for entry in _built:
+		print("%-12s -> %s  cuerpo %s  arma %s (largo %.3f m, y_min %.3f m)" % [
+				String(entry.label), str(entry.av.equipped_mesh_ids()),
+				entry.av.complexion, entry.wv.current_id,
+				_weapon_len(entry.mesh), _weapon_min_y(entry.mesh)])
 	await RenderingServer.frame_post_draw
 	_save("cf_conjuntos_frente.png")
-	cam.look_at_from_position(Vector3(-2.4, 1.5, -5.0), Vector3(0.0, 0.98, 0.0))
+	cam.fov = 38.0
+	cam.look_at_from_position(Vector3(-1.9, 1.62, -6.4), Vector3(0.0, 0.98, 0.0))
 	await process_frame
 	await RenderingServer.frame_post_draw
 	_save("cf_conjuntos_tres_cuartos.png")
@@ -137,6 +167,14 @@ func _add(outfit: Dictionary, pos: Vector3) -> void:
 	f.equip_set(outfit.pieces)
 	var av = AV.new()
 	av.attach(f, model, String(model.get_path_to(sk)), String(outfit.complexion))
+	# la malla del arma EQUIPADA (y la integrada del .glb oculta): lo mismo que
+	# hace la arena; sin esto la hoja enseñaria la katana de serie del maniqui
+	var wv = WV.new()
+	wv.attach(f, model, String(model.get_path_to(sk)))
+	# brazo de catalogo (ver POSE_*): la hoja, despegada del cuerpo y del suelo
+	BP.set_angles(sk, sk.find_bone("upperarm.R"), deg_to_rad(POSE_PITCH),
+			deg_to_rad(POSE_YAW))
+	BP.set_angles(sk, sk.find_bone("forearm.R"), deg_to_rad(POSE_FORE))
 	var lab := Label3D.new()
 	lab.text = String(outfit.label)
 	lab.font_size = 64
@@ -145,8 +183,8 @@ func _add(outfit: Dictionary, pos: Vector3) -> void:
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lab.modulate = Color(0.95, 0.93, 0.88)
 	root.add_child(lab)
-	print("%-12s -> %s  cuerpo %s" % [String(outfit.label),
-			str(av.equipped_mesh_ids()), av.complexion])
+	_built.append({"label": String(outfit.label), "av": av, "wv": wv,
+			"mesh": _first_mesh(wv.weapon_node)})
 
 
 func _find_skel(n: Node) -> Skeleton3D:
@@ -157,6 +195,36 @@ func _find_skel(n: Node) -> Skeleton3D:
 		if hit != null:
 			return hit
 	return null
+
+
+func _first_mesh(n: Node) -> Node:
+	if n is MeshInstance3D:
+		return n
+	if n == null:
+		return null
+	for c in n.get_children():
+		var hit := _first_mesh(c)
+		if hit != null:
+			return hit
+	return null
+
+
+## Largo de la hoja medido EN EL MUNDO (eje del arma del AABB local).
+func _weapon_len(m: MeshInstance3D) -> float:
+	if m == null:
+		return 0.0
+	return (m.global_transform.basis * Vector3(0.0, m.get_aabb().size.y, 0.0)).length()
+
+
+## Vértice mas bajo del arma en el mundo (pose actual).
+func _weapon_min_y(m: MeshInstance3D) -> float:
+	if m == null:
+		return 0.0
+	var verts: PackedVector3Array = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var low := 1e9
+	for v in verts:
+		low = minf(low, (m.global_transform * v).y)
+	return low
 
 
 func _save(nm: String) -> void:
