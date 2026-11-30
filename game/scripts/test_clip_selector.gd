@@ -443,9 +443,11 @@ func _test_uniform() -> void:
 			"uniforme lateral conserva los tracks (%d)" % lat_uni.get_track_count())
 	_check(absf(lat_uni.length - float(lat.duration)) < TOL,
 			"uniforme lateral dura lo mismo (%.3f)" % lat_uni.length)
-	# el control uniforme tiene las MISMAS claves que la fuente: las marcas del
-	# retimer en un clip de 5 poses, las 12-20 por hueso en uno denso
-	var n: int = (lat.source as Animation).track_get_key_count(0)
+	# el control uniforme tiene las MISMAS claves que la fuente: las 12-20 por
+	# hueso en un clip denso, las marcas del retimer en uno de 5 poses
+	var dense_lat_u := bool(lat.get("dense", false))
+	var n: int = (lat.source as Animation).track_get_key_count(0) if dense_lat_u \
+			else lat.retimer.src_marks.size()
 	var times := _key_times(lat_uni, 0)
 	_check(times.size() == n, "uniforme lateral: %d claves (%d)" % [n, times.size()])
 	if times.size() == n and n >= 2:
@@ -477,7 +479,8 @@ func _test_uniform() -> void:
 			"uniforme descendente dura lo mismo (%.3f)" % down_uni.length)
 	_check(_same_poses(down.source, down_uni),
 			"uniforme descendente usa las MISMAS poses")
-	var dn: int = (down.source as Animation).track_get_key_count(0)
+	var dn: int = (down.source as Animation).track_get_key_count(0) \
+			if bool(down.get("dense", false)) else down.retimer.src_marks.size()
 	var dtimes := _key_times(down_uni, 0)
 	_check(dtimes.size() == dn, "uniforme descendente: %d claves (%d)"
 			% [dn, dtimes.size()])
