@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """validate_all.py - corre todos los validadores de datos del proyecto.
 
 Un solo comando para CI y para cerrar una sesion:
@@ -41,6 +41,7 @@ CHECKS = [
     ("mallas OGRE", ["test_ogre_mesh.py"]),
     ("mallas de arma", ["validate_weapon_meshes.py"]),
     ("assets de mods", ["validate_mod_assets.py"]),
+    ("mallas de armadura", ["validate_armor_meshes.py"]),
 ]
 
 

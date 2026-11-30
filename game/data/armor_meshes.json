@@ -1,0 +1,1999 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "blender/make_armor_factory.py",
+  "source": "geometria propia en Blender; medidas del maniqui M0 (1.79 m, 20 huesos) y vocabulario de armors.json; paletas de world_theme.json",
+  "units": "metros",
+  "convention": "1 u = 1 m; origen en el suelo entre los pies; el personaje mira a -Z en Godot (Blender +Y); los 20 huesos y su jerarquia son los del maniqui M0",
+  "slots": [
+   "head",
+   "body",
+   "legs",
+   "feet",
+   "shirt"
+  ],
+  "slot_bands": {
+   "head": [
+    1.5,
+    1.95
+   ],
+   "body": [
+    1.05,
+    1.57
+   ],
+   "shirt": [
+    1.05,
+    1.57
+   ],
+   "legs": [
+    0.24,
+    1.055
+   ],
+   "feet": [
+    -0.01,
+    0.25
+   ]
+  },
+  "body_aabb": {
+   "min": [
+    -0.274,
+    0.0,
+    -0.138
+   ],
+   "max": [
+    0.274,
+    1.784,
+    0.1035
+   ]
+  },
+  "tolerance": 0.1,
+  "max_tris": 500,
+  "palettes": {
+   "procesion_del_clavo": {
+    "name": "Los Velados",
+    "colors": [
+     "#5B2A5E",
+     "#E7DCC4",
+     "#8C1F1F"
+    ],
+    "materials": [
+     "Fac_procesion_del_clavo_1",
+     "Fac_procesion_del_clavo_2",
+     "Fac_procesion_del_clavo_3"
+    ]
+   },
+   "cortocircuito": {
+    "name": "Los Tóxicos",
+    "colors": [
+     "#D7E021",
+     "#1B1B1B",
+     "#E23C8C"
+    ],
+    "materials": [
+     "Fac_cortocircuito_1",
+     "Fac_cortocircuito_2",
+     "Fac_cortocircuito_3"
+    ]
+   },
+   "arco_quemado": {
+    "name": "La Banda del Sur",
+    "colors": [
+     "#D2621E",
+     "#141414",
+     "#EFE6D0"
+    ],
+    "materials": [
+     "Fac_arco_quemado_1",
+     "Fac_arco_quemado_2",
+     "Fac_arco_quemado_3"
+    ]
+   },
+   "guardia_del_llano": {
+    "name": "La Guardia del Llano",
+    "colors": [
+     "#A63C2E",
+     "#6B3F2A",
+     "#E0B36A"
+    ],
+    "materials": [
+     "Fac_guardia_del_llano_1",
+     "Fac_guardia_del_llano_2",
+     "Fac_guardia_del_llano_3"
+    ]
+   },
+   "los_salineros": {
+    "name": "Los Salineros",
+    "colors": [
+     "#E4DCC4",
+     "#26364F",
+     "#B08A4F"
+    ],
+    "materials": [
+     "Fac_los_salineros_1",
+     "Fac_los_salineros_2",
+     "Fac_los_salineros_3"
+    ]
+   },
+   "la_contaduria": {
+    "name": "La Contaduría",
+    "colors": [
+     "#46545F",
+     "#9AA7B0",
+     "#1E2429"
+    ],
+    "materials": [
+     "Fac_la_contaduria_1",
+     "Fac_la_contaduria_2",
+     "Fac_la_contaduria_3"
+    ]
+   },
+   "neutral": {
+    "name": "Neutra",
+    "colors": [],
+    "materials": [
+     "M0_skin",
+     "M0_cloth",
+     "M0_dark",
+     "M0_leather",
+     "M0_leather_d",
+     "M0_rust",
+     "M0_scrap",
+     "M0_steel",
+     "M0_steel_d",
+     "M0_brass",
+     "M0_bone",
+     "M0_rope",
+     "M0_accent"
+    ]
+   }
+  },
+  "sets": [
+   {
+    "id": "harapiento",
+    "name": "Conjunto harapiento",
+    "faction": "arco_quemado",
+    "tier": 0,
+    "pieces": {
+     "head": "casco_chatarra",
+     "body": "chaleco_cuero",
+     "shirt": "camisa_tandasur",
+     "legs": "quijotes_cuero",
+     "feet": "sandalias"
+    }
+   },
+   {
+    "id": "aduanero",
+    "name": "Conjunto de aduana",
+    "faction": "la_contaduria",
+    "tier": 1,
+    "pieces": {
+     "head": "casco_placas",
+     "body": "peto_placas",
+     "shirt": "camisa_contaduria",
+     "legs": "grebas_chatarra",
+     "feet": "botas"
+    }
+   },
+   {
+    "id": "penitente",
+    "name": "Conjunto de penitente",
+    "faction": "procesion_del_clavo",
+    "tier": 2,
+    "pieces": {
+     "head": "capucha_mascara",
+     "body": "placas_soldadas",
+     "shirt": "camisa_velados",
+     "legs": "placas_pierna",
+     "feet": "botas_placa"
+    }
+   },
+   {
+    "id": "llanero",
+    "name": "Conjunto llanero",
+    "faction": "guardia_del_llano",
+    "tier": 1,
+    "pieces": {
+     "head": "casco_placas",
+     "body": "poncho_llano",
+     "shirt": "camisa_llano",
+     "legs": "grebas_chatarra",
+     "feet": "botas"
+    }
+   }
+  ],
+  "notes": [
+   "un GLB por pieza; cada pieza trae su armature de 20 huesos y skin, se monta sobre el Skeleton3D del cuerpo",
+   "las piezas son cascaras con grosor: son huecas y se superponen sin interpenetrarse",
+   "los cuerpos comparten huesos y rests con el maniqui: sirven los clips, el IK y WeaponVisual",
+   "la ropa base usa la paleta de faccion (3 colores de world_theme.json); la armadura es neutra salvo la capucha",
+   "slot_bands es la banda vertical que ocupa cada slot en Godot (y = altura); se usa para validar y separar body/legs"
+  ]
+ },
+ "bodies": [
+  {
+   "id": "body_delgado",
+   "complexion": "delgado",
+   "file": "body_delgado.glb",
+   "tris": 1200,
+   "height_m": 1.784,
+   "girth_factor": 0.92,
+   "aabb": {
+    "min": [
+     -0.2697,
+     0.0,
+     -0.138
+    ],
+    "max": [
+     0.2697,
+     1.784,
+     0.0952
+    ]
+   },
+   "regions": {
+    "hips": {
+     "min": [
+      -0.136,
+      0.888,
+      -0.0884
+     ],
+     "max": [
+      0.136,
+      1.062,
+      0.0884
+     ]
+    },
+    "chest": {
+     "min": [
+      -0.153,
+      1.012,
+      -0.0952
+     ],
+     "max": [
+      0.153,
+      1.508,
+      0.0952
+     ]
+    },
+    "head": {
+     "min": [
+      -0.1027,
+      1.455,
+      -0.1113
+     ],
+     "max": [
+      0.1027,
+      1.784,
+      0.0891
+     ]
+    },
+    "arms": {
+     "min": [
+      -0.2697,
+      0.828,
+      -0.0544
+     ],
+     "max": [
+      0.2697,
+      1.475,
+      0.0544
+     ]
+    },
+    "legs": {
+     "min": [
+      -0.1736,
+      0.11,
+      -0.0685
+     ],
+     "max": [
+      0.1736,
+      1.0,
+      0.0685
+     ]
+    },
+    "feet": {
+     "min": [
+      -0.152,
+      0.0,
+      -0.138
+     ],
+     "max": [
+      0.152,
+      0.118,
+      0.078
+     ]
+    }
+   },
+   "bones_used": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "shoulder.R",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+   ],
+   "materials": [
+    "M0_Dark",
+    "M0_Skin"
+   ],
+   "notes": "silueta estrecha: hombros y cintura -8 %"
+  },
+  {
+   "id": "body_medio",
+   "complexion": "medio",
+   "file": "body_medio.glb",
+   "tris": 1200,
+   "height_m": 1.784,
+   "girth_factor": 1.0,
+   "aabb": {
+    "min": [
+     -0.274,
+     0.0,
+     -0.138
+    ],
+    "max": [
+     0.274,
+     1.784,
+     0.1035
+    ]
+   },
+   "regions": {
+    "hips": {
+     "min": [
+      -0.1478,
+      0.888,
+      -0.0961
+     ],
+     "max": [
+      0.1478,
+      1.062,
+      0.0961
+     ]
+    },
+    "chest": {
+     "min": [
+      -0.1663,
+      1.012,
+      -0.1035
+     ],
+     "max": [
+      0.1663,
+      1.508,
+      0.1035
+     ]
+    },
+    "head": {
+     "min": [
+      -0.1027,
+      1.455,
+      -0.1113
+     ],
+     "max": [
+      0.1027,
+      1.784,
+      0.0891
+     ]
+    },
+    "arms": {
+     "min": [
+      -0.274,
+      0.828,
+      -0.0591
+     ],
+     "max": [
+      0.274,
+      1.475,
+      0.0591
+     ]
+    },
+    "legs": {
+     "min": [
+      -0.18,
+      0.11,
+      -0.0745
+     ],
+     "max": [
+      0.18,
+      1.0,
+      0.0745
+     ]
+    },
+    "feet": {
+     "min": [
+      -0.152,
+      0.0,
+      -0.138
+     ],
+     "max": [
+      0.152,
+      0.118,
+      0.078
+     ]
+    }
+   },
+   "bones_used": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "shoulder.R",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+   ],
+   "materials": [
+    "M0_Dark",
+    "M0_Skin"
+   ],
+   "notes": "la complexion del maniqui M0"
+  },
+  {
+   "id": "body_robusto",
+   "complexion": "robusto",
+   "file": "body_robusto.glb",
+   "tris": 1200,
+   "height_m": 1.784,
+   "girth_factor": 1.08,
+   "aabb": {
+    "min": [
+     -0.2783,
+     0.0,
+     -0.138
+    ],
+    "max": [
+     0.2783,
+     1.784,
+     0.1118
+    ]
+   },
+   "regions": {
+    "hips": {
+     "min": [
+      -0.1596,
+      0.888,
+      -0.1038
+     ],
+     "max": [
+      0.1596,
+      1.062,
+      0.1038
+     ]
+    },
+    "chest": {
+     "min": [
+      -0.1796,
+      1.012,
+      -0.1118
+     ],
+     "max": [
+      0.1796,
+      1.508,
+      0.1118
+     ]
+    },
+    "head": {
+     "min": [
+      -0.1027,
+      1.455,
+      -0.1113
+     ],
+     "max": [
+      0.1027,
+      1.784,
+      0.0891
+     ]
+    },
+    "arms": {
+     "min": [
+      -0.2783,
+      0.828,
+      -0.0639
+     ],
+     "max": [
+      0.2783,
+      1.475,
+      0.0639
+     ]
+    },
+    "legs": {
+     "min": [
+      -0.1864,
+      0.11,
+      -0.0804
+     ],
+     "max": [
+      0.1864,
+      1.0,
+      0.0804
+     ]
+    },
+    "feet": {
+     "min": [
+      -0.152,
+      0.0,
+      -0.138
+     ],
+     "max": [
+      0.152,
+      0.118,
+      0.078
+     ]
+    }
+   },
+   "bones_used": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperarm.L",
+    "forearm.L",
+    "hand.L",
+    "shoulder.R",
+    "upperarm.R",
+    "forearm.R",
+    "hand.R",
+    "thigh.L",
+    "shin.L",
+    "foot.L",
+    "thigh.R",
+    "shin.R",
+    "foot.R"
+   ],
+   "materials": [
+    "M0_Dark",
+    "M0_Skin"
+   ],
+   "notes": "silueta ancha: hombros y cintura +8 %"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "casco_chatarra",
+   "name": "Casco de chatarra",
+   "slot": "head",
+   "tier": 0,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_casco_chatarra.glb",
+   "tris": 388,
+   "bones_used": [
+    "head"
+   ],
+   "covers": [
+    "head"
+   ],
+   "aabb": {
+    "min": [
+     -0.0994,
+     1.556,
+     -0.1163
+    ],
+    "max": [
+     0.0995,
+     1.85,
+     0.116
+    ]
+   },
+   "materials": [
+    "M0_Scrap",
+    "M0_Rust",
+    "M0_Brass",
+    "M0_Steel_d"
+   ],
+   "notes": "domo de chapa remendada, fleje de oxido, faldon de nuca"
+  },
+  {
+   "id": "casco_placas",
+   "name": "Casco de placas",
+   "slot": "head",
+   "tier": 1,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_casco_placas.glb",
+   "tris": 360,
+   "bones_used": [
+    "head"
+   ],
+   "covers": [
+    "head"
+   ],
+   "aabb": {
+    "min": [
+     -0.1007,
+     1.596,
+     -0.109
+    ],
+    "max": [
+     0.1007,
+     1.85,
+     0.115
+    ]
+   },
+   "materials": [
+    "M0_Steel",
+    "M0_Steel_d",
+    "M0_Brass"
+   ],
+   "notes": "domo liso, banda de cejas, nasal, carrilleras y guardanuca"
+  },
+  {
+   "id": "capucha_mascara",
+   "name": "Capucha con mascara",
+   "slot": "head",
+   "tier": 2,
+   "kind": "armor",
+   "faction_palette": "procesion_del_clavo",
+   "file": "armor_capucha_mascara.glb",
+   "tris": 384,
+   "bones_used": [
+    "chest",
+    "head"
+   ],
+   "covers": [
+    "head"
+   ],
+   "aabb": {
+    "min": [
+     -0.1478,
+     1.5,
+     -0.113
+    ],
+    "max": [
+     0.1478,
+     1.842,
+     0.1227
+    ]
+   },
+   "materials": [
+    "Fac_procesion_del_clavo_1",
+    "Fac_procesion_del_clavo_2",
+    "M0_Steel",
+    "M0_Dark",
+    "M0_Leather_d",
+    "M0_Brass"
+   ],
+   "notes": "capucha de tela morada, esclavina y careta de acero con ranuras"
+  },
+  {
+   "id": "chaleco_cuero",
+   "name": "Chaleco de cuero con remaches",
+   "slot": "body",
+   "tier": 0,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_chaleco_cuero.glb",
+   "tris": 376,
+   "bones_used": [
+    "spine",
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.1709,
+     1.088,
+     -0.122
+    ],
+    "max": [
+     0.1709,
+     1.502,
+     0.1099
+    ]
+   },
+   "materials": [
+    "M0_Leather",
+    "M0_Leather_d",
+    "M0_Rope",
+    "M0_Brass"
+   ],
+   "notes": "dos cascaras (vientre y pecho) y cordones delanteros"
+  },
+  {
+   "id": "peto_placas",
+   "name": "Peto de placas",
+   "slot": "body",
+   "tier": 1,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_peto_placas.glb",
+   "tris": 468,
+   "bones_used": [
+    "spine",
+    "chest",
+    "shoulder.L",
+    "shoulder.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2964,
+     1.062,
+     -0.114
+    ],
+    "max": [
+     0.2964,
+     1.512,
+     0.1109
+    ]
+   },
+   "materials": [
+    "M0_Steel",
+    "M0_Steel_d",
+    "M0_Scrap",
+    "M0_Brass"
+   ],
+   "notes": "peto, plackart, gorjal y una hombrera por hombro"
+  },
+  {
+   "id": "placas_soldadas",
+   "name": "Armadura de placas soldadas",
+   "slot": "body",
+   "tier": 2,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_placas_soldadas.glb",
+   "tris": 492,
+   "bones_used": [
+    "spine",
+    "chest",
+    "shoulder.L",
+    "shoulder.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.3001,
+     1.06,
+     -0.1305
+    ],
+    "max": [
+     0.3001,
+     1.516,
+     0.1127
+    ]
+   },
+   "materials": [
+    "M0_Steel",
+    "M0_Rust",
+    "M0_Steel_d",
+    "M0_Scrap",
+    "M0_Brass"
+   ],
+   "notes": "sobrepecho de chatarra, guardanuca y hombreras de dos lamas"
+  },
+  {
+   "id": "quijotes_cuero",
+   "name": "Quijotes de cuero",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_quijotes_cuero.glb",
+   "tris": 368,
+   "bones_used": [
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1887,
+     0.556,
+     -0.104
+    ],
+    "max": [
+     0.1887,
+     0.996,
+     0.0924
+    ]
+   },
+   "materials": [
+    "M0_Leather",
+    "M0_Leather_d",
+    "M0_Brass"
+   ],
+   "notes": "musleras de cuero y correa de rodilla"
+  },
+  {
+   "id": "grebas_chatarra",
+   "name": "Grebas de chatarra",
+   "slot": "legs",
+   "tier": 1,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_grebas_chatarra.glb",
+   "tris": 456,
+   "bones_used": [
+    "shin.L",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1674,
+     0.262,
+     -0.0814
+    ],
+    "max": [
+     0.1674,
+     0.566,
+     0.073
+    ]
+   },
+   "materials": [
+    "M0_Leather_d",
+    "M0_Scrap",
+    "M0_Rust",
+    "M0_Leather"
+   ],
+   "notes": "canillera de cuero, placa delantera y rodillera"
+  },
+  {
+   "id": "placas_pierna",
+   "name": "Placas de pierna",
+   "slot": "legs",
+   "tier": 2,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_placas_pierna.glb",
+   "tris": 488,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.185,
+     0.276,
+     -0.096
+    ],
+    "max": [
+     0.185,
+     1.02,
+     0.0887
+    ]
+   },
+   "materials": [
+    "M0_Steel",
+    "M0_Rust"
+   ],
+   "notes": "muslera, rodillera, canilla y dos tassets de la cadera"
+  },
+  {
+   "id": "sandalias",
+   "name": "Sandalias",
+   "slot": "feet",
+   "tier": 0,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_sandalias.glb",
+   "tris": 120,
+   "bones_used": [
+    "foot.L",
+    "foot.R"
+   ],
+   "covers": [
+    "forelegs"
+   ],
+   "aabb": {
+    "min": [
+     -0.154,
+     0.002,
+     -0.132
+    ],
+    "max": [
+     0.154,
+     0.097,
+     0.088
+    ]
+   },
+   "materials": [
+    "M0_Leather_d",
+    "M0_Leather"
+   ],
+   "notes": "suela de cuero y cuatro tiras"
+  },
+  {
+   "id": "botas",
+   "name": "Botas",
+   "slot": "feet",
+   "tier": 1,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_botas.glb",
+   "tris": 336,
+   "bones_used": [
+    "shin.L",
+    "foot.L",
+    "shin.R",
+    "foot.R"
+   ],
+   "covers": [
+    "forelegs"
+   ],
+   "aabb": {
+    "min": [
+     -0.158,
+     0.0,
+     -0.15
+    ],
+    "max": [
+     0.158,
+     0.238,
+     0.102
+    ]
+   },
+   "materials": [
+    "M0_Leather",
+    "M0_Leather_d",
+    "M0_Dark"
+   ],
+   "notes": "pie y cana de cuero, suela oscura"
+  },
+  {
+   "id": "botas_placa",
+   "name": "Botas con placa",
+   "slot": "feet",
+   "tier": 2,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_botas_placa.glb",
+   "tris": 480,
+   "bones_used": [
+    "shin.L",
+    "foot.L",
+    "shin.R",
+    "foot.R"
+   ],
+   "covers": [
+    "forelegs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1586,
+     0.0,
+     -0.15
+    ],
+    "max": [
+     0.1586,
+     0.252,
+     0.102
+    ]
+   },
+   "materials": [
+    "M0_Leather",
+    "M0_Leather_d",
+    "M0_Dark",
+    "M0_Steel",
+    "M0_Steel_d"
+   ],
+   "notes": "bota, puntera de acero, empeine y canilla remachada"
+  },
+  {
+   "id": "jubon_acolchado",
+   "name": "Jubon acolchado",
+   "slot": "shirt",
+   "tier": 1,
+   "kind": "armor",
+   "faction_palette": "neutral",
+   "file": "armor_jubon_acolchado.glb",
+   "tris": 468,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2791,
+     1.07,
+     -0.13
+    ],
+    "max": [
+     0.2791,
+     1.508,
+     0.123
+    ]
+   },
+   "materials": [
+    "M0_Bone",
+    "M0_Leather",
+    "M0_Brass"
+   ],
+   "notes": "acolchado de hueso con refuerzo de cuero, botones y costura"
+  },
+  {
+   "id": "camisa_velados",
+   "name": "Camisa velados",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "procesion_del_clavo",
+   "file": "armor_camisa_velados.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_procesion_del_clavo_1",
+    "Fac_procesion_del_clavo_2",
+    "Fac_procesion_del_clavo_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_velados",
+   "name": "Pantalon velados",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "procesion_del_clavo",
+   "file": "armor_pantalon_velados.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_procesion_del_clavo_2",
+    "Fac_procesion_del_clavo_1",
+    "Fac_procesion_del_clavo_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_velados",
+   "name": "Poncho velados",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "procesion_del_clavo",
+   "file": "armor_poncho_velados.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_procesion_del_clavo_1",
+    "Fac_procesion_del_clavo_2",
+    "Fac_procesion_del_clavo_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_velados",
+   "name": "Ruana velados",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "procesion_del_clavo",
+   "file": "armor_ruana_velados.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_procesion_del_clavo_1",
+    "Fac_procesion_del_clavo_2",
+    "Fac_procesion_del_clavo_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  },
+  {
+   "id": "camisa_toxicos",
+   "name": "Camisa toxicos",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "cortocircuito",
+   "file": "armor_camisa_toxicos.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_cortocircuito_1",
+    "Fac_cortocircuito_2",
+    "Fac_cortocircuito_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_toxicos",
+   "name": "Pantalon toxicos",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "cortocircuito",
+   "file": "armor_pantalon_toxicos.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_cortocircuito_2",
+    "Fac_cortocircuito_1",
+    "Fac_cortocircuito_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_toxicos",
+   "name": "Poncho toxicos",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "cortocircuito",
+   "file": "armor_poncho_toxicos.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_cortocircuito_1",
+    "Fac_cortocircuito_2",
+    "Fac_cortocircuito_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_toxicos",
+   "name": "Ruana toxicos",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "cortocircuito",
+   "file": "armor_ruana_toxicos.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_cortocircuito_1",
+    "Fac_cortocircuito_2",
+    "Fac_cortocircuito_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  },
+  {
+   "id": "camisa_tandasur",
+   "name": "Camisa tandasur",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "arco_quemado",
+   "file": "armor_camisa_tandasur.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_arco_quemado_1",
+    "Fac_arco_quemado_2",
+    "Fac_arco_quemado_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_tandasur",
+   "name": "Pantalon tandasur",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "arco_quemado",
+   "file": "armor_pantalon_tandasur.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_arco_quemado_2",
+    "Fac_arco_quemado_1",
+    "Fac_arco_quemado_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_tandasur",
+   "name": "Poncho tandasur",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "arco_quemado",
+   "file": "armor_poncho_tandasur.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_arco_quemado_1",
+    "Fac_arco_quemado_2",
+    "Fac_arco_quemado_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_tandasur",
+   "name": "Ruana tandasur",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "arco_quemado",
+   "file": "armor_ruana_tandasur.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_arco_quemado_1",
+    "Fac_arco_quemado_2",
+    "Fac_arco_quemado_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  },
+  {
+   "id": "camisa_llano",
+   "name": "Camisa llano",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "guardia_del_llano",
+   "file": "armor_camisa_llano.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_guardia_del_llano_1",
+    "Fac_guardia_del_llano_2",
+    "Fac_guardia_del_llano_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_llano",
+   "name": "Pantalon llano",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "guardia_del_llano",
+   "file": "armor_pantalon_llano.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_guardia_del_llano_2",
+    "Fac_guardia_del_llano_1",
+    "Fac_guardia_del_llano_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_llano",
+   "name": "Poncho llano",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "guardia_del_llano",
+   "file": "armor_poncho_llano.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_guardia_del_llano_1",
+    "Fac_guardia_del_llano_2",
+    "Fac_guardia_del_llano_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_llano",
+   "name": "Ruana llano",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "guardia_del_llano",
+   "file": "armor_ruana_llano.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_guardia_del_llano_1",
+    "Fac_guardia_del_llano_2",
+    "Fac_guardia_del_llano_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  },
+  {
+   "id": "camisa_salineros",
+   "name": "Camisa salineros",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "los_salineros",
+   "file": "armor_camisa_salineros.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_los_salineros_1",
+    "Fac_los_salineros_2",
+    "Fac_los_salineros_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_salineros",
+   "name": "Pantalon salineros",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "los_salineros",
+   "file": "armor_pantalon_salineros.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_los_salineros_2",
+    "Fac_los_salineros_1",
+    "Fac_los_salineros_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_salineros",
+   "name": "Poncho salineros",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "los_salineros",
+   "file": "armor_poncho_salineros.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_los_salineros_1",
+    "Fac_los_salineros_2",
+    "Fac_los_salineros_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_salineros",
+   "name": "Ruana salineros",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "los_salineros",
+   "file": "armor_ruana_salineros.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_los_salineros_1",
+    "Fac_los_salineros_2",
+    "Fac_los_salineros_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  },
+  {
+   "id": "camisa_contaduria",
+   "name": "Camisa contaduria",
+   "slot": "shirt",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "la_contaduria",
+   "file": "armor_camisa_contaduria.glb",
+   "tris": 448,
+   "bones_used": [
+    "spine",
+    "chest",
+    "upperarm.L",
+    "upperarm.R"
+   ],
+   "covers": [
+    "chest",
+    "stomach",
+    "arms"
+   ],
+   "aabb": {
+    "min": [
+     -0.2736,
+     1.066,
+     -0.109
+    ],
+    "max": [
+     0.2736,
+     1.508,
+     0.109
+    ]
+   },
+   "materials": [
+    "Fac_la_contaduria_1",
+    "Fac_la_contaduria_2",
+    "Fac_la_contaduria_3"
+   ],
+   "notes": "camisa de manga con cuello y bajos de faccion"
+  },
+  {
+   "id": "pantalon_contaduria",
+   "name": "Pantalon contaduria",
+   "slot": "legs",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "la_contaduria",
+   "file": "armor_pantalon_contaduria.glb",
+   "tris": 480,
+   "bones_used": [
+    "hips",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R"
+   ],
+   "covers": [
+    "legs"
+   ],
+   "aabb": {
+    "min": [
+     -0.1813,
+     0.29,
+     -0.0998
+    ],
+    "max": [
+     0.1813,
+     1.038,
+     0.0998
+    ]
+   },
+   "materials": [
+    "Fac_la_contaduria_2",
+    "Fac_la_contaduria_1",
+    "Fac_la_contaduria_3"
+   ],
+   "notes": "pantalon de dos piezas con cintura y bajos"
+  },
+  {
+   "id": "poncho_contaduria",
+   "name": "Poncho contaduria",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "la_contaduria",
+   "file": "armor_poncho_contaduria.glb",
+   "tris": 320,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2217,
+     1.066,
+     -0.1146
+    ],
+    "max": [
+     0.2217,
+     1.536,
+     0.1146
+    ]
+   },
+   "materials": [
+    "Fac_la_contaduria_1",
+    "Fac_la_contaduria_2",
+    "Fac_la_contaduria_3"
+   ],
+   "notes": "poncho cerrado con cuello y ruedo"
+  },
+  {
+   "id": "ruana_contaduria",
+   "name": "Ruana contaduria",
+   "slot": "body",
+   "tier": 0,
+   "kind": "cloth",
+   "faction_palette": "la_contaduria",
+   "file": "armor_ruana_contaduria.glb",
+   "tris": 400,
+   "bones_used": [
+    "chest"
+   ],
+   "covers": [
+    "chest",
+    "stomach"
+   ],
+   "aabb": {
+    "min": [
+     -0.2291,
+     1.056,
+     -0.1154
+    ],
+    "max": [
+     0.2293,
+     1.536,
+     0.122
+    ]
+   },
+   "materials": [
+    "Fac_la_contaduria_1",
+    "Fac_la_contaduria_2",
+    "Fac_la_contaduria_3"
+   ],
+   "notes": "ruana abierta de tres paneles con flecos"
+  }
+ ],
+ "sets": [
+  {
+   "id": "harapiento",
+   "name": "Conjunto harapiento",
+   "faction": "arco_quemado",
+   "tier": 0,
+   "pieces": {
+    "head": "casco_chatarra",
+    "body": "chaleco_cuero",
+    "shirt": "camisa_tandasur",
+    "legs": "quijotes_cuero",
+    "feet": "sandalias"
+   }
+  },
+  {
+   "id": "aduanero",
+   "name": "Conjunto de aduana",
+   "faction": "la_contaduria",
+   "tier": 1,
+   "pieces": {
+    "head": "casco_placas",
+    "body": "peto_placas",
+    "shirt": "camisa_contaduria",
+    "legs": "grebas_chatarra",
+    "feet": "botas"
+   }
+  },
+  {
+   "id": "penitente",
+   "name": "Conjunto de penitente",
+   "faction": "procesion_del_clavo",
+   "tier": 2,
+   "pieces": {
+    "head": "capucha_mascara",
+    "body": "placas_soldadas",
+    "shirt": "camisa_velados",
+    "legs": "placas_pierna",
+    "feet": "botas_placa"
+   }
+  },
+  {
+   "id": "llanero",
+   "name": "Conjunto llanero",
+   "faction": "guardia_del_llano",
+   "tier": 1,
+   "pieces": {
+    "head": "casco_placas",
+    "body": "poncho_llano",
+    "shirt": "camisa_llano",
+    "legs": "grebas_chatarra",
+    "feet": "botas"
+   }
+  }
+ ]
+}
