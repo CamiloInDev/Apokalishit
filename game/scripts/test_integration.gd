@@ -641,10 +641,10 @@ func _test_prosthetics() -> void:
 			"el Chatarrero arranca con una prótesis pendiente")
 	var entry = origin.prosthetics[0]
 	var origin_id := String((entry as Dictionary).get("id", ""))
-	_check(not PX.has(origin_id),
-			"el id del origen (%s) no está en el catálogo" % origin_id)
+	_check(PX.has(origin_id),
+			"el id del origen (%s) es una pieza del catálogo" % origin_id)
 	var resolved := LOOP.prosthetic_id_for(entry)
-	_check(PX.has(resolved), "se resuelve a una pieza del catálogo (%s)" % resolved)
+	_check(resolved == origin_id, "se resuelve al mismo id (%s)" % resolved)
 	_check(PX.part_of(resolved) == String((entry as Dictionary).get("slot", "")),
 			"y es de la parte que declara el origen (%s)" % PX.part_of(resolved))
 

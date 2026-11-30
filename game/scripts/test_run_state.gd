@@ -176,9 +176,10 @@ func _test_prosthetics() -> void:
 	_check(float(p1.part_damage.get("left_arm", -1.0)) == 0.0,
 			"el brazo con prótesis no lleva daño")
 	_check(float((run.prosthetics[0] as Dictionary).get("bonus", 1.0)) == 0.0,
-			"la prótesis guarda bonus 0 hasta el carril BP")
-	_check(String((run.prosthetics[0] as Dictionary).get("pending", "")) != "",
-			"la prótesis anota que está pendiente")
+			"la prótesis guarda bonus 0")
+	_check(String((run.prosthetics[0] as Dictionary).get("id", "")) != ""
+			and not (run.prosthetics[0] as Dictionary).is_empty(),
+			"la prótesis trae un id instalable")
 
 
 # --- guardado ----------------------------------------------------------------

@@ -91,10 +91,9 @@
       "prosthetics": [
         {
           "slot": "left_arm",
-          "id": "scrap_prosthetic",
+          "id": "scrap_left_arm",
           "name": "Prótesis de chatarra",
-          "bonus": 0.0,
-          "pending": "carril BP"
+          "bonus": 0.0
         }
       ],
       "recruit_faction": "los_fundidores",

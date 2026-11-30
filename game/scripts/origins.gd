@@ -30,6 +30,7 @@ const BANNED_WORDS := ["kenshi"]
 
 const F := preload("res://scripts/fighter.gd")
 const FP := preload("res://scripts/faction_profile.gd")
+const PX := preload("res://scripts/prosthetics.gd")
 
 static var _cache := {}
 
@@ -225,9 +226,12 @@ static func validate(origin: Dictionary) -> Dictionary:
 				errors.append("prosthetics: sin nombre")
 			var bonus = (item as Dictionary).get("bonus", null)
 			if not _is_number(bonus) or not is_equal_approx(float(bonus), 0.0):
-				errors.append("prosthetics: bonus tiene que ser 0 hasta el carril BP")
-			if String((item as Dictionary).get("pending", "")) == "":
-				errors.append("prosthetics: sin nota de pendiente")
+				errors.append("prosthetics: bonus tiene que ser 0")
+			var pid := String((item as Dictionary).get("id", ""))
+			if pid != "" and not PX.has(pid):
+				errors.append("prosthetics: id fuera del catalogo " + pid)
+			elif pid != "" and PX.part_of(pid) != slot:
+				errors.append("prosthetics: %s no es de la parte %s" % [pid, slot])
 
 	var recruit_faction := String(origin.get("recruit_faction", ""))
 	if not FP.has_faction(recruit_faction):
