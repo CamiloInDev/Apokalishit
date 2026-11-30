@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   godot --headless --path game -s scripts/test_integration.gd
 ##
-## Cierra los tres huecos que el carril CE documenta en `docs/integracion.md`:
+## Cierra los huecos que el carril CE documenta en `docs/integracion.md`:
 ##
 ##   1. TIENDAS REALES: el campamento (y el buhonero) venden con las listas de
 ##      vendedor MEDIDAS de `economy.json` — las tiendas que declara el pueblo
@@ -16,6 +16,10 @@ extends SceneTree
 ##      `RunState`.
 ##   3. REPUTACIÓN EN ENCUENTROS: la tirada de `Travel.encounter_for` mueve sus
 ##      bandas con la reputación con la facción del destino (mismos dados).
+##   4. PRÓTESIS EN CAMPAÑA: la prótesis del origen (y las del baúl) se instalan
+##      en el miembro amputado con `engineer` suficiente, la pieza sale de donde
+##      estaba, la penalización se nota en `effective_skill`/`move_speed_factor`
+##      y la instalación sobrevive al guardado.
 ##
 ## Y comprueba que el guardado conserva lo aplicado.
 ##
@@ -32,10 +36,12 @@ const FP := preload("res://scripts/faction_profile.gd")
 const F := preload("res://scripts/fighter.gd")
 const DLG := preload("res://scripts/dialogue.gd")
 const NT := preload("res://scripts/npc_talk.gd")
+const PX := preload("res://scripts/prosthetics.gd")
 const CAMP_SCENE := preload("res://scenes/camp.tscn")
 
 const MAIN := "user://test_integration.json"
-const PATHS := [MAIN]
+const PROSTHETIC_SAVE := "user://test_integration_prosthetic.json"
+const PATHS := [MAIN, PROSTHETIC_SAVE]
 
 var failures := 0
 var checks := 0
@@ -54,6 +60,7 @@ func _initialize() -> void:
 	_test_dialogue_blocked()
 	_test_dialogue_effects()
 	_test_save_keeps_applied()
+	_test_prosthetics()
 	await process_frame
 	await _test_camp()
 	_cleanup()
@@ -625,10 +632,145 @@ func _test_save_keeps_applied() -> void:
 			"el baúl no se queda vacío al cargar")
 
 
+# --- 4. prótesis del origen --------------------------------------------------
+
+func _test_prosthetics() -> void:
+	print("\n-- prótesis del origen: instalar en campaña --")
+	var origin = RUN.create("chatarrero", 101)
+	_check(origin.prosthetics.size() == 1,
+			"el Chatarrero arranca con una prótesis pendiente")
+	var entry = origin.prosthetics[0]
+	var origin_id := String((entry as Dictionary).get("id", ""))
+	_check(not PX.has(origin_id),
+			"el id del origen (%s) no está en el catálogo" % origin_id)
+	var resolved := LOOP.prosthetic_id_for(entry)
+	_check(PX.has(resolved), "se resuelve a una pieza del catálogo (%s)" % resolved)
+	_check(PX.part_of(resolved) == String((entry as Dictionary).get("slot", "")),
+			"y es de la parte que declara el origen (%s)" % PX.part_of(resolved))
+
+	# Oferta antes de amputar: sale, pero avisa de que la parte está sana.
+	var healthy_offers: Array = LOOP.prosthetic_offers(origin)
+	var origin_offer: Dictionary = {}
+	for raw in healthy_offers:
+		if String((raw as Dictionary).get("source", "")) == "origen":
+			origin_offer = raw
+	_check(not origin_offer.is_empty(), "la prótesis del origen se ofrece")
+	_check(not bool(origin_offer.get("can_attach", true)),
+			"con el brazo sano no se puede instalar")
+	_check(String(origin_offer.get("reason", "")).contains("sana"),
+			"y el motivo dice que la parte está sana")
+
+	# Amputar el brazo izquierdo con las banderas reales de `take_hit`.
+	var fighter = origin.p1()
+	var base_capacity := float(fighter.part_max["left_arm"])
+	var attack_before: float = fighter.effective_skill("attack")
+	_sever(fighter, "left_arm")
+	_check(fighter.is_severed("left_arm"), "el brazo queda amputado")
+	var offers: Array = LOOP.prosthetic_offers(origin)
+	_check(offers.size() == 1, "tras amputar queda 1 prótesis instalable")
+	if offers.is_empty():
+		return
+	_check(String((offers[0] as Dictionary).get("id", "")) == resolved,
+			"la oferta es la pieza resuelta")
+	_check(bool((offers[0] as Dictionary).get("can_attach", false)),
+			"con engineer 10 la chatarra no pide skill")
+	_check(int((offers[0] as Dictionary).get("qty", 0)) == 1,
+			"queda una unidad (la del origen)")
+
+	var res: Dictionary = LOOP.install_prosthetic(origin, resolved)
+	_check(bool(res.get("ok", false)), "la prótesis se instala")
+	_check(String(fighter.prosthetic_of("left_arm")) == resolved,
+			"queda puesta en el brazo izquierdo")
+	_check(origin.prosthetics.is_empty(), "sale de la lista del origen")
+	_check(float(fighter.part_max["left_arm"]) > base_capacity,
+			"el miembro gana capacidad (%.0f → %.0f)" % [base_capacity,
+					float(fighter.part_max["left_arm"])])
+	_check(is_equal_approx(fighter.effective_skill("attack"),
+			attack_before * (1.0 - PX.skill_penalty(resolved))),
+			"la penalización de skills físicas se aplica en effective_skill")
+	_check(LOOP.prosthetics_text(origin).contains(resolved),
+			"el HUD del campamento pinta la prótesis activa")
+	_check(LOOP.prosthetics_text(origin).contains("skills físicas"),
+			"y su penalización")
+	_check(LOOP.prosthetic_offers(origin).is_empty(),
+			"ya no queda nada que instalar")
+
+	# No se instala dos veces en la misma parte, y no se gasta la pieza.
+	origin.stash_add(resolved, 1)
+	var twice: Dictionary = LOOP.install_prosthetic(origin, resolved)
+	_check(not bool(twice.get("ok", true)),
+			"no se instala una segunda prótesis en la misma parte")
+	_check(String(twice.get("error", "")).contains("ya lleva"),
+			"el mensaje dice que la parte ya lleva una")
+	_check(origin.stash_count(resolved) == 1, "y la pieza del baúl no se consume")
+
+	# Parte sana: rechazo y nada gastado.
+	var healthy = RUN.create("chatarrero", 102)
+	healthy.stash_add("scrap_left_leg", 1)
+	var sana: Dictionary = LOOP.install_prosthetic(healthy, "scrap_left_leg")
+	_check(not bool(sana.get("ok", true)), "en una parte sana no se instala")
+	_check(String(sana.get("error", "")).contains("sana"),
+			"el mensaje dice que la parte está sana")
+	_check(healthy.stash_count("scrap_left_leg") == 1, "y no se gasta la pieza")
+
+	# Ingeniería insuficiente: el preset 30 tiene engineer 10 e industrial pide 25.
+	var rookie = RUN.create("chatarrero", 103)
+	_sever(rookie.p1(), "left_arm")
+	rookie.stash_add("industrial_left_arm", 1)
+	var poor: Dictionary = LOOP.install_prosthetic(rookie, "industrial_left_arm")
+	_check(not bool(poor.get("ok", true)),
+			"sin engineer suficiente no se instala")
+	_check(String(poor.get("error", "")).contains("insuficiente"),
+			"el mensaje lo explica (%s)" % String(poor.get("error", "")))
+	_check(not rookie.p1().has_prosthetic("left_arm"),
+			"la parte sigue sin prótesis")
+	_check(rookie.stash_count("industrial_left_arm") == 1,
+			"y la pieza sigue en el baúl")
+
+	# Pierna: sin pierna no se anda; con la prótesis de chatarra, sí (×0.85).
+	var leg = RUN.create("chatarrero", 104)
+	var leg_fighter = leg.p1()
+	var base_move := float(leg_fighter.move_speed_factor())
+	_sever(leg_fighter, "right_leg")
+	_check(is_equal_approx(leg_fighter.move_speed_factor(), 0.0),
+			"una pierna amputada deja el movimiento en 0")
+	leg.stash_add("scrap_right_leg", 1)
+	var leg_res: Dictionary = LOOP.install_prosthetic(leg, "scrap_right_leg")
+	_check(bool(leg_res.get("ok", false)), "la pierna de chatarra se instala")
+	_check(leg_fighter.move_speed_factor() > 0.0, "con la pierna vuelve a andar")
+	_check(leg.stash_count("scrap_right_leg") == 0,
+			"la pieza del baúl desaparece (se consumió)")
+	_check(is_equal_approx(leg_fighter.move_speed_factor(),
+			base_move * PX.move_factor("scrap_right_leg")),
+			"y paga el ×%.2f de velocidad de la chatarra"
+					% PX.move_factor("scrap_right_leg"))
+
+	# Round-trip: la prótesis puesta viaja en `combat` y vuelve.
+	var saved: Dictionary = leg.save(PROSTHETIC_SAVE)
+	_check(bool(saved.get("ok", false)), "la partida con prótesis se guarda")
+	var loaded: Dictionary = RUN.load_run(PROSTHETIC_SAVE)
+	_check(bool(loaded.get("ok", false)), "y se carga")
+	if not bool(loaded.get("ok", false)):
+		return
+	var back = loaded.get("run")
+	_check(String(back.p1().prosthetic_of("right_leg")) == "scrap_right_leg",
+			"al cargar, la prótesis sigue puesta")
+	_check(is_equal_approx(float(back.p1().part_max["right_leg"]),
+			float(leg_fighter.part_max["right_leg"])),
+			"la capacidad del miembro sobrevive")
+	_check(is_equal_approx(back.p1().move_speed_factor(),
+			leg_fighter.move_speed_factor()),
+			"y la penalización de velocidad, también")
+	_check(back.p1().is_severed("right_leg"),
+			"la parte sigue marcada como amputada (anatomía)")
+	_check((back.prosthetics as Array).size() == (leg.prosthetics as Array).size(),
+			"la lista de pendientes del origen no se toca al guardar")
+
+
 # --- 5. campamento -----------------------------------------------------------
 
 func _test_camp() -> void:
-	print("\n-- campamento: tienda y diálogo en runtime --")
+	print("\n-- campamento: tienda, diálogo y prótesis en runtime --")
 	var camp = CAMP_SCENE.instantiate()
 	root.add_child(camp)
 	await process_frame
@@ -670,11 +812,36 @@ func _test_camp() -> void:
 	camp.mode = "talk"
 	camp._on_escape()
 	_check(camp.mode == "camp", "ESC corta la charla")
+
+	# Prótesis en el campamento (tecla 9): brazo amputado + pieza del origen.
+	camp.run = RUN.create("chatarrero", 105)
+	var camp_fighter = camp.run.p1()
+	_sever(camp_fighter, "left_arm")
+	camp.open_prosthetics()
+	_check(camp.mode == "prosthetic", "la tecla 9 abre la lista de prótesis")
+	_check(camp.hud.text.contains("PRÓTESIS"), "el HUD pinta el modo PRÓTESIS")
+	_check(camp.prosthetic_options.size() == 1, "hay una prótesis instalable")
+	if not camp.prosthetic_options.is_empty():
+		var installed: Dictionary = camp.choose_prosthetic(0)
+		_check(bool(installed.get("ok", false)), "se instala desde el campamento")
+		_check(camp.mode == "camp", "vuelve al campamento tras instalar")
+		_check(camp.hud.text.contains("prótesis activas:"),
+				"el HUD pinta la prótesis activa")
+		_check(camp.hud.text.contains("skills físicas"),
+				"y su penalización")
+		_check(camp.run.prosthetics.is_empty(),
+				"la pendiente ya no se lista")
 	camp.queue_free()
 	await process_frame
 
 
 # --- utilidades --------------------------------------------------------------
+
+## Amputa una parte con las banderas reales de `take_hit` (el golpe pasa de la
+## capacidad del miembro), como hace `test_prosthetics.gd`.
+func _sever(fighter, part: String) -> void:
+	var dmg := {"total": float(fighter.part_max[part]) + 1.0, "cut": 0.0}
+	fighter.take_hit(dmg, part, 1.0)
 
 ## Delta de dinero que aplica un nodo con sus efectos `DA_TAKE_MONEY` (8) /
 ## `DA_GIVE_MONEY` (9). 0 si no mueve dinero.

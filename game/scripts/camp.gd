@@ -17,6 +17,9 @@ extends Node3D
 ##   tecla 5  PELEAR (lanza `arena_model.tscn` con tu equipo y tu condición)
 ##   tecla 6  GUARDAR   ·   tecla 7  CARGAR
 ##   tecla 8  VIAJAR (4..6 destinos medidos; gasta días y tira encuentro)
+##   tecla 9  PRÓTESIS: instala una del origen o del baúl en el miembro amputado
+##            (solo parte amputada, `engineer` mínimo; el HUD pinta la activa y
+##            su penalización)
 ##   tecla T  HABLAR con la facción del pueblo (grafo medido + frase propia);
 ##            las opciones que no pasan sus condiciones NO se ofrecen y lo que
 ##            dan (dinero, ítems, reputación) se aplica a la partida
@@ -31,8 +34,9 @@ extends Node3D
 ## termina con el resumen. Al volver: el botín pasa al baúl, las heridas siguen
 ## (viven en el `Fighter`), sube el día y se descansa la noche.
 ##
-## LÍMITES: sin movimiento libre, sin mundo, sin aliados simultáneos, sin
-## prótesis activas (carril BP). Ver `docs/m3-partida.md`.
+## LÍMITES: sin movimiento libre, sin mundo, sin aliados simultáneos. Las prótesis
+## se instalan en campaña (tecla 9) con la API de `fighter.gd`. Ver
+## `docs/m3-partida.md`.
 
 const RUN := preload("res://scripts/run_state.gd")
 const LOOP := preload("res://scripts/run_loop.gd")
@@ -62,7 +66,7 @@ var cam: Camera3D
 var camp_root: Node3D
 var visuals: Array = []
 var status := ""
-## "camp" | "shop" | "recruit" | "travel" | "talk" | "over" | "battle"
+## "camp" | "shop" | "recruit" | "travel" | "prosthetic" | "talk" | "over" | "battle"
 var mode := "camp"
 var shop: Array = []
 ## Libro de existencias de la tienda abierta: `stored_id -> unidades`. Se
@@ -74,6 +78,8 @@ var offer: Dictionary = {}
 var destinations: Array = []
 ## Descuento de la tienda abierta (0 = plaza; 0.8 = buhonero del camino).
 var shop_discount := 0.0
+## Prótesis que la partida puede instalar (tecla 9): origen pendiente + baúl.
+var prosthetic_options: Array = []
 ## Diálogo abierto con `T`: saludo de `NpcTalk`, estado de mundo de la partida,
 ## opciones que pasan sus condiciones y texto del pack propio.
 var talk: Dictionary = {}
@@ -287,7 +293,8 @@ func _refresh_hud() -> void:
 		lines.append("P1 arm: %s" % active.weapon_text())
 		lines.append("P1 armadura: %s" % active.armor_set_text())
 	lines.append("baúl: %s  (%.1f kg)" % [run.stash_text(), run.stash_weight()])
-	lines.append("prótesis: %s" % _prosthetics_text())
+	lines.append("prótesis activas: %s" % LOOP.prosthetics_text(run))
+	lines.append("prótesis por instalar (tecla 9): %s" % _prosthetics_text())
 	if active != null:
 		lines.append("skills: %s" % PROG.snapshot_text(run, active))
 	if not (run.last_gains as Array).is_empty():
@@ -306,6 +313,20 @@ func _refresh_hud() -> void:
 					int(entry.get("days", 1)), String(entry.get("loot_tier", "low"))])
 		lines.append("  marcha: %.1f km/día · hasta %d destinos · sin dos encuentros seguidos" % [
 				TRAVEL.MARCH_KM_PER_DAY, TRAVEL.MAX_DESTINATIONS])
+	if mode == "prosthetic":
+		lines.append("")
+		lines.append("PRÓTESIS — 1..%d instala en el miembro amputado · ESC vuelve"
+				% prosthetic_options.size())
+		for entry in prosthetic_options:
+			var option: Dictionary = entry
+			var mark := ">" if int(option.get("index", 0)) == 0 else " "
+			var tag := "" if bool(option.get("can_attach", false)) \
+					else "  ✗ " + String(option.get("reason", ""))
+			lines.append(" %s %d) %s → %s [%s ×%d]%s" % [mark,
+					int(option.get("index", 0)) + 1, String(option.get("name", "")),
+					String(option.get("part_short", "")),
+					String(option.get("source", "")), int(option.get("qty", 1)), tag])
+		lines.append("  reglas: solo miembro amputado · %s mínimo · una por parte" % "engineer")
 	if mode == "shop":
 		lines.append("")
 		lines.append("%s — tecla 1..%d compra · ESC vuelve" % [
@@ -346,7 +367,7 @@ func _refresh_hud() -> void:
 		lines.append("")
 		lines.append("FIN DE PARTIDA — " + run.summary_text())
 	lines.append("")
-	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · T hablar · ESC salir")
+	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · 9 prótesis · T hablar · ESC salir")
 	lines.append("» " + status)
 	hud.text = "\n".join(lines)
 
@@ -366,15 +387,21 @@ func _reputation_text(town_id: String) -> String:
 	return "%s %+d (%s)" % [FP.faction_name(theme), value, mood]
 
 
+## Prótesis PENDIENTES (origen) con el id de catálogo ya resuelto, para que se
+## vea qué se va a instalar con la tecla 9.
 func _prosthetics_text() -> String:
 	if run.prosthetics.is_empty():
 		return "-"
 	var bits: Array = []
 	for item in run.prosthetics:
-		bits.append("%s (%s, sin efecto hasta el carril BP)" % [
+		if not (item is Dictionary):
+			continue
+		var slot := String((item as Dictionary).get("slot", ""))
+		var resolved := LOOP.prosthetic_id_for(item)
+		bits.append("%s → %s (%s)" % [
 			String((item as Dictionary).get("name", "prótesis")),
-			String(F.PART_SHORT.get(String((item as Dictionary).get("slot", "")),
-					String((item as Dictionary).get("slot", ""))))])
+			resolved if resolved != "" else "id desconocido",
+			String(F.PART_SHORT.get(slot, slot))])
 	return " · ".join(bits)
 
 
@@ -418,6 +445,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_recruit_key(key)
 		"travel":
 			_travel_key(key)
+		"prosthetic":
+			_prosthetic_key(key)
 		"talk":
 			_talk_key(key)
 		"over":
@@ -444,10 +473,12 @@ func _camp_key(key: int) -> void:
 			load_run()
 		KEY_8:
 			open_travel()
+		KEY_9:
+			open_prosthetics()
 		KEY_T:
 			open_talk()
 		_:
-			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · T hablar"
+			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · 9 prótesis · T hablar"
 			_refresh_hud()
 
 
@@ -475,6 +506,12 @@ func _talk_key(key: int) -> void:
 		choose_talk_option(index)
 
 
+func _prosthetic_key(key: int) -> void:
+	var index := key - KEY_1
+	if index >= 0 and index < prosthetic_options.size():
+		choose_prosthetic(index)
+
+
 func _over_key(key: int) -> void:
 	if key == KEY_7:
 		load_run()
@@ -485,12 +522,14 @@ func _on_escape() -> void:
 		# Durante la pelea no se sale con ESC: la pelea la cierra el resultado (y
 		# así no se pierde la partida por pulsar la tecla equivocada).
 		return
-	if mode == "shop" or mode == "recruit" or mode == "travel" or mode == "talk":
+	if mode == "shop" or mode == "recruit" or mode == "travel" or mode == "talk" \
+			or mode == "prosthetic":
 		mode = "camp"
 		shop_discount = 0.0
 		talk = {}
 		talk_options = []
 		talk_line = ""
+		prosthetic_options = []
 		status = "vuelta al campamento"
 		_refresh_hud()
 		return
@@ -677,6 +716,55 @@ func choose_destination(index: int) -> Dictionary:
 			status = "%s · sin novedad%s" % [base,
 					"" if gains == "" else " · subió " + gains]
 			_refresh_hud()
+	return res
+
+
+# --- Prótesis (carril CE) -----------------------------------------------------
+
+## Tecla `9`: lista las prótesis instalables (las del origen que siguen
+## pendientes y las que están en el baúl) con el miembro al que van y si el
+## activo puede llevarlas. La instalación la hace `RunLoop.install_prosthetic`,
+## que valida parte amputada, lado y `engineer` mínimo con `fighter.gd`.
+func open_prosthetics() -> void:
+	if run == null:
+		return
+	if run.over:
+		status = "la partida terminó: 7 carga otra o ESC sale"
+		_refresh_hud()
+		return
+	prosthetic_options = LOOP.prosthetic_offers(run)
+	if prosthetic_options.is_empty():
+		mode = "camp"
+		status = "prótesis: no hay ninguna pendiente ni en el baúl"
+		_refresh_hud()
+		return
+	mode = "prosthetic"
+	status = "prótesis: elige con 1..%d" % prosthetic_options.size()
+	_refresh_hud()
+
+
+## Instala la opción `index`. Si no se puede (parte sana, `engineer` corto, ya
+## lleva una), NO se toca nada y el motivo queda en `status`.
+func choose_prosthetic(index: int) -> Dictionary:
+	if index < 0 or index >= prosthetic_options.size():
+		status = "prótesis: opción fuera de la lista"
+		_refresh_hud()
+		return {"ok": false, "error": "índice fuera de la lista"}
+	var option: Dictionary = prosthetic_options[index]
+	var res: Dictionary = LOOP.install_prosthetic(run, String(option.get("id", "")))
+	if bool(res.get("ok", false)):
+		status = "prótesis %s en %s (%s) · capacidad %.0f→%.0f" % [
+			String(res.get("name", res.get("id", ""))),
+			String(F.PART_SHORT.get(String(res.get("part", "")),
+					String(res.get("part", "")))),
+			String(res.get("source", "")),
+			float(res.get("part_max_before", 0.0)),
+			float(res.get("part_max_after", 0.0))]
+		prosthetic_options = LOOP.prosthetic_offers(run)
+		mode = "camp"
+	else:
+		status = "prótesis: " + String(res.get("error", "no se pudo instalar"))
+	_refresh_hud()
 	return res
 
 

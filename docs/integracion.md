@@ -40,7 +40,7 @@ Leyenda de consumidores: **A** = arena (`arena_model.gd`), **C** = campamento
 | 5 | Sangre, sangrado y KO por sangre (75 s) | `fighter.gd` | A, C (`rest`) | `completo` | — |
 | 6 | Stun y KO por stun | `fighter.gd` | A | `completo` | el campamento no lo muestra en el HUD (solo vida/KO) |
 | 7 | Amputación (regla + miembro visual) | `fighter.gd`, `limb_visual.gd` | A (visual), C (`rest` cose) | `completo` | la cose de campaña es un apaño (99 % dañado), no prótesis |
-| 8 | Prótesis: catálogo, penalización de skills, precio | `prosthetics.gd`, `prosthetics.json` | C solo **muestra** `run.prosthetics` | `parcial` | **nadie instala** la prótesis del origen en el `Fighter` (no hay tecla ni paso de campaña); `install_prosthetic` solo lo llaman los tests |
+| 8 | Prótesis: catálogo, instalación, penalización de skills y movimiento | `prosthetics.gd`, `prosthetics.json`, `fighter.gd` | C (tecla `9`: origen pendiente + baúl), A (las sufre quien las lleva) | `completo` (CE) | el `id` del origen no está en el catálogo: se resuelve a la chatarra de su parte (§2.4) |
 | 9 | Medicina: venda / botiquín, cargos por skill | `fighter.gd` (`apply_treatment`) | A (`H`), C (tecla 3 con `LOOP.treat`) | `completo` | — |
 | 10 | Equipo: armas del catálogo y armaduras por slot | `weapons.json`, `armors.json` → `fighter.gd` | A, C (`equip_from_stash`) | `completo` | — |
 | 11 | Gradas de arma (fabricante × modelo) | `weapon_grades.json` → `equipment.gd` | C (equipa instancias del baúl), A | `parcial` | la **tienda no vende instancias con grada**: ofrece el id de catálogo |
@@ -78,8 +78,8 @@ Leyenda de consumidores: **A** = arena (`arena_model.gd`), **C** = campamento
 | 43 | Mods del workshop (288 técnicas) | `mods_index.json` | nadie | `solo datos` | índice para documentación; `combat_mods.json` lo usa el A/B |
 | 44 | Catálogo de mecánicas | `mechanics_index.json` | nadie | `solo datos` | documento de ingeniería, no de juego |
 
-**Resumen por estado** (44 filas): `completo` **30** (5 de ellas cerradas en
-este carril), `parcial` **8**, `solo datos` **6**, `huérfano` **0**.
+**Resumen por estado** (44 filas): `completo` **31** (6 de ellas cerradas en
+este carril), `parcial` **7**, `solo datos` **6**, `huérfano` **0**.
 
 ### 1.1 Cómo se verificó cada bloque
 
@@ -93,9 +93,9 @@ este carril), `parcial` **8**, `solo datos` **6**, `huérfano` **0**.
 | viaje, regiones, nombres, mundo, mapa | `test_travel`, `test_world_map`, `test_world_positions` | distancias y destinos medidos |
 | progresión, skills | `test_progression`, `test_run_state` | sube por uso y se guarda |
 | guardado | `test_game_state`, `test_run_state`, **`test_integration`** | lo aplicado por el diálogo sobrevive a guardar/cargar |
-| prótesis, hambre, IA por paquetes, regiones offline | `grep` de consumidores (§0) + `docs/m1-protesis.md` | ausencia de llamada en runtime |
+| prótesis, hambre, IA por paquetes, regiones offline | `test_prosthetics`, **`test_integration`** (bloque de prótesis), `grep` de consumidores (§0) + `docs/m1-protesis.md` | instalación en campaña, penalización y guardado; ausencia de llamada en runtime para el resto |
 
-## 2. Los tres huecos cerrados
+## 2. Los huecos cerrados
 
 ### 2.1 Tiendas reales (antes: lista corta de 5 ítems)
 
@@ -189,6 +189,34 @@ este carril), `parcial` **8**, `solo datos` **6**, `huérfano` **0**.
   `_test_reputation_encounters` (misma semilla y mismo `roll`: neutral pelea ↔
   amistosa buhonero; neutral buhonero ↔ hostil pelea).
 
+### 2.4 Prótesis del origen: de nota del HUD a miembro puesto
+
+- **Antes**: `RunState.prosthetics` se guardaba y el HUD la pintaba "sin efecto
+  hasta el carril BP"; **nadie** llamaba a la API del `Fighter`, así que el
+  Chatarrero peleaba con el muñón. Además el id del origen
+  (`scrap_prosthetic`) **no existe** en `prosthetics.json`, así que ni
+  resolviéndolo a mano se podía instalar.
+- **Ahora**:
+  - `RunLoop.prosthetic_offers(run)` lista las prótesis **pendientes del origen**
+    y las del **baúl**, deduplicadas, con `can_attach` y el motivo del rechazo.
+  - `RunLoop.prosthetic_id_for(entry)` resuelve el id del origen a la pieza de
+    catálogo de su `slot` (puente de código: el id resuelto se pinta en el HUD).
+  - `RunLoop.install_prosthetic(run, id)` usa **`Fighter.attach_prosthetic`**
+    (vía correcta: el inventario de campaña es el baúl, no el del luchador), y
+    solo si tuvo éxito **descuenta la unidad** de la lista del origen o del baúl.
+    Reglas que aplica `fighter.gd`, no se reimplementan: solo miembro amputado,
+    lado correcto, `engineer` mínimo y una por parte.
+  - **Campamento**: tecla **`9`** abre la lista (modo `prosthetic`, `1..N`
+    instala, `ESC` vuelve) y el HUD pinta **la prótesis activa por parte con su
+    penalización** (`−15 % skills físicas, capacidad ×1.5, fuerza ×0.85,
+    velocidad ×0.85`) y, aparte, las pendientes.
+  - La instalación **viaja en `combat.prosthetics`** de `GameState` v2: al cargar
+    sigue puesta, con capacidad y penalización.
+- **Prueba**: `test_integration` → `_test_prosthetics` (éxito, parte sana,
+  `engineer` corto, doble instalación, pieza que sale del baúl, penalización en
+  `effective_skill` y `move_speed_factor`, HUD y round-trip) y el bloque de
+  prótesis de `_test_camp` (tecla `9` y HUD).
+
 ## 3. Medido vs. diseño (lo que este carril añade)
 
 | cosa | de dónde sale |
@@ -202,6 +230,7 @@ este carril), `parcial` **8**, `solo datos` **6**, `huérfano` **0**.
 | calidad 25..85 de la mercancía | **diseño** (`docs/m2-economia.md` §2: no hay nivel de mercancía) |
 | precio × calidad `0.6 + 0.8·q` | **diseño** (no hay campo que ligue calidad y valor; `m1-armor-grades.md` mide resistencia) |
 | `"player"` como facción del jugador | **diseño**: el origen no declara facción y no se inventa una equivalencia medida |
+| resolución de `scrap_prosthetic` a `scrap_left_arm` | **puente de código** (`RunLoop.prosthetic_id_for`): el id del origen no está en el catálogo |
 
 ## 4. Límites que quedan (y por qué no se tocaron)
 
@@ -225,14 +254,15 @@ este carril), `parcial` **8**, `solo datos` **6**, `huérfano` **0**.
   --headless --path game -s scripts/test_integration.gd
 ```
 
-Salida: `== INTEGRACIÓN OK (130 checks) ==`.
+Salida: `== INTEGRACIÓN OK (180 checks) ==`.
 
 La suite cubre: tienda con listas medidas (cada producto contrastado contra su
 vendedor), stock, precio con calidad, respaldo de la lista corta, buhonero,
 bandas de reputación y **mismos dados con distinta reputación**, estado de
 mundo, opción bloqueada por condición real, efectos de ítem/dinero/reputación en
-el `RunState`, guardado que conserva lo aplicado y el campamento funcionando con
-`T` y la tienda real.
+el `RunState`, guardado que conserva lo aplicado, **prótesis del origen
+instaladas en campaña** (éxito, rechazos, penalización y round-trip) y el
+campamento funcionando con `T`, la tienda real y la tecla `9`.
 
 > `test_text_pack.gd` comprueba que **todas** las suites estén en
 > `scripts/game.ps1`. Mientras `test_integration.gd` no se añada a esa lista,
@@ -240,15 +270,17 @@ el `RunState`, guardado que conserva lo aplicado y el campamento funcionando con
 > CE no edita `game.ps1`: la línea a añadir es `test_integration.gd` junto a
 > `test_travel.gd`.
 
-## 6. Los cinco huecos siguientes (priorizados, NO implementados)
+## 6. Los siguientes huecos (priorizados, NO implementados)
 
 | # | Hueco | Coste | Valor | Por qué antes que el resto |
 |---|---|---|---|---|
-| 1 | **Prótesis del origen inertes**: `run.prosthetics` se guarda y se pinta, pero nadie llama a `install_prosthetic` en campaña | S (una tecla en el campamento + 1 test) | alto | el origen «deudor»/amputado no siente su prótesis: es la mecánica más «vendida» y la menos conectada |
-| 2 | **Hambre y comida**: los ítems `category: food` solo se venden | M (necesita curva: no hay campo de saciedad en el volcado → diseño) | alto | cierra la economía (comprar comida tiene sentido), la condición `DC_STARVING` y el descanso |
-| 3 | **Escuadra por miembro**: `squads.json` da `character_id`, armas y plantillas por miembro | M (instanciar composición en `camp.start_battle`) | alto | hoy los 1..4 rivales son clones; con la composición medida cada facción pelea distinto |
-| 4 | **Instancias con grada en la tienda**: la tienda vende el tipo, no `katana@ancient/refitted_blade` | S-M (el producto medido no trae grada: hay que derivarla del pueblo/facción → diseño) | medio | activa `weapon_grades` en el bucle económico (hoy solo se usa al equipar del baúl) |
-| 5 | **Persistencia del bloqueo de diálogo y del stock**: `DA_LOCK_THIS_DIALOG` y `refresh_hours` existen y se ignoran | S (dos claves opcionales en `run_v1`) | medio | evita repetir la misma charla/tienda; el sobre admite claves opcionales sin subir versión |
+| 1 | **Hambre y comida**: los ítems `category: food` solo se venden | M (necesita curva: no hay campo de saciedad en el volcado → diseño) | alto | cierra la economía (comprar comida tiene sentido), la condición `DC_STARVING` y el descanso |
+| 2 | **Escuadra por miembro**: `squads.json` da `character_id`, armas y plantillas por miembro | M (instanciar composición en `camp.start_battle`) | alto | hoy los 1..4 rivales son clones; con la composición medida cada facción pelea distinto |
+| 3 | **Instancias con grada en la tienda**: la tienda vende el tipo, no `katana@ancient/refitted_blade` | S-M (el producto medido no trae grada: hay que derivarla del pueblo/facción → diseño) | medio | activa `weapon_grades` en el bucle económico (hoy solo se usa al equipar del baúl) |
+| 4 | **Persistencia del bloqueo de diálogo y del stock**: `DA_LOCK_THIS_DIALOG` y `refresh_hours` existen y se ignoran | S (dos claves opcionales en `run_v1`) | medio | evita repetir la misma charla/tienda; el sobre admite claves opcionales sin subir versión |
+| 5 | **Progresión de `engineer`**: la skill solo se lee al instalar; no sube por usarla | S-M (award de progresión al instalar/reparar) | bajo-medio | cierra el círculo de la progresión con el equipo |
+
+~~Prótesis del origen inertes~~ — **cerrado** (§2.4, tecla `9`).
 
 Fuera de esta lista (a propósito): **mapa 3D** (coste XL, no es integración sino
 un carril entero), **IA por paquetes del FCS** (necesita la tabla de enums de

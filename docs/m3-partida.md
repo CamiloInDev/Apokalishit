@@ -76,10 +76,12 @@ Datos en `game/data/origins.json`; texto propio, sin nada de Kenshi.
 - **Deudor** y **Chatarrero** ya salen con un arma que pega y ganan su primer
   1 contra 1; la diferencia es la reputación, el dinero y el recluta de otra
   facción.
-- **Chatarrero** trae una **prótesis de chatarra** (`left_arm`,
-  `scrap_prosthetic`) con **bonus 0**: se guarda, se muestra y **no hace nada**
-  hasta que exista el carril BP. El validador exige `bonus == 0` y una nota
-  `pending`.
+- **Chatarrero** trae una **prótesis de chatarra** (`left_arm`) pendiente de
+  instalar: se guarda en `RunState.prosthetics`, el HUD la lista con la tecla
+  `9` y, al instalarla (§4.1), el brazo amputado pasa a llevar
+  `scrap_left_arm` con su capacidad y su penalización. El `id` del origen
+  (`scrap_prosthetic`) **no está en `prosthetics.json`**: se resuelve a la pieza
+  de chatarra de su parte y el HUD pinta el id resuelto.
 
 Cada origen fija `start_money`, `gear`, `reputation`, `roster`, `prosthetics` y
 `first_fight`. `first_fight.enemy_quality` (0–100) es la calidad del set de la
@@ -90,17 +92,52 @@ escuadra en el primer combate; **sube 4 por día** (diseño de progresión).
 | Tecla | Acción |
 |---|---|
 | `1` | **vender** todo el botín del baúl con el precio de venta de `Economy` |
-| `2` | **comprar**: abre la lista corta (venda, botiquín, arma barata, armadura, comida); `1..5` compra, `ESC` vuelve |
+| `2` | **comprar**: abre la tienda (puesto propio + listas medidas del pueblo); `1..9` compra, `ESC` vuelve |
 | `3` | **tratar** al activo: venda si sangra, botiquín en la parte más dañada (`Fighter.apply_treatment`) |
 | `4` | **reclutar**: abre la oferta del NPC neutral; `1` paga y entra, `ESC` cancela |
 | `5` | **pelear**: instancia la arena con tu equipo y tu condición |
 | `6` | **guardar** (`user://run.json` + un archivo por luchador) |
 | `7` | **cargar** la última partida |
+| `8` | **viajar**: 4..6 destinos medidos; gasta días y tira encuentro |
+| `9` | **prótesis**: instala una del origen o del baúl en el miembro amputado (§4.1) |
+| `T` | **hablar** con la facción del pueblo (diálogo medido, opciones filtradas) |
 | `ESC` | cierra el modo abierto; en el campamento, sale |
 
 En la pelea mandan las teclas de la arena (`ESP` atacar, `C` amagar, `B`
 bloqueo forzado, `H` tratar, `G` recoger, `T` saludar, `ESC` no sale: la pelea
 la cierra el resultado).
+
+### 4.1 Prótesis: tecla `9`
+
+La tecla `9` abre la lista de prótesis **instalables**: las que el origen dejó
+pendientes (`RunState.prosthetics`) y las que están en el **baúl**. `1..N` la
+instala en el activo; `ESC` vuelve.
+
+Reglas (las aplica `Fighter.attach_prosthetic`, no se reimplementan):
+
+- **solo en un miembro amputado** (`is_severed`): en una parte sana se rechaza
+  con `parte sana: no se instala una prótesis en …`;
+- **`engineer` mínimo** de la pieza (`requires_skill.level`); si no llega, el
+  mensaje dice `ingenieria insuficiente: <id> pide 25 y hay 10`;
+- **una por parte**: si ya lleva, hay que quitarla antes (`detach_prosthetic`);
+- **lado correcto**: una prótesis de `right_arm` no entra en `left_arm`.
+
+Al instalarla, la pieza **sale** de la lista del origen o del baúl (una unidad),
+el miembro gana capacidad (`hp_bonus`: chatarra ×1.5), su daño vuelve a 0 y la
+penalización entra en `effective_skill` (`skill_penalty`, solo skills físicas),
+`strength_stat` y `move_speed_factor` (`move_factor`; la chatarra de pierna es
+×0.85, así que con ella se puede andar). El HUD pinta las **prótesis activas por
+parte** con su penalización y, aparte, las pendientes.
+
+La instalación **viaja en el guardado** (va en `combat.prosthetics` de
+`GameState` v2): al cargar sigue puesta, con su capacidad y su penalización. Si
+un golpe destruye la prótesis, la pieza se pierde y el miembro vuelve a muñón
+(regla ya existente de `fighter.gd`).
+
+Nota de datos: el origen guarda `scrap_prosthetic`, que **no existe** en
+`game/data/prosthetics.json`; `RunLoop.prosthetic_id_for` lo resuelve a la pieza
+de chatarra de su `slot` (puente de código, no de dato). El validador de
+orígenes solo exige `slot`, `id`, `name`, `bonus == 0` y `pending`.
 
 ## 5. Qué pasa al terminar una pelea
 
@@ -119,8 +156,8 @@ la cierra el resultado).
    de su capacidad), se cierra el sangrado, se despierta el KO y la sangre sube
    al umbral. Un muerto no se toca. Un miembro **amputado en la pelea** se
    **cose** en el campamento: vuelve al servicio con el 99 % de su capacidad
-   dañada (un golpe lo rompe otra vez). Es un apaño de diseño hasta que las
-   prótesis del carril BP sustituyan la pieza.
+   dañada (un golpe lo rompe otra vez). Es un apaño mientras no se instale una
+   prótesis (tecla `9`, §4.1).
 
 El dinero del **botín** no se cobra solo al ganar: el botín entra al baúl y se
 convierte en dinero con la tecla `1` del campamento (precio de venta de
@@ -142,9 +179,10 @@ convierte en dinero con la tecla `1` del campamento (precio de venta de
 | Comprar un arma/armadura la equipa | `Fighter.equip_from_inventory` | comportamiento de demo (no hay tecla de equipar) |
 | Precio de recluta | base del rol | **hipótesis**: no hay campo de contratación en el FCS; se suma el valor de compra del equipo, que sí es de `Economy` |
 | Una noche = un pase de botiquín por parte | `heal rate mult` 0.25 medido; la duración es **diseño** |
-| Cosido de campaña de un miembro amputado | — | **diseño**: sin carril BP no hay prótesis; el miembro vuelve al 99 % de daño |
+| Cosido de campaña de un miembro amputado | — | **diseño**: si no hay prótesis instalada, el miembro vuelve al 99 % de daño |
 | Relevo al caer el activo | — | **diseño**, porque la arena no tiene aliados simultáneos |
-| Prótesis | — | **hueco** para el carril BP; bonus 0 |
+| Prótesis: catálogo, capacidad, penalización y skill | `prosthetics.json` | **medido/derivado** (carril BP); instalarlas en campaña es de este carril |
+| Id del origen `scrap_prosthetic` | — | **puente**: no está en el catálogo; se resuelve a la chatarra de su parte |
 
 ## 7. Roster, relevos y límites
 
@@ -167,8 +205,9 @@ convierte en dinero con la tecla `1` del campamento (precio de venta de
   (`Fighter.equip_from_inventory`). No hay tecla de equipar; el baúl es para
   vender. `RunLoop.equip_from_stash()` queda como API para el siguiente carril.
 - **Sin movimiento libre ni mapa**: el "mundo" es el campamento y la arena.
-- **Sin hambre, XP, sed, moral ni prótesis activas**. Un miembro amputado se
-  cose en el campamento (arriba) porque todavía no hay prótesis jugables.
+- **Sin hambre, XP, sed ni moral**. Las **prótesis sí se juegan**: se instalan
+  con la tecla `9` en un miembro amputado (§4.1) y su penalización entra en las
+  skills y en el movimiento.
 - Sin peso máximo en el baúl: Kenshi tiene `encumbrance` y no está en el volcado;
   el peso se calcula y se muestra (`Fighter.item_weight`) pero no limita.
 - El maniquí lleva la katana del `.glb` aunque vayas desarmado: el modelo no
@@ -210,7 +249,8 @@ user://run.r1.json       luchador del slot r1   (idem)
 ```
 
 Cubre: los 3 orígenes y su validación contra las tablas; dinero/gear/roster
-inicial; prótesis sin efecto; ida/vuelta del guardado y doble pasada; siete
+inicial; prótesis pendiente (y la instalación con `9`, en `test_integration`);
+ida/vuelta del guardado y doble pasada; siete
 casos de JSON corrupto/ inválido; venta y compra con precios de `Economy`
 (incluido el autoequipado y `equip_from_stash`); reclutamiento (paga/no paga,
 determinista, tope, relevo al caer el activo); tratamiento venda/botiquín; fin de pelea (botín al baúl,
@@ -219,12 +259,16 @@ bolsa, día +1, heridas persistentes, noche); muerte de P1 con resumen;
 montando la arena, recortando la escuadra y cerrando la partida al morir el
 activo.
 
-**Nombre para el lanzador:** `test_run_state.gd` (suite 40).
+**Nombre para el lanzador:** `test_run_state.gd` (suite 40). La instalación de
+prótesis en campaña se cubre en `test_integration.gd` (50 checks del bloque de
+prótesis: éxito, parte sana, `engineer` corto, pieza que desaparece del baúl,
+penalización en `effective_skill`/`move_speed_factor`, HUD del campamento y
+round-trip de guardado).
 
 ## 10. Siguiente
 
-1. **Carril BP**: prótesis activas (la ranura y el guardado ya están; el bonus
-   está a 0 y marcado).
+1. **Facciones y escuadras**: composición por miembro de `squads.json` en la
+   arena (hoy los rivales son clones del rol).
 2. **Aliados simultáneos** en la arena (hoy son relevos) y facción enemiga
    elegible por origen/día.
 3. **Consumir comida/hambre** y que la reputación mueva precios y

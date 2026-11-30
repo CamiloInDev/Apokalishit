@@ -10,6 +10,9 @@ extends RefCounted
 ##                                listas de vendedor MEDIDAS (`economy.json`) de
 ##                                las tiendas del pueblo donde se acampa
 ##   treat(run)                -> usa `Fighter.apply_treatment` (venda/botiquín)
+##   prosthetic_offers(run) /
+##   install_prosthetic(run)   -> instala una prótesis (origen o baúl) en el
+##                                miembro amputado con la API de `Fighter`
 ##   recruit_offer(run) /
 ##   recruit(run, offer)       -> NPC neutral del tema, precio con `Economy`
 ##   battle_setup(run)         -> qué equipo/condición llevar a la arena y la
@@ -510,6 +513,241 @@ static func treat(run) -> Dictionary:
 	run.log("botiquín en %s: +%.1f%s" % [part, float(res2.get("healed", 0.0)),
 			"" if String(xp.get("text", "")) == "" else " · " + String(xp["text"])])
 	return res2
+
+
+# --- Prótesis en campaña (carril CE) -----------------------------------------
+## La prótesis del ORIGEN vivía como una nota en `RunState.prosthetics` y nadie
+## la ponía en el `Fighter`: un Chatarrero con brazo de chatarra peleaba con el
+## muñón. Aquí se instala desde el campamento (tecla `9`) con la API de estado de
+## `fighter.gd` (`attach_prosthetic`), que ya valida parte amputada, lado y
+## `engineer` mínimo, y se descuenta la unidad de donde salió (lista del origen o
+## baúl).
+##
+## VÍA: `attach_prosthetic()` y no `install_prosthetic_from_inventory()` porque el
+## inventario de campaña es el BAÚL (`RunState.inventory`): pasar la pieza al
+## inventario del luchador solo para consumirla dejaría dos fuentes de verdad.
+## `install_prosthetic_from_inventory` sigue siendo la vía del inventario del
+## `Fighter` (arena/tests).
+
+const PX := preload("res://scripts/prosthetics.gd")
+## Tier de la prótesis que se deduce cuando la entrada no trae id de catálogo.
+const DEFAULT_PROSTHETIC_TIER := "scrap"
+
+
+## Id de CATÁLOGO de una prótesis de la partida. Acepta un id (`"scrap_left_arm"`)
+## o una entrada de `run.prosthetics` (`{slot, id, name}`).
+##
+## `origins.json` guarda un id que no está en `prosthetics.json`
+## (`scrap_prosthetic`): cuando eso pasa, la entrada se resuelve a la pieza más
+## barata de su `slot` (tier `scrap`). Es un PUENTE de código, no un dato: el id
+## resuelto se pinta en el HUD y en el mensaje de la instalación.
+static func prosthetic_id_for(entry) -> String:
+	var raw := ""
+	var part := ""
+	if entry is String:
+		raw = String(entry)
+	elif entry is Dictionary:
+		raw = String((entry as Dictionary).get("id", ""))
+		part = String((entry as Dictionary).get("slot",
+				(entry as Dictionary).get("part", "")))
+	if raw != "" and PX.has(raw):
+		return raw
+	if part == "":
+		return ""
+	return _cheapest_prosthetic(part, DEFAULT_PROSTHETIC_TIER)
+
+
+static func _cheapest_prosthetic(part: String, tier := "") -> String:
+	var best := ""
+	var best_price := 1 << 30
+	for rec in PX.for_part(part):
+		if not (rec is Dictionary):
+			continue
+		if tier != "" and String((rec as Dictionary).get("tier", "")) != tier:
+			continue
+		var price := int((rec as Dictionary).get("price", 0))
+		if price < best_price:
+			best_price = price
+			best = String((rec as Dictionary).get("id", ""))
+	return best
+
+
+## Prótesis que la partida puede instalar: las del origen que siguen pendientes
+## (`RunState.prosthetics`) y las que están en el baúl. Deduplica por id de
+## catálogo (suma unidades) y dice, para cada una, si el activo puede llevarla.
+## Devuelve `[{index, id, part, part_short, name, source, qty, can_attach,
+## reason, origin_id, tier, price}]`.
+static func prosthetic_offers(run) -> Array:
+	var out: Array = []
+	if run == null:
+		return out
+	var fighter = run.p1()
+	var index := 0
+	var by_id := {}
+	for entry in run.prosthetics:
+		var origin_id := ""
+		if entry is Dictionary:
+			origin_id = String((entry as Dictionary).get("id", ""))
+		var id := prosthetic_id_for(entry)
+		if id == "" or by_id.has(id):
+			continue
+		var offer := _prosthetic_offer(index, id, "origen", 1, origin_id, fighter,
+				run)
+		by_id[id] = offer
+		out.append(offer)
+		index += 1
+	for item_id in run.stash_ids():
+		if not PX.has(String(item_id)):
+			continue
+		var id := String(item_id)
+		var qty: int = run.stash_count(id)
+		if by_id.has(id):
+			# La misma pieza en el origen y en el baúl: una sola fila, dos unidades.
+			var existing: Dictionary = by_id[id]
+			existing["qty"] = int(existing["qty"]) + qty
+			existing["source"] = "origen+baúl"
+			continue
+		var offer := _prosthetic_offer(index, id, "baúl", qty, "", fighter, run)
+		by_id[id] = offer
+		out.append(offer)
+		index += 1
+	return out
+
+
+static func _prosthetic_offer(index: int, id: String, source: String, qty: int,
+		origin_id: String, fighter, run) -> Dictionary:
+	var part := String(PX.part_of(id))
+	var can := false
+	var reason := ""
+	if fighter == null:
+		reason = "sin luchador activo"
+	elif fighter.is_dead():
+		reason = "el activo está muerto"
+	elif not (fighter as Object).is_severed(part):
+		reason = "parte sana: solo se instala en un miembro amputado"
+	elif fighter.has_prosthetic(part):
+		reason = "la parte ya lleva %s" % String(fighter.prosthetic_of(part))
+	else:
+		can = bool(fighter.can_attach_prosthetic(part, id))
+		if not can:
+			reason = "ingeniería insuficiente: %s pide %d y hay %d" % [
+					String(PX.requires_skill_id(id)),
+					PX.requires_skill_level(id),
+					roundi(fighter.skill(PX.requires_skill_id(id)))]
+	return {
+		"index": index,
+		"id": id,
+		"part": part,
+		"part_short": String(F.PART_SHORT.get(part, part)),
+		"name": PX.label(id),
+		"source": source,
+		"qty": qty,
+		"can_attach": can,
+		"reason": reason,
+		"origin_id": origin_id,
+		"tier": String(PX.tier_of(id)),
+		"price": PX.price_of(id),
+	}
+
+
+## Instala la prótesis `item_id` (id de catálogo) en el activo. `part` vacío = la
+## que declara el catálogo. Devuelve el dict de `attach_prosthetic` más
+## `{removed, source, error}`. Si no se puede (parte sana, lado contrario,
+## `engineer` corto, ya lleva una), NO muta nada y `error` lo explica.
+static func install_prosthetic(run, item_id: String, part := "") -> Dictionary:
+	var out := {"ok": false, "id": item_id, "part": part, "removed": "",
+			"source": "", "error": ""}
+	if run == null:
+		out["error"] = "sin partida"
+		return out
+	if run.over:
+		out["error"] = "la partida terminó"
+		return out
+	var fighter = run.p1()
+	if fighter == null:
+		out["error"] = "sin luchador activo"
+		return out
+	if fighter.is_dead():
+		out["error"] = "P1 está muerto"
+		return out
+	if not PX.has(item_id):
+		out["error"] = "prótesis desconocida: " + item_id
+		return out
+	var target := part if part != "" else String(PX.part_of(item_id))
+	var res: Dictionary = fighter.attach_prosthetic(target, item_id)
+	if not bool(res.get("ok", false)):
+		out["error"] = String(res.get("error", "no se pudo instalar"))
+		return out
+	# La unidad sale de donde estaba: primero la lista del origen, luego el baúl.
+	var origin_index := -1
+	for i in run.prosthetics.size():
+		if prosthetic_id_for(run.prosthetics[i]) == item_id:
+			origin_index = i
+			break
+	if origin_index >= 0:
+		var entry = run.prosthetics[origin_index]
+		out["removed"] = String((entry as Dictionary).get("id", item_id)) \
+				if entry is Dictionary else item_id
+		run.prosthetics.remove_at(origin_index)
+		out["source"] = "origen"
+	elif run.stash_take(item_id, 1):
+		out["removed"] = item_id
+		out["source"] = "baúl"
+	else:
+		# No debería pasar (se comprobó al ofrecer), pero no se deja media
+		# instalación: se deshace y se informa.
+		fighter.detach_prosthetic(target)
+		out["error"] = "la prótesis no estaba ni en el origen ni en el baúl"
+		return out
+	for key in ["name", "part_max_before", "part_max_after", "requires_skill",
+			"skill_level", "skill_required"]:
+		if res.has(key):
+			out[key] = res[key]
+	out["ok"] = true
+	out["part"] = target
+	out["penalty"] = PX.skill_penalty(item_id)
+	run.log("prótesis %s en %s (%s)" % [item_id, target, String(out["source"])])
+	return out
+
+
+## Texto de la prótesis ACTIVA por parte con su penalización (HUD). "-" si no
+## lleva ninguna.
+static func prosthetics_text(run) -> String:
+	if run == null:
+		return "-"
+	var fighter = run.p1()
+	if fighter == null:
+		return "-"
+	var ids: Array = fighter.prosthetic_ids()
+	if ids.is_empty():
+		return "-"
+	var bits: Array = []
+	for part in F.PROSTHETIC_PARTS:
+		if not fighter.has_prosthetic(part):
+			continue
+		var id: String = fighter.prosthetic_of(part)
+		bits.append("%s %s (%s)" % [String(F.PART_SHORT.get(part, part)), id,
+				_prosthetic_penalty_text(id)])
+	return " · ".join(bits)
+
+
+## Penalización de una pieza en palabras: "−15 % skills físicas, capacidad ×1.5,
+## fuerza ×0.85, velocidad ×0.85".
+static func _prosthetic_penalty_text(id: String) -> String:
+	var bits: Array = []
+	var penalty := PX.skill_penalty(id)
+	if penalty > 0.0:
+		bits.append("−%d %% skills físicas" % roundi(penalty * 100.0))
+	var cap := PX.capacity_multiplier(id)
+	if not is_equal_approx(cap, 1.0):
+		bits.append("capacidad ×%.2f" % cap)
+	var strength := PX.strength_factor(id)
+	if not is_equal_approx(strength, 1.0):
+		bits.append("fuerza ×%.2f" % strength)
+	var move := PX.move_factor(id)
+	if not is_equal_approx(move, 1.0):
+		bits.append("velocidad ×%.2f" % move)
+	return ", ".join(bits) if not bits.is_empty() else "sin penalización"
 
 
 # --- Reclutamiento -----------------------------------------------------------
