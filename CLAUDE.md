@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 39 suites headless en verde (`re game -Test`).
+  con rig articulado. 45 suites headless en verde, 6.100 checks (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -44,6 +44,21 @@ tiempos y fórmulas, y se reimplementa.
   calidad: fidelidad (≤5° en marcas, p95 ≤12°), soak de 90 s sin NaN y 82
   builds en **224 ms frío / 21,6 ms caliente** (topes 315/40)
   (`docs/testing-aceptacion.md`).
+- **Combate semiautomático**: órdenes (`1..N`/click objetivo, `ESPACIO` atacar,
+  `F` mantener, `R` retirar, `M` manual); el personaje se acerca, elige técnica
+  por pesos, bloquea por skill y amaga solo (`player_controller.gd`,
+  `walk_clip.gd` provisional, `docs/m2-control.md`, 99 checks).
+- **Modo partida**: 3 orígenes (uno **sin nada**), campamento con día, dinero,
+  roster, vender, comprar, tratar, **reclutar**, pelear, guardar; muerte = fin
+  (`run_state.gd`, `run_loop.gd`, `camp.tscn`, `docs/m3-partida.md`, 252 checks).
+- **Prótesis robóticas**: 12 modelos (3 calidades × 4 miembros), solo en parte
+  amputada, con penalización y pérdida (`prosthetics.gd`,
+  `docs/m1-protesis.md`, 277 checks).
+- **Amputación visible**: miembro escalado a cero, muñón en la articulación y
+  resto en el suelo (`limb_visual.gd`, `docs/m2-desmembramiento.md`, 172 checks).
+- **Auditoría visual**: mide contacto del pie, deriva, penetración de la hoja y
+  pops; hoy **suspenden 8 de 14 bases** y el carril BS las corrige
+  (`visual_audit.gd`, `docs/testing-visual.md`).
 - **Clip descendente**: `zangeki1` recreado (90 checks); con los seis clips el
   descendente queda en 17 de 82 (`clip_downward.gd`,
   `docs/m0-clip-downward.md`).

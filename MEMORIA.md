@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 39 suites de test | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 45 suites de test (6.100 checks) | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -304,7 +304,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 39 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion)
+re game -Test       :: 45 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion + A/B + galeria + desmembramiento + protesis + combate auto + partida)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -460,6 +460,10 @@ el juego.
 | 2026-11-29 | **Pruebas de aceptación** (carril BL): 3 suites con presupuesto (fidelidad, soak 90 s, CPU) que fallan si la calidad baja |
 | 2026-11-29 | **14 bases densas** (carril BJ): `chop down static`, `heavy swing`, `desperate attack` y los 6 bloqueos; `bigchopv2` baja de 17.4° a 8.0° con 26 claves |
 | 2026-11-29 | **Construcción densa optimizada** (carril BJ): de **972 a 224 ms** (caché de intervalos, una cadena mundial por clave, candidatos 3×→1×); la fidelidad incluso mejora (p95 de bigchopv2 8.1→5.2°) |
+| 2026-11-29 | **Combate semiautomático** (carril BR): órdenes + personaje que ataca, bloquea y amaga solo; cadencia medida 1.51 s; 99 checks |
+| 2026-11-29 | **Modo partida** (carril BO): 3 orígenes, campamento, reclutar, guardar; 252 checks |
+| 2026-11-29 | **Prótesis** (carril BP): 12 modelos por miembro, pérdida al destruirse; 277 checks · **desmembramiento visible** (BQ): 172 checks |
+| 2026-11-29 | **Auditoría visual** (carril BT): 8 de 14 bases suspenden por apoyo, deriva, hoja o pops; corrige el carril BS |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
@@ -472,7 +476,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (39 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (45 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;
