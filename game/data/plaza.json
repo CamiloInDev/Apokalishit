@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "version": 1,
+    "id": "plaza_quebrada_verde",
+    "name": "Plaza de Quebrada Verde",
+    "generated_by": "agente CB (carril PLAZA JUGABLE)",
+    "fecha": "2026-11-29",
+    "fuente": "world_names.json / world_theme.json / docs/m3-colombia.md; nada de Kenshi",
+    "legal": "Sitio original de ficción propia. Los modelos 3D son del kit CC0 kkyqr (ver docs/m3-plaza.md)."
+  },
+  "site": {
+    "town_id": "trade_outpost",
+    "name": "Quebrada Verde",
+    "region_id": "amazonia",
+    "region_name": "El Bajo Monte",
+    "theme_faction": "arco_quemado",
+    "ground_m": 64.0,
+    "plaza_m": 24.0,
+    "sand_m": 15.0,
+    "sand_center": [14.0, 14.0],
+    "spawn": [0.0, 0.0, 5.0]
+  },
+  "npcs": [
+    {
+      "id": "na_rosa",
+      "name": "Ña Rosa",
+      "role": "puestera",
+      "theme_faction": "arco_quemado",
+      "position": [-3.6, 0.0, 2.2],
+      "yaw_deg": 160.0,
+      "ring": "#C4553B"
+    },
+    {
+      "id": "el_tuerto",
+      "name": "El Tuerto",
+      "role": "campana",
+      "theme_faction": "arco_quemado",
+      "position": [4.4, 0.0, -2.6],
+      "yaw_deg": -135.0,
+      "ring": "#C4553B"
+    },
+    {
+      "id": "marta",
+      "name": "Marta de La Chagra",
+      "role": "buhonera",
+      "theme_faction": "cortocircuito",
+      "position": [6.8, 0.0, 3.4],
+      "yaw_deg": -60.0,
+      "ring": "#3E8C6A"
+    }
+  ],
+  "encounter": {
+    "town_id": "scout_post",
+    "zone": [14.0, 14.0],
+    "radius_m": 2.8,
+    "label": "avanzada de Los Tóxicos",
+    "note": "Se dispara UNA vez por visita; usa el mismo destino y la misma escuadra que Travel."
+  },
+  "buildings": [
+    {
+      "asset": "casa_simples",
+      "position": [-10.0, 0.0, -9.5],
+      "yaw_deg": 160.0,
+      "zinc_roof": true,
+      "collider": [8.0, 4.4, 8.0]
+    },
+    {
+      "asset": "casa_sobrado",
+      "position": [9.0, 0.0, -11.0],
+      "yaw_deg": -150.0,
+      "zinc_roof": true,
+      "collider": [8.0, 6.0, 8.0]
+    },
+    {
+      "asset": "mercado",
+      "position": [0.0, 0.0, -15.5],
+      "yaw_deg": 180.0,
+      "zinc_roof": false,
+      "collider": [8.0, 3.6, 8.0]
+    }
+  ],
+  "props": [
+    {"asset": "cerca_madeira", "position": [-17.0, 0.0, 6.0], "yaw_deg": 0.0, "collider": [7.0, 1.15, 0.3]},
+    {"asset": "cerca_madeira", "position": [-10.2, 0.0, 6.0], "yaw_deg": 0.0, "collider": [7.0, 1.15, 0.3]},
+    {"asset": "cerca_madeira", "position": [-3.4, 0.0, 6.0], "yaw_deg": 0.0, "collider": [7.0, 1.15, 0.3]},
+    {"asset": "barril_chuva", "position": [3.2, 0.0, -11.4], "yaw_deg": 0.0},
+    {"asset": "barril_chuva", "position": [3.9, 0.0, -11.9], "yaw_deg": 30.0},
+    {"asset": "barril_chuva", "position": [4.5, 0.0, -11.2], "yaw_deg": -20.0},
+    {"asset": "banco_praca", "position": [-2.0, 0.0, 4.5], "yaw_deg": 0.0},
+    {"asset": "poste_luz", "position": [-6.5, 0.0, 5.5], "yaw_deg": 0.0},
+    {"asset": "poste_luz", "position": [6.2, 0.0, -6.4], "yaw_deg": 180.0},
+    {"asset": "arbustos", "position": [-14.1, 0.0, -2.0], "yaw_deg": 25.0},
+    {"asset": "arbustos", "position": [13.0, 0.0, -4.5], "yaw_deg": -40.0},
+    {"asset": "arbustos", "position": [-7.0, 0.0, 9.5], "yaw_deg": 80.0}
+  ]
+}

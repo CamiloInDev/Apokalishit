@@ -1,0 +1,42 @@
+{
+  "casa_simples": {
+    "target_height_m": 4.4,
+    "facing": "+y"
+  },
+  "casa_sobrado": {
+    "target_height_m": 6.0,
+    "facing": "+y"
+  },
+  "mercado": {
+    "target_height_m": 3.6,
+    "facing": "+y"
+  },
+  "cerca_madeira": {
+    "target_height_m": 1.15,
+    "facing": "+y"
+  },
+  "barril_chuva": {
+    "target_height_m": 0.95,
+    "facing": "+y"
+  },
+  "placa_educativa": {
+    "target_height_m": 1.9,
+    "facing": "+y"
+  },
+  "banco_praca": {
+    "target_height_m": 0.9,
+    "facing": "+y"
+  },
+  "poste_luz": {
+    "target_height_m": 4.2,
+    "facing": "+y"
+  },
+  "arbustos": {
+    "target_height_m": 1.0,
+    "facing": "+y"
+  },
+  "*": {
+    "target_height_m": 1.0,
+    "facing": "+y"
+  }
+}
