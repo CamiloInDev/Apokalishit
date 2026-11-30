@@ -1,0 +1,274 @@
+{
+  "aabb_frame": "gltf_y_up (x derecha, y arriba, z hacia atras; forward = -Z)",
+  "assets": [
+    {
+      "aabb_after": {
+        "frame": "gltf",
+        "max": [
+          0.45,
+          2.1,
+          0.12
+        ],
+        "min": [
+          -0.45,
+          -0.0,
+          -0.12
+        ],
+        "size": [
+          0.9,
+          2.1,
+          0.24
+        ]
+      },
+      "aabb_before": {
+        "frame": "gltf",
+        "max": [
+          112.0,
+          210.000031,
+          345.0
+        ],
+        "min": [
+          88.0,
+          1.9e-05,
+          254.999985
+        ],
+        "size": [
+          24.0,
+          210.000011,
+          90.000015
+        ]
+      },
+      "applied_scale": 0.01,
+      "error": null,
+      "facing": "-x",
+      "name": "synthetic_door_prism",
+      "output": "re/kits/reference/normalized/synthetic_door_prism_norm.glb",
+      "output_bytes": 1592,
+      "output_sha256": "9ae5b213e7bde7dbd07a86fed676db7d23dfae238cc55498775d1c33ab1ab7fd",
+      "pivot_max_offset_m": 0.0,
+      "rotation_deg_z": -90.0,
+      "source": "blender/kits/sources/synthetic_door_prism.obj",
+      "source_bytes": 979,
+      "source_format": "obj",
+      "source_sha256": "247843b2d39ec2459feca5356c358557e8f420f5d377974672e324efaf05e6a1",
+      "target": {
+        "facing": "-x",
+        "target_height_m": 2.1
+      },
+      "target_error_m": 0.0,
+      "triangles_after": 12,
+      "triangles_before": 12,
+      "warnings": []
+    },
+    {
+      "aabb_after": {
+        "frame": "gltf",
+        "max": [
+          0.286173,
+          1.790001,
+          0.42775
+        ],
+        "min": [
+          -0.286173,
+          0.0,
+          -0.427751
+        ],
+        "size": [
+          0.572345,
+          1.79,
+          0.855501
+        ]
+      },
+      "aabb_before": {
+        "frame": "gltf",
+        "max": [
+          0.278758,
+          1.79842,
+          0.12254
+        ],
+        "min": [
+          -0.295,
+          0.004,
+          -0.735073
+        ],
+        "size": [
+          0.573758,
+          1.79442,
+          0.857613
+        ]
+      },
+      "applied_scale": 0.997537,
+      "error": null,
+      "facing": "+y",
+      "name": "m0_mannequin",
+      "output": "re/kits/reference/normalized/m0_mannequin_norm.glb",
+      "output_bytes": 186148,
+      "output_sha256": "5bf5d8070211559af52482f14b66c3b55ac8f31e14fba1af771d99244ff51999",
+      "pivot_max_offset_m": 0.0,
+      "rotation_deg_z": 0.0,
+      "source": "game/assets/models/m0_mannequin.glb",
+      "source_bytes": 181256,
+      "source_format": "glb",
+      "source_sha256": "36de9c2eaa0fa0c0cb28807430ef1e6120f5b8be7cd645bb4884f3fc52354c4d",
+      "target": {
+        "facing": "+y",
+        "target_height_m": 1.79
+      },
+      "target_error_m": 0.0,
+      "triangles_after": 2000,
+      "triangles_before": 2000,
+      "warnings": [
+        "2 malla(s) con armature: se gira/escala el nodo, no se hornea"
+      ]
+    },
+    {
+      "aabb_after": {
+        "frame": "gltf",
+        "max": [
+          0.303911,
+          0.95,
+          0.303911
+        ],
+        "min": [
+          -0.303911,
+          0.0,
+          -0.303911
+        ],
+        "size": [
+          0.607822,
+          0.95,
+          0.607822
+        ]
+      },
+      "aabb_before": {
+        "frame": "gltf",
+        "max": [
+          0.281518,
+          0.873386,
+          0.281518
+        ],
+        "min": [
+          -0.281518,
+          -0.006614,
+          -0.281518
+        ],
+        "size": [
+          0.563035,
+          0.88,
+          0.563035
+        ]
+      },
+      "applied_scale": 1.079545,
+      "error": null,
+      "facing": "-y",
+      "name": "Barrel_01_1k",
+      "output": "re/kits/reference/normalized/Barrel_01_1k_norm.glb",
+      "output_bytes": 107924,
+      "output_sha256": "97d7c8b8647709628b9c08a9edd7f297514cecd5770549177b5ba4a51b16ea68",
+      "pivot_max_offset_m": 0.0,
+      "rotation_deg_z": 180.0,
+      "source": "re/kits/reference/sources/barrel/Barrel_01_1k.fbx",
+      "source_bytes": 97052,
+      "source_format": "fbx",
+      "source_sha256": "556ddbad76c46be47efe8923f560f65ed6c46c14218d0b0163ddc3cc922db9d9",
+      "target": {
+        "facing": "-y",
+        "target_height_m": 0.95
+      },
+      "target_error_m": 0.0,
+      "triangles_after": 2682,
+      "triangles_before": 2682,
+      "warnings": []
+    },
+    {
+      "aabb_after": {
+        "frame": "gltf",
+        "max": [
+          0.649137,
+          0.55,
+          0.321672
+        ],
+        "min": [
+          -0.649137,
+          0.0,
+          -0.321672
+        ],
+        "size": [
+          1.298273,
+          0.55,
+          0.643343
+        ]
+      },
+      "aabb_before": {
+        "frame": "gltf",
+        "max": [
+          0.412636,
+          0.341685,
+          0.212814
+        ],
+        "min": [
+          -0.412636,
+          -0.007933,
+          -0.19614
+        ],
+        "size": [
+          0.825273,
+          0.349618,
+          0.408954
+        ]
+      },
+      "applied_scale": 1.573144,
+      "error": null,
+      "facing": "-y",
+      "name": "wooden_crate_01_1k",
+      "output": "re/kits/reference/normalized/wooden_crate_01_1k_norm.glb",
+      "output_bytes": 2276552,
+      "output_sha256": "ebc0052de1e1f6541d4462c133b7c0f5d8cc1fc207cb45eef3b5fd76dcac91bd",
+      "pivot_max_offset_m": 0.0,
+      "rotation_deg_z": 180.0,
+      "source": "re/kits/reference/sources/wooden_crate/wooden_crate_01_1k.gltf",
+      "source_bytes": 5612,
+      "source_format": "gltf",
+      "source_sha256": "fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927",
+      "target": {
+        "facing": "-y",
+        "target_height_m": 0.55
+      },
+      "target_error_m": 0.0,
+      "triangles_after": 6576,
+      "triangles_before": 6576,
+      "warnings": []
+    }
+  ],
+  "blender_version": "5.2.5 LTS",
+  "default_facing": "-y",
+  "game_axes": {
+    "forward": "-Z",
+    "right": "+X",
+    "up": "+Y"
+  },
+  "generator": "blender/kit_normalize.py",
+  "schema": "kit-manifest/1",
+  "targets": {
+    "*": {
+      "target_height_m": 1.0
+    },
+    "Barrel_01_1k": {
+      "facing": "-y",
+      "target_height_m": 0.95
+    },
+    "m0_mannequin": {
+      "facing": "+y",
+      "target_height_m": 1.79
+    },
+    "synthetic_door_prism": {
+      "facing": "-x",
+      "target_height_m": 2.1
+    },
+    "wooden_crate_01_1k": {
+      "facing": "-y",
+      "target_height_m": 0.55
+    }
+  },
+  "units": "m"
+}

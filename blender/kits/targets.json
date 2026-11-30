@@ -1,0 +1,21 @@
+{
+  "m0_mannequin": {
+    "target_height_m": 1.79,
+    "facing": "+y"
+  },
+  "synthetic_door_prism": {
+    "target_height_m": 2.1,
+    "facing": "-x"
+  },
+  "wooden_crate_01_1k": {
+    "target_height_m": 0.55,
+    "facing": "-y"
+  },
+  "Barrel_01_1k": {
+    "target_height_m": 0.95,
+    "facing": "-y"
+  },
+  "*": {
+    "target_height_m": 1.0
+  }
+}

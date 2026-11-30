@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 CHECKS = [
     ("equipo M1", ["validate_equipment.py"]),
+    ("kits normalizados", ["validate_kit_manifest.py"]),
     ("skills M1", ["validate_skills.py"]),
     ("gradas de arma", ["validate_weapon_grades.py"]),
     ("calidad de armadura", ["validate_armor_grades.py"]),

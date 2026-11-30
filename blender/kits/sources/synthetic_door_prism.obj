@@ -1,0 +1,36 @@
+# synthetic_door_prism.obj - fixture del carril BZ (NO es un asset del juego).
+# Prisma tipo puerta en cm, Y-up (convencion OBJ). Frente hacia -X, pivote
+# descentrado a proposito (centro en x=100, z=300, base y=0).
+# Cuerpo: 12 cm de fondo x 90 de ancho x 210 de alto; pomo de 12x10x10.
+# Se normaliza a 2.1 m de alto y debe quedar centrado, apoyado y mirando -Z.
+o synthetic_door_prism
+g body
+v 100.000 0.000 255.000
+v 100.000 0.000 345.000
+v 100.000 210.000 255.000
+v 100.000 210.000 345.000
+v 112.000 0.000 255.000
+v 112.000 0.000 345.000
+v 112.000 210.000 255.000
+v 112.000 210.000 345.000
+f 2 3 5 4
+f 6 8 9 7
+f 2 4 8 6
+f 3 7 9 5
+f 2 6 7 3
+f 4 5 9 8
+g handle
+v 88.000 95.000 320.000
+v 88.000 95.000 330.000
+v 88.000 105.000 320.000
+v 88.000 105.000 330.000
+v 100.000 95.000 320.000
+v 100.000 95.000 330.000
+v 100.000 105.000 320.000
+v 100.000 105.000 330.000
+f 10 11 13 12
+f 14 16 17 15
+f 10 12 16 14
+f 11 15 17 13
+f 10 14 15 11
+f 12 13 17 16
