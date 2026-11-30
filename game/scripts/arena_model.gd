@@ -85,6 +85,7 @@ const AI := preload("res://scripts/ai_director.gd")
 const EAI := preload("res://scripts/enemy_ai.gd")
 const ECON := preload("res://scripts/economy.gd")
 const TALK := preload("res://scripts/npc_talk.gd")
+const LIMB := preload("res://scripts/limb_visual.gd")   # BQ: desmembramiento visual
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -259,6 +260,9 @@ var talk_seed := TALK_SEED
 var talk_line := ""
 ## Ultimo saludo calculado (`NpcTalk.greeting`), para el HUD y los tests.
 var last_greeting: Dictionary = {}
+## Desmembramiento VISIBLE (carril BQ): oculta el miembro amputado y deja munon
+## y resto en el suelo. Solo LEE `Fighter.part_severed` (ver `limb_visual.gd`).
+var limbs = LIMB.new()   # BQ: desmembramiento visual
 
 
 func _ready() -> void:
@@ -1193,8 +1197,10 @@ func _process(delta: float) -> void:
 	# Se tickea la escuadra entera: un aturdido que espera turno tambien se
 	# recupera (si no, entraria al combate con el stun congelado).
 	f1.tick(delta)
+	limbs.sync(f1, p1, self)   # BQ: desmembramiento visual
 	for unit in enemy_units:
 		unit.fighter.tick(delta)
+		limbs.sync(unit.fighter, unit.visual, self)   # BQ: desmembramiento visual
 
 	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
 	if ko_timer > 0.0:
@@ -1378,6 +1384,7 @@ func _reset_round() -> void:
 		if ai != null:
 			ai.reset()
 	_clear_enemy_attacks()
+	limbs.clear_all()   # BQ: desmembramiento visual (ronda nueva, cuerpo entero)
 	# El botin no se repite: la ronda avanza (nueva semilla) y el libro de la
 	# ronda se descarta. El INVENTARIO de P1 NO se toca: lo recogido es suyo
 	# (persistente, ver `docs/m2-combate.md` §1.10).
