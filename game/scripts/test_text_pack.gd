@@ -41,7 +41,10 @@ const LENGTH_MAX := 190
 ## Suites que viven en `scripts/` y NO van en `game.ps1` (se corren a mano):
 ## comparadores y volcados de referencia, no forman parte de la bateria.
 const STANDALONE := ["test_clip_lateral.gd", "test_compare_clips.gd",
-		"test_reference_clip.gd", "test_sim_combat.gd"]
+		"test_reference_clip.gd", "test_sim_combat.gd",
+		# diagnostico de calidad visual: sale ROJO a proposito hasta que el
+		# carril BS corrija los clips; entonces entra en `game.ps1`
+		"test_visual_audit.gd"]
 
 ## Palabras vetadas (mismo espiritu que `scripts/validate_text.py`; no se
 ## pretende duplicar el validador, solo cerrar la puerta en el runtime).
