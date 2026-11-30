@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 48 suites de test (6.570 checks) | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 49 suites de test (6.708 checks) | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -466,6 +466,9 @@ el juego.
 | 2026-11-29 | **Prótesis** (carril BP): 12 modelos por miembro, pérdida al destruirse; 277 checks · **desmembramiento visible** (BQ): 172 checks |
 | 2026-11-29 | **Auditoría visual** (carril BT): 8 de 14 bases suspenden por apoyo, deriva, hoja o pops; corrige el carril BS |
 | 2026-11-29 | **Pies plantados** (carril BS): IK de 2 huesos por clave; apoyo 0→100 %, deriva 69→1,7 cm, pops de arranque a 0 y hoja fuera del torso; hojas antes/después en `docs/hojas/` |
+| 2026-11-29 | **Progresión y viaje** (carril BU): skills por uso (1–100) y viaje con destinos, días y encuentros por facción; 302 checks |
+| 2026-11-29 | **Normalizador de kits** (carril BZ): escala/pivote/orientación a 1 u = 1 m con manifiesto y auditoría; 219 checks |
+| 2026-11-29 | **Ciclo de caminar** (carril BX): IK de 2 huesos, 0,1 mm de deriva, 100 % de apoyo, bucle 0,000° y andar/correr; 138 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
