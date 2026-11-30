@@ -100,6 +100,7 @@ const WALK := preload("res://scripts/walk_clip.gd")
 const ECON := preload("res://scripts/economy.gd")
 const TALK := preload("res://scripts/npc_talk.gd")
 const LIMB := preload("res://scripts/limb_visual.gd")   # BQ: desmembramiento visual
+const WVIS := preload("res://scripts/weapon_visual.gd")  # CA: arma visible
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const HIT_STOP := 0.10
@@ -351,6 +352,9 @@ func _build_scene() -> void:
 	# armadura POR PIEZAS + arma instanciada: equipo determinista de la demo
 	# (calidad 70 en las 5 piezas y katana Ancient/Refitted Blade)
 	_equip_demo(f1)
+	# CARRL CA: la malla del arma equipada, en la mano (antes salia siempre la
+	# katana integrada del `.glb`)
+	_attach_weapon(f1, p1)
 
 	# P2 es una ESCUADRA del arbitro de IA, no un luchador suelto
 	_build_enemy_squad(presets)
@@ -396,6 +400,9 @@ func _build_enemy_squad(presets: Array) -> void:
 				F.preset_values(preset_id, presets), F.PROVISIONAL_MAX_HP, 202 + i)
 		_equip_demo(fighter)
 		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
+		# cada miembro lleva SU arma (`Fighter.weapon`, la del viaje/arbitro); la
+		# arena solo la pone en la mano
+		_attach_weapon(fighter, visual)
 		# IA determinista por miembro (semilla fija: misma escuadra = mismas
 		# decisiones) y su propio estado de ataque/animacion.
 		var ai = EAI.new(enemy_seed * 31 + i + 1, techs)
@@ -421,6 +428,28 @@ func _equip_demo(fighter) -> void:
 	fighter.equip_weapon_grade(DEMO_WEAPON_TYPE, DEMO_WEAPON_MAKER,
 			DEMO_WEAPON_MODEL)
 	fighter.equip_set(demo_armor_set())
+
+
+## CARRL CA: cuelga de `hand.R` la malla del arma EQUIPADA (`weapon_visual.gd`)
+## y oculta la katana integrada del `.glb`. Sin arma = puños. Si el modelo no
+## trae esqueleto, se queda sin visual (no rompe la arena).
+func _attach_weapon(fighter, visual: Dictionary) -> void:
+	var wv = WVIS.new()
+	var model: Node3D = visual.get("model")
+	if not wv.attach(fighter, model, String(visual.get("skel_path", ""))):
+		return
+	visual["weapon_visual"] = wv
+
+
+## Un frame de la capa de arma: `refresh` solo reconstruye si cambio el arma
+## (equipar desde el inventario) o el brazo (amputacion / protesis). No duplica.
+func _sync_weapons() -> void:
+	if p1 != null and p1.has("weapon_visual"):
+		p1["weapon_visual"].refresh(f1)
+	for unit in enemy_units:
+		var visual: Dictionary = unit.visual
+		if visual.has("weapon_visual"):
+			visual["weapon_visual"].refresh(unit.fighter)
 
 
 ## Las 5 piezas de `Fighter.DEFAULT_ARMOR_SET` con la calidad de la demo, en el
@@ -1573,6 +1602,9 @@ func _process(delta: float) -> void:
 	for unit in enemy_units:
 		unit.fighter.tick(delta)
 		limbs.sync(unit.fighter, unit.visual, self)   # BQ: desmembramiento visual
+	# CARRL CA: el arma en la mano. Barato: `refresh` sale sin tocar el arbol si
+	# el arma y el estado del brazo no cambiaron.
+	_sync_weapons()
 
 	# KO: se congela la pelea y se reinicia cuando pasa el temporizador.
 	if ko_timer > 0.0:
