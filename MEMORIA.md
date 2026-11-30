@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 46 suites de test (6.268 checks) | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 48 suites de test (6.570 checks) | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -305,7 +305,7 @@ re game             :: editor Godot
 re game -Play       :: arena (rig procedural)
 re game -Play -Model :: arena con el .glb del maniquí
 re game -Play -AB   :: test A/B ciego (measured vs uniform), escribe CSV
-re game -Test       :: 46 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion + A/B + galeria + desmembramiento + protesis + combate auto + partida + pies)
+re game -Test       :: 48 suites headless (combate + retiming + modelo + brazo + clip + dano + luchador + amago + instancias + mods + zonas + facciones + armadura + ia + selector + economia + escuadra + mundo + descendente + botin + calidad + dialogo + tratamiento + equipo + inventario + guardado + ia_enemiga + saludo + efectos + posiciones + perfil_facciones + clips nuevos + texto + clip denso + aceptacion + A/B + galeria + desmembramiento + protesis + combate auto + partida + pies + progresion + viaje)
 re blender          :: Blender (addon MCP)
 re ghidra-up        :: arranca el servidor MCP de Ghidra (HTTP 8765)
 re ghidra-down      :: lo para
@@ -478,7 +478,7 @@ el juego.
 
 > Proyecto: `C:\Users\Usuario\Desktop\colombian postaapocalñlipse`.
 > Lee `MEMORIA.md` y `CLAUDE.md` antes de tocar nada.
-> Verifica con `re game -Test` (46 suites, todas `OK`, exit 0).
+> Verifica con `re game -Test` (48 suites, todas `OK`, exit 0).
 > Siguiente tarea: pasar el test A/B ciego con `re game -Play -AB` y mirar
 > `game/data/ab_results.csv` (measured debe ganar a uniform).
 > MCPs: `ghidra` (servidor HTTP compartido, `re ghidra-status`), `blender`, `godot`;

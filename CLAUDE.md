@@ -23,7 +23,7 @@ tiempos y fórmulas, y se reimplementa.
   por zona, stun y slot 8; 255 checks (`game/scripts/damage.gd`,
   `docs/m1-dano.md`).
 - **Godot 4.7 M0 funcionando**: máquina de estados + selector por pesos + arena
-  con rig articulado. 46 suites headless en verde, 6.268 checks (`re game -Test`).
+  con rig articulado. 48 suites headless en verde, 6.570 checks (`re game -Test`).
 - **Retiming** implementado: mapa de tiempos `src_marks → dst_marks` y
   `retime_animation()` sobre cualquier `Animation` (`game/scripts/retiming.gd`).
 - **Clip de hueso real**: 12 tracks (5 poses con pico al 55 % del hesitate, yaw
@@ -59,6 +59,12 @@ tiempos y fórmulas, y se reimplementa.
 - **Auditoría visual**: mide contacto del pie, deriva, penetración de la hoja y
   pops; hoy **suspenden 8 de 14 bases** y el carril BS las corrige
   (`visual_audit.gd`, `docs/testing-visual.md`).
+- **Progresión**: skills suben usándolas (1–100, curva de diseño) y se guardan
+  por luchador (`progression.gd`, `docs/m3-progresion.md`, 132 checks).
+- **Viaje**: 4–6 destinos por distancia real, días de marcha y encuentros
+  deterministas por región/facción (`travel.gd`, `docs/m3-viaje.md`, 170 checks).
+- **Normalizador de kits**: escala, pivote y orientación a 1 u = 1 m con
+  manifiesto y auditoría (`blender/kit_normalize.py`, `docs/assets-normalizado.md`).
 - **Pies plantados**: IK de 2 huesos al construir el clip; apoyo 74→100 %,
   deriva 69→1,7 cm, pops de arranque corregidos, hoja fuera del torso
   (`clip_fit.gd`, `docs/m0-calidad-visual.md`, `docs/hojas/` antes/después,
