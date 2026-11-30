@@ -1,0 +1,602 @@
+class_name RunLoop
+extends RefCounted
+## Bucle de partida (carril BO, "inicio solo"): campaña de campamento + arena.
+##
+## `RunState` guarda el estado; este archivo ejecuta las ACCIONES del bucle:
+##
+##   sell_loot(run)            -> vende el baúl con los precios de `Economy`
+##   shop_offers(run) / buy()  -> lista corta del campamento (venda, botiquín,
+##                                arma barata, armadura, comida)
+##   treat(run)                -> usa `Fighter.apply_treatment` (venda/botiquín)
+##   recruit_offer(run) /
+##   recruit(run, offer)       -> NPC neutral del tema, precio con `Economy`
+##   battle_setup(run)         -> qué equipo/condición llevar a la arena y la
+##                                calidad del set enemigo según el día
+##   finish_battle(run, res)   -> traslada el botín al baúl, cuenta la pelea,
+##                                aplica heridas persistentes, sube el día,
+##                                descansa la noche o cierra la partida si P1
+##                                murió
+##   rest(run, days)           -> una noche de campamento
+##   summary(run)              -> días, peleas y muertes para el fin de partida
+##
+## QUÉ ES MEDIDO Y QUÉ ES SUPUESTO (ver `docs/m3-partida.md`):
+##   - precios y factores de venta: `Economy.price` (medido con supuestos
+##     marcados en `economy.gd`);
+##   - curación: `heal rate mult` 0.25 (medido); que una noche sea un pase por
+##     parte es DISEÑO;
+##   - `base_price` de un recluta: no hay campo de contratación en el FCS, así
+##     que el precio es la base (hipótesis) + el valor de compra de su equipo
+##     (`Economy`, medido);
+##   - la calidad del set enemigo sube 4 por día desde la del origen: DISEÑO.
+
+const RUN := preload("res://scripts/run_state.gd")
+const ORIGINS := preload("res://scripts/origins.gd")
+const ECON := preload("res://scripts/economy.gd")
+const F := preload("res://scripts/fighter.gd")
+const FP := preload("res://scripts/faction_profile.gd")
+const TEXT := preload("res://scripts/text_pack.gd")
+
+## Relación de facción con la que se compra y se vende: la plaza NO tiene facción
+## de P1 modelada, así que se usa 0 (neutro) en vez de inventar una.
+const MARKET_RELATION := 0.0
+## La calidad del set enemigo sube esto por día (DISEÑO, no dato).
+const DAY_QUALITY_STEP := 4.0
+const ENEMY_QUALITY_CAP := 90.0
+## Bolsa por pelear (DISEÑO): la arena de La Pausa paga por presentarse, gane o
+## pierda. Sin esto, "Sin nada" (0 dinero y puños de ~2.7 de daño bruto) no
+## tendría forma de comprar su primera arma. No hay campo de bolsa en el FCS.
+const PURSE_WIN := 120
+const PURSE_LOSS := 50
+## Preset de la escuadra por día (DISEÑO): la arena crea a todos con
+## `retired_soldier`; el modo partida los escala con plantillas medidas.
+const ENEMY_PRESET_EARLY := "15"
+const ENEMY_PRESET_MID := "30"
+const ENEMY_PRESET_LATE := "retired_soldier"
+const ENEMY_COUNT_MAX := 4
+
+
+# --- Economía del campamento ------------------------------------------------
+
+## Precio de compra de un id base (catálogo). `{}` si no existe.
+static func buy_price(item_id: String) -> Dictionary:
+	return ECON.price(F.base_item_id(item_id), MARKET_RELATION, true)
+
+
+## Precio de venta de un id que sale del botín (`loot = true`, factor medido).
+static func sell_price(item_id: String) -> Dictionary:
+	return ECON.price(F.base_item_id(item_id), MARKET_RELATION, false,
+			{"loot": true})
+
+
+## Vende TODO lo vendible del baúl. Lo que no tiene precio se queda (no se
+## destruye): devuelve `{ok, sold, total, money, skipped}`.
+static func sell_loot(run) -> Dictionary:
+	var out := {"ok": false, "sold": [], "total": 0, "money": int(run.money),
+			"skipped": [], "error": ""}
+	if run.over:
+		out["error"] = "la partida terminó"
+		return out
+	if run.inventory.is_empty():
+		out["error"] = "no hay botín que vender"
+		return out
+	var total := 0
+	for item_id in run.stash_ids():
+		var qty: int = int(run.stash_count(String(item_id)))
+		var price := sell_price(String(item_id))
+		var unit := int(price.get("sell", 0))
+		if price.is_empty() or unit <= 0:
+			out["skipped"].append(String(item_id))
+			continue
+		var subtotal := unit * qty
+		total += subtotal
+		out["sold"].append({"id": String(item_id), "qty": qty,
+				"unit_price": unit, "total": subtotal})
+		run.stash_take(String(item_id), qty)
+	run.money += total
+	out["ok"] = total > 0
+	out["total"] = total
+	out["money"] = run.money
+	if total <= 0:
+		out["error"] = "el botín no tiene precio de venta"
+		return out
+	run.log("vendido botín por $%d" % total)
+	return out
+
+
+## Lista corta de la tienda con precios de `Economy` (para el HUD y las teclas).
+static func shop_offers(run) -> Array:
+	var out: Array = []
+	var index := 0
+	for entry in ORIGINS.shop():
+		if not (entry is Dictionary):
+			continue
+		var item_id := String((entry as Dictionary).get("id", ""))
+		var qty := int((entry as Dictionary).get("qty", 1))
+		var quality = (entry as Dictionary).get("quality", null)
+		var stored := item_id
+		if quality != null:
+			stored = "%s@%d" % [item_id, int(quality)]
+		var price := buy_price(item_id)
+		var unit := int(price.get("buy", 0))
+		var offer := {
+			"index": index,
+			"id": item_id,
+			"stored_id": stored,
+			"label": String((entry as Dictionary).get("label", item_id)),
+			"qty": qty,
+			"quality": quality,
+			"unit_price": unit,
+			"total": unit * qty,
+			"affordable": int(run.money) >= unit * qty,
+		}
+		out.append(offer)
+		index += 1
+	return out
+
+
+## Compra una oferta de `shop_offers`. Devuelve `{ok, offer, money, error}`.
+static func buy(run, offer: Dictionary) -> Dictionary:
+	var out := {"ok": false, "offer": offer, "money": int(run.money), "error": ""}
+	if run.over:
+		out["error"] = "la partida terminó"
+		return out
+	if offer.is_empty():
+		out["error"] = "oferta vacía"
+		return out
+	var total := int(offer.get("total", -1))
+	var qty := int(offer.get("qty", 0))
+	var stored := String(offer.get("stored_id", ""))
+	if total < 0 or qty < 1 or stored == "":
+		out["error"] = "oferta mal formada"
+		return out
+	if int(run.money) < total:
+		out["error"] = "$%d no alcanza para $%d" % [int(run.money), total]
+		return out
+	if not F.is_known_item(stored):
+		out["error"] = "id desconocido: " + stored
+		return out
+	run.money -= total
+	run.stash_add(stored, qty)
+	out["equipped"] = false
+	if bool(offer.get("equip", true)) and qty == 1:
+		out["equipped"] = _equip_bought(run, stored)
+	out["ok"] = true
+	out["money"] = run.money
+	run.log("comprado %s ×%d por $%d%s" % [stored, qty, total,
+			" (equipado)" if bool(out["equipped"]) else ""])
+	return out
+
+
+## Equipa del baúl el id indicado, usando `Fighter.equip_from_inventory` (que
+## devuelve al inventario lo que llevaba puesto). El baúl es la fuente del
+## campamento; lo que el luchador llevaba vuelve a él. `{ok, item, error}`.
+static func equip_from_stash(run, item_id: String) -> Dictionary:
+	var out := {"ok": false, "item": item_id, "error": ""}
+	var fighter = run.p1()
+	if fighter == null:
+		out["error"] = "sin luchador activo"
+		return out
+	if run.stash_count(item_id) <= 0:
+		out["error"] = "no está en el baúl: " + item_id
+		return out
+	run.stash_take(item_id, 1)
+	var picked: Dictionary = fighter.pick_up({"id": item_id, "qty": 1})
+	if int(picked.get("count", 0)) <= 0:
+		run.stash_add(item_id, 1)
+		out["error"] = "id no válido: " + item_id
+		return out
+	if not fighter.equip_from_inventory(item_id):
+		_return_inventory(run, fighter)
+		out["error"] = "no se puede equipar: " + item_id
+		return out
+	_return_inventory(run, fighter)
+	out["ok"] = true
+	run.log("equipado " + item_id)
+	return out
+
+
+## Vuelca el inventario del luchador al baúl (lo usa la compra/equipado).
+static func _return_inventory(run, fighter) -> void:
+	for item_id in fighter.inventory.keys():
+		run.stash_add(String(item_id), int(fighter.inventory[item_id]))
+	fighter.inventory.clear()
+
+
+## Al comprar: un arma se equipa si es mejor que la que hay (o no hay) y una
+## pieza de armadura si su slot está vacío. Comprar el botiquín o la comida no
+## equipa nada. `true` si el activo salió armado/vestido.
+static func _equip_bought(run, stored_id: String) -> bool:
+	var base := F.base_item_id(stored_id)
+	var fighter = run.p1()
+	if fighter == null:
+		return false
+	if not F.weapon_record(base).is_empty():
+		var fresh: Dictionary = F.resolve_weapon(stored_id)
+		if fresh.is_empty():
+			return false
+		if not fighter.weapon.is_empty() \
+				and float(fresh.get("value", 0)) <= float(fighter.weapon.get("value", 0)):
+			return false
+		return bool(equip_from_stash(run, stored_id).get("ok", false))
+	if not F.armor_record(base).is_empty():
+		var piece: Dictionary = F.resolve_armor_piece(stored_id)
+		if piece.is_empty():
+			return false
+		var slot := String(piece.get("slot", ""))
+		if slot == "":
+			return false
+		var current = fighter.armor_by_slot.get(slot, {})
+		if current is Dictionary and not (current as Dictionary).is_empty():
+			return false
+		return bool(equip_from_stash(run, stored_id).get("ok", false))
+	return false
+
+
+# --- Tratamiento -------------------------------------------------------------
+
+const BANDAGE_ID := "basic_first_aid_kit"
+const MEDKIT_ID := "standard_first_aid_kit"
+
+
+## Trata al activo con lo que haya en el baúl, por la misma prioridad que la
+## arena: si sangra, venda; si no, botiquín en la parte más dañada. Consume UNA
+## unidad del baúl (el modelo de `Fighter` no descuenta cargos; la partida sí).
+## Devuelve el dict de `apply_treatment` más `{consumed, item_id}`.
+static func treat(run) -> Dictionary:
+	var fighter = run.p1()
+	if fighter == null:
+		return {"ok": false, "error": "sin luchador activo"}
+	if fighter.is_dead():
+		return {"ok": false, "error": "P1 está muerto"}
+	if fighter.bleed_rate > 0.0:
+		if run.stash_count(BANDAGE_ID) <= 0:
+			return {"ok": false, "error": "no hay venda (" + BANDAGE_ID + ") en el baúl"}
+		run.stash_take(BANDAGE_ID, 1)
+		var res: Dictionary = fighter.apply_treatment(BANDAGE_ID)
+		if not bool(res.get("ok", false)):
+			run.stash_add(BANDAGE_ID, 1)   # no se gastó
+			return res
+		res["consumed"] = 1
+		res["item_id"] = BANDAGE_ID
+		run.log("venda: sangrado detenido")
+		return res
+	var part: String = fighter.worst_damaged_part()
+	if part == "":
+		return {"ok": false, "error": "no hay heridas abiertas ni partes dañadas"}
+	if run.stash_count(MEDKIT_ID) <= 0:
+		return {"ok": false, "error": "no hay botiquín (" + MEDKIT_ID + ") en el baúl"}
+	run.stash_take(MEDKIT_ID, 1)
+	var res2: Dictionary = fighter.apply_treatment(MEDKIT_ID, part)
+	if not bool(res2.get("ok", false)):
+		run.stash_add(MEDKIT_ID, 1)
+		return res2
+	res2["consumed"] = 1
+	res2["item_id"] = MEDKIT_ID
+	run.log("botiquín en %s: +%.1f" % [part, float(res2.get("healed", 0.0))])
+	return res2
+
+
+# --- Reclutamiento -----------------------------------------------------------
+
+## Oferta de recluta: rol y nombre deterministas por `seed + offers_made + día`,
+## facción del tema del origen y precio = base del rol + valor de compra del
+## equipo (`Economy`). `verified = false` porque la base es una hipótesis.
+static func recruit_offer(run) -> Dictionary:
+	var out := {"ok": false, "error": "", "role": "", "role_name": "", "name": "",
+			"faction": "", "price": 0, "parts": [], "line": "", "verified": false}
+	if run.over:
+		out["error"] = "la partida terminó"
+		return out
+	if not run.can_recruit():
+		out["error"] = "campamento lleno (tope %d)" % RUN.ROSTER_CAP
+		return out
+	var roles: Dictionary = ORIGINS.recruit_roles()
+	if roles.is_empty():
+		out["error"] = "origins.json sin roles de recluta"
+		return out
+	var role_ids: Array = roles.keys()
+	role_ids.sort()
+	var pick := _hash("%d|%d|%d" % [int(run.seed), int(run.offers_made), int(run.day)]) \
+			% role_ids.size()
+	var role_id := String(role_ids[pick])
+	var role: Dictionary = roles[role_id]
+	var faction := String(run.origin.get("recruit_faction", ""))
+	if faction == "" or not FP.has_faction(faction):
+		faction = ""
+	var parts: Array = []
+	var price := int(role.get("base_price", 0))
+	var weapon := String(role.get("weapon", ""))
+	if weapon != "":
+		var wp := buy_price(weapon)
+		var w := int(wp.get("buy", 0))
+		price += w
+		parts.append({"kind": "arma", "id": weapon, "price": w})
+	for piece in role.get("armor", []):
+		var ap := buy_price(String(piece))
+		var amount := int(ap.get("buy", 0))
+		price += amount
+		parts.append({"kind": "armadura", "id": String(piece), "price": amount})
+	out["ok"] = true
+	out["role"] = role_id
+	out["role_name"] = String(role.get("name", role_id))
+	out["name"] = _recruit_name(run.seed + int(run.offers_made) * 7)
+	out["faction"] = faction
+	out["price"] = price
+	out["parts"] = parts
+	out["line"] = _recruit_line(faction, run)
+	return out
+
+
+## Paga la oferta y mete al recluta en el roster. Devuelve
+## `{ok, member, price, money, error}`.
+static func recruit(run, offer: Dictionary) -> Dictionary:
+	var out := {"ok": false, "member": {}, "price": int(offer.get("price", 0)),
+			"money": int(run.money), "error": ""}
+	if not bool(offer.get("ok", false)):
+		out["error"] = String(offer.get("error", "oferta inválida"))
+		return out
+	if not run.can_recruit():
+		out["error"] = "campamento lleno (tope %d)" % RUN.ROSTER_CAP
+		return out
+	var price := int(offer.get("price", 0))
+	if int(run.money) < price:
+		out["error"] = "$%d no alcanza para $%d" % [int(run.money), price]
+		return out
+	var role_id := String(offer.get("role", ""))
+	var role: Dictionary = ORIGINS.recruit_role(role_id)
+	if role.is_empty():
+		out["error"] = "rol desconocido: " + role_id
+		return out
+	var preset := String(role.get("stat_preset", ""))
+	var name := String(offer.get("name", "?"))
+	var faction := String(offer.get("faction", ""))
+	var weapon := String(role.get("weapon", ""))
+	var armor: Array = []
+	for piece in role.get("armor", []):
+		armor.append(String(piece))
+	var fighter = RUN.make_fighter(name, weapon, armor, preset, faction,
+			int(run.seed) + int(run.offers_made) * RUN.SEED_STEP + 1)
+	var added: Dictionary = run.add_member(fighter, name, role_id, faction, preset,
+			price)
+	if not bool(added.get("ok", false)):
+		out["error"] = String(added.get("error", "no se pudo añadir"))
+		return out
+	run.money -= price
+	run.offers_made += 1
+	run.log("se une %s (%s) por $%d" % [name, String(role.get("name", role_id)), price])
+	out["ok"] = true
+	out["member"] = run.member(String(added.get("slot", "")))
+	out["money"] = run.money
+	return out
+
+
+static func _recruit_name(seed_value: int) -> String:
+	var doc: Dictionary = ORIGINS.names()
+	var first: Array = doc.get("first", [])
+	var last: Array = doc.get("last", [])
+	if first.is_empty():
+		return "Recluta"
+	var name := String(first[_hash("f|" + str(seed_value)) % first.size()])
+	if not last.is_empty():
+		name += " " + String(last[_hash("l|" + str(seed_value)) % last.size()])
+	return name
+
+
+## Frase propia del pack colombiano para el NPC ('' si no hay o no existe la
+## facción). NUNCA texto de Kenshi: el pack es del proyecto.
+static func _recruit_line(faction: String, run) -> String:
+	if faction == "":
+		return ""
+	var res: Dictionary = TEXT.line(faction, "greeting",
+			int(run.seed) + int(run.offers_made) * 13,
+			{"player": "usted", "town": "La Pausa", "faction": "esta gente"})
+	return String(res.get("text", "")) if bool(res.get("ok", false)) else ""
+
+
+# --- Combate -----------------------------------------------------------------
+
+## Qué llevar a la arena y con qué enemigo. No toca la partida.
+static func battle_setup(run) -> Dictionary:
+	var entry: Dictionary = run.active_member()
+	var fighter = run.p1()
+	if fighter == null or entry.is_empty():
+		return {"ok": false, "error": "sin luchador activo"}
+	var fight = run.origin.get("first_fight", {})
+	if not (fight is Dictionary):
+		fight = {}
+	var base_quality := float((fight as Dictionary).get("enemy_quality", 30.0))
+	var quality := clampf(base_quality + float(maxi(0, int(run.day) - 1))
+			* DAY_QUALITY_STEP, 0.0, ENEMY_QUALITY_CAP)
+	var label := ""
+	if int(run.battles) == 0:
+		label = String((fight as Dictionary).get("label", ""))
+	if label == "":
+		label = "Pelea del día %d" % int(run.day)
+	var day_index := maxi(0, int(run.day) - 1)
+	var enemy_preset := ENEMY_PRESET_LATE
+	if day_index <= 1:
+		enemy_preset = ENEMY_PRESET_EARLY
+	elif day_index <= 4:
+		enemy_preset = ENEMY_PRESET_MID
+	var enemies := clampi(1 + int(day_index / 2), 1, ENEMY_COUNT_MAX)
+	var reserves: Array = []
+	for i in range(1, run.roster.size()):
+		var member: Dictionary = run.roster[i]
+		if member.fighter.is_ko() or member.fighter.is_dead():
+			continue
+		reserves.append({"slot": String(member.get("slot", "")),
+				"name": String(member.get("name", "?"))})
+	return {
+		"ok": true,
+		"label": label,
+		"day": int(run.day),
+		"enemy_quality": quality,
+		"enemy_preset": enemy_preset,
+		"enemies": enemies,
+		"enemy_faction": String((fight as Dictionary).get("faction", "")),
+		"p1": {
+			"name": String(entry.get("name", "P1")),
+			"gear": fighter.serialize(),
+			"combat": fighter.serialize_combat(),
+			"preset": String(entry.get("stat_preset", "")),
+			"faction": String(entry.get("faction", "")),
+		},
+		"reserves": reserves,
+	}
+
+
+## Cierra una pelea: traslada TODO el botín de los luchadores al baúl, cuenta la
+## pelea, deja las heridas (ya viven en el `Fighter`), sube el día y descansa la
+## noche. Si el activo murió, cierra la partida y NO descansa.
+##
+## `outcome`: "victoria" | "derrota". Devuelve
+## `{ok, outcome, day_before, day_after, loot, loot_value, wounds, died, over,
+## rested, error}`.
+static func finish_battle(run, outcome := "victoria") -> Dictionary:
+	var out := {"ok": false, "outcome": outcome, "day_before": int(run.day),
+			"day_after": int(run.day), "loot": {}, "loot_value": 0,
+			"wounds": {}, "died": false, "over": bool(run.over), "rested": {},
+			"error": ""}
+	if run.over:
+		out["error"] = "la partida ya terminó"
+		return out
+	var moved := {}
+	for entry in run.roster:
+		var fighter = entry.get("fighter")
+		if fighter == null:
+			continue
+		for item_id in fighter.inventory.keys():
+			var qty := int(fighter.inventory[item_id])
+			if qty <= 0:
+				continue
+			run.stash_add(String(item_id), qty)
+			moved[String(item_id)] = int(moved.get(String(item_id), 0)) + qty
+		fighter.inventory.clear()
+	out["loot"] = moved
+	out["loot_value"] = _loot_value(moved)
+
+	run.battles += 1
+	if String(outcome) == "victoria":
+		run.won += 1
+	else:
+		run.lost += 1
+
+	var fighter = run.p1()
+	if fighter != null and fighter.is_dead():
+		run.deaths += 1
+		run.over = true
+		run.end_reason = "P1 murió el día %d" % int(run.day)
+		out["died"] = true
+		out["over"] = true
+		out["wounds"] = _wounds(fighter)
+		run.last_fight = {"outcome": String(outcome), "day": int(run.day),
+				"loot": moved, "wounds": out["wounds"], "died": true}
+		run.log("P1 murió el día %d" % int(run.day))
+		out["ok"] = true
+		return out
+
+	out["wounds"] = _wounds(fighter)
+	var purse := PURSE_WIN if String(outcome) == "victoria" else PURSE_LOSS
+	run.money += purse
+	out["purse"] = purse
+	run.day += 1
+	out["day_after"] = int(run.day)
+	run.last_fight = {"outcome": String(outcome), "day": int(out["day_before"]),
+			"loot": moved, "wounds": out["wounds"], "died": false, "purse": purse}
+	var health := "?"
+	if fighter != null:
+		health = "%.0f%%" % (100.0 * float(fighter.hp) / maxf(1.0, float(fighter.max_hp)))
+	run.log("%s · vida %s · bolsa $%d · botín %s" % [String(outcome), health, purse,
+			str(moved)])
+	out["rested"] = rest(run, 1)
+	out["over"] = bool(run.over)
+	out["ok"] = true
+	return out
+
+
+## Una noche de campamento: cada parte dañada recupera un pase de botiquín
+## (`heal rate mult` 0.25 de su capacidad, medido; que una noche sea un pase es
+## diseño). Cierra el sangrado, despierta KO y recupera la sangre hasta el
+## umbral. Los muertos (bandera `death`) no se tocan.
+static func rest(run, days := 1) -> Dictionary:
+	var out := {"ok": true, "days": int(days), "healed": {}, "woke": [],
+			"stitched": []}
+	for _n in maxi(1, int(days)):
+		for entry in run.roster:
+			var fighter = entry.get("fighter")
+			if fighter == null or fighter.is_dead():
+				continue
+			var was_ko: bool = fighter.is_ko()
+			var healed := 0.0
+			for part in F.PARTS:
+				var max_part := float(fighter.part_max.get(part, 0.0))
+				if fighter.is_severed(part):
+					# COSIDO DE CAMPAÑA (DISEÑO): una amputación de la pelea se
+					# cose en el campamento y el miembro vuelve al servicio con el
+					# 99 % de su capacidad dañada (un golpe lo rompe otra vez). Las
+					# prótesis del carril BP sustituirán este apaño.
+					fighter.part_severed[part] = false
+					fighter.part_damage[part] = max_part * 0.99
+					out["stitched"].append(part)
+					continue
+				var damage := float(fighter.part_damage.get(part, 0.0))
+				if damage <= 0.0:
+					continue
+				var points := max_part * F.HEAL_RATE_MULT
+				healed += fighter._heal_part(part, points)
+			# La noche venda las heridas (la venda medida cierra todas) y
+			# despierta al que quedó KO.
+			fighter.wound_bleed_mult = 0.0
+			fighter.bleed_rate = 0.0
+			fighter.blood_ko_timer = 0.0
+			fighter.ko_by_blood = false
+			fighter.ko_by_stun = false
+			fighter.stun = 0.0
+			fighter.ko_buildup = 0.0
+			fighter.stagger_timer = 0.0
+			if fighter.blood < F.BLOOD_KO_THRESHOLD + 0.5:
+				fighter.blood = F.BLOOD_KO_THRESHOLD + 0.5
+			out["healed"][String(entry.get("name", "?"))] = healed
+			if was_ko and not fighter.is_ko():
+				out["woke"].append(String(entry.get("name", "?")))
+	return out
+
+
+## Texto de fin de partida (días, peleas, muertes).
+static func summary(run) -> String:
+	return run.summary_text()
+
+
+# --- Utilidades --------------------------------------------------------------
+
+## Valor de VENTA (factor de botín medido) de un montón de items.
+static func _loot_value(items: Dictionary) -> int:
+	var total := 0
+	for item_id in items:
+		var price := sell_price(String(item_id))
+		total += int(price.get("sell", 0)) * int(items[item_id])
+	return total
+
+
+static func _wounds(fighter) -> Dictionary:
+	if fighter == null:
+		return {}
+	var damaged := 0
+	var severed: Array = []
+	for part in F.PARTS:
+		if float(fighter.part_damage.get(part, 0.0)) > 0.0:
+			damaged += 1
+		if fighter.is_severed(part):
+			severed.append(part)
+	return {"hp": fighter.hp, "max_hp": fighter.max_hp, "blood": fighter.blood,
+			"parts_damaged": damaged, "severed": severed,
+			"dead": fighter.is_dead()}
+
+
+## FNV-1a de 32 bits (determinismo propio; no depende del RNG del motor).
+static func _hash(text: String) -> int:
+	var value := 2166136261
+	for byte in text.to_utf8_buffer():
+		value = (value ^ int(byte)) & 0xFFFFFFFF
+		value = (value * 16777619) & 0xFFFFFFFF
+	return value

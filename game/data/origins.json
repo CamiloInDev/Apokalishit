@@ -1,0 +1,205 @@
+{
+  "meta": {
+    "version": 1,
+    "id": "origenes_de_la_pausa",
+    "name": "Orígenes de partida — La Pausa, año 61",
+    "fecha": "2026-11-30",
+    "generated_by": "agente BO (carril modo partida)",
+    "fuente": "texto propio; precios con Economy; equipo con weapons.json/armors.json",
+    "legal": "Obra original. No se reutiliza texto, nombres ni contenido de Kenshi.",
+    "rules": [
+      "Un origen fija start_money, gear, reputation, roster y first_fight.",
+      "gear.weapon es un id de weapons.json (vacio = sin arma) y gear.armor ids de armors.json.",
+      "first_fight.enemy_quality es la calidad 0-100 del set de la escuadra en el primer combate.",
+      "Las prótesis no dan bonificación hasta que exista el carril BP."
+    ]
+  },
+  "origins": [
+    {
+      "id": "sin_nada",
+      "name": "Sin nada",
+      "tagline": "Solo, sin arma, sin armadura y sin un peso.",
+      "color": "#8C8478",
+      "player_name": "Usted",
+      "stat_preset": "30",
+      "start_money": 0,
+      "gear": {
+        "weapon": "",
+        "armor": []
+      },
+      "reputation": {},
+      "roster": [],
+      "prosthetics": [],
+      "recruit_faction": "arco_quemado",
+      "first_fight": {
+        "label": "Dos que cobran peaje en el paso",
+        "faction": "guardia_del_llano",
+        "enemy_quality": 20
+      },
+      "text": [
+        "La trocha lo dejó en el borde del mercado con las manos vacías. Nadie lo miró dos veces.",
+        "En La Pausa el hambre no se negocia: se aguanta o se cobra. Usted no trae con qué cobrar.",
+        "Lo primero que consiga va a ser suyo de verdad. Nadie se lo piensa regalar."
+      ]
+    },
+    {
+      "id": "deudor",
+      "name": "Deudor",
+      "tagline": "Debe tres meses de flete. Le dejaron un machete gastado y la cuenta corriendo.",
+      "color": "#9A5A3C",
+      "player_name": "Usted",
+      "stat_preset": "30",
+      "start_money": 50,
+      "gear": {
+        "weapon": "flesh_cleaver",
+        "armor": []
+      },
+      "reputation": {
+        "la_contaduria": -35,
+        "arco_quemado": 10
+      },
+      "roster": [],
+      "prosthetics": [],
+      "recruit_faction": "los_salineros",
+      "first_fight": {
+        "label": "El cobrador de La Contaduría",
+        "faction": "la_contaduria",
+        "enemy_quality": 30
+      },
+      "text": [
+        "Firmó con el pulgar y sin leer. Ahora el papel dice que usted responde con el cuerpo.",
+        "El machete tiene más filo en el recuerdo que en la hoja. Con eso se defiende, no se presume.",
+        "Le dieron cincuenta para que no digan que lo mandaron a morir sin nada."
+      ]
+    },
+    {
+      "id": "chatarrero",
+      "name": "Chatarrero",
+      "tagline": "Vive del hierro viejo: una barra, ciento veinte y un brazo de chatarra que no obedece.",
+      "color": "#6E7A55",
+      "player_name": "Usted",
+      "stat_preset": "30",
+      "start_money": 120,
+      "gear": {
+        "weapon": "iron_stick",
+        "armor": [
+          "worn_out_shorts"
+        ]
+      },
+      "reputation": {},
+      "roster": [],
+      "prosthetics": [
+        {
+          "slot": "left_arm",
+          "id": "scrap_prosthetic",
+          "name": "Prótesis de chatarra",
+          "bonus": 0.0,
+          "pending": "carril BP"
+        }
+      ],
+      "recruit_faction": "los_fundidores",
+      "first_fight": {
+        "label": "Los que defienden el derrumbe",
+        "faction": "los_fundidores",
+        "enemy_quality": 25
+      },
+      "text": [
+        "Recorre los derrumbes buscando lo que el óxido no se comió. A veces encuentra; casi siempre camina.",
+        "El brazo se lo armó un fundidor borracho con un resorte de camión. Pesa, pero no obedece.",
+        "Ciento veinte es lo que valen las piezas que carga. No es fortuna: es herramienta."
+      ]
+    }
+  ],
+  "recruit_roles": {
+    "peon": {
+      "name": "Peón",
+      "stat_preset": "30",
+      "weapon": "iron_stick",
+      "armor": [],
+      "base_price": 180
+    },
+    "baquiano": {
+      "name": "Baquiano",
+      "stat_preset": "40",
+      "weapon": "polearm",
+      "armor": [
+        "armoured_rags"
+      ],
+      "base_price": 420
+    },
+    "veterano": {
+      "name": "Veterano",
+      "stat_preset": "retired_soldier",
+      "weapon": "flesh_cleaver",
+      "armor": [
+        "armoured_rags",
+        "basket_hat"
+      ],
+      "base_price": 900
+    }
+  },
+  "names": {
+    "first": [
+      "Argemiro",
+      "Nubia",
+      "Bercelio",
+      "Yurani",
+      "Eliécer",
+      "Sonia",
+      "Ramiro",
+      "Argenis",
+      "Domingo",
+      "Mireya",
+      "Eustaquio",
+      "Leidy",
+      "Anselmo",
+      "Rosalba",
+      "Camilo",
+      "Nohora",
+      "Albeiro",
+      "Doris",
+      "Ismael",
+      "Cielo"
+    ],
+    "last": [
+      "de la Hoz",
+      "Ariza",
+      "Buelvas",
+      "Cáceres",
+      "Díaz",
+      "Palencia",
+      "Rangel",
+      "Tapias",
+      "Zabaleta",
+      "Mena"
+    ]
+  },
+  "shop": [
+    {
+      "id": "basic_first_aid_kit",
+      "label": "Venda (botiquín básico)",
+      "qty": 1
+    },
+    {
+      "id": "standard_first_aid_kit",
+      "label": "Botiquín estándar",
+      "qty": 1
+    },
+    {
+      "id": "iron_stick",
+      "label": "Barra de hierro (arma barata)",
+      "qty": 1
+    },
+    {
+      "id": "armoured_rags",
+      "label": "Ropas armadas (calidad 40)",
+      "qty": 1,
+      "quality": 40
+    },
+    {
+      "id": "dried_meat",
+      "label": "Carne seca",
+      "qty": 1
+    }
+  ]
+}
