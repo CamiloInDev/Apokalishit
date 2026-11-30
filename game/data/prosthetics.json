@@ -1,0 +1,280 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "carril BP (manual, sin exportador: el volcado no trae protesis)",
+  "source": "type_16 (LOCATIONAL_DAMAGE, via game/data/body_parts.json) + economy.json (anclas de precio y rango)",
+  "status": "supuesto",
+  "measured": [
+   "las 4 partes amputables (left_arm/right_arm/left_leg/right_leg) y su bandera severance salen de type_16 / body_parts.json",
+   "el rango de valores del catalogo sale de economy.json (items[].base_value: 1..120000)",
+   "el ancla de precio es un item REAL: skeleton_repair_kit (categoria robotics, base_value 500)"
+  ],
+  "assumed": [
+   "el volcado NO trae protesis: economy.json solo tiene 2 items robotics (skeleton_repair_kit y authentic_skeleton_repair_kit), ninguno es un miembro",
+   "hp_bonus, strength_factor, move_factor, skill_penalty y weight_kg son diseno, no medidas",
+   "el precio se deriva del ancla (price_mult) porque no hay valor medido de protesis",
+   "que una protesis destruida se PIERDA y el miembro vuelva a estar amputado es comportamiento DOCUMENTADO de Kenshi, no medido en el volcado (se trata como SUPUESTO)",
+   "requires_skill usa la skill engineer (Engineering de skills.json); los niveles son diseno",
+   "las penalizaciones de skill y los factores se MULTIPLICAN entre protesis instaladas"
+  ],
+  "anchor": {
+   "item": "skeleton_repair_kit",
+   "base_value": 500,
+   "category": "robotics",
+   "note": "item real de economy.json; price = round(base_value x price_mult). No es un precio de protesis medido."
+  },
+  "skill_id": "engineer",
+  "price_range": {
+   "min": 1,
+   "max": 120000,
+   "source": "economy.json items[].base_value"
+  },
+  "notes": [
+   "una protesis ocupa la PARTE, no un slot de armadura (armors.json no tiene slot de protesis)",
+   "solo se instala en una parte amputada (part_severed); en una parte sana se rechaza",
+   "los ids son tier + '_' + parte (scrap_left_arm) para que el emparejamiento sea verificable",
+   "no se usan marcas reales ni nombres de Kenshi: nombres en espanol y ids genericos"
+  ]
+ },
+ "parts": [
+  "left_arm",
+  "right_arm",
+  "left_leg",
+  "right_leg"
+ ],
+ "tiers": [
+  {
+   "id": "scrap",
+   "name": "Chatarra",
+   "rank": 1
+  },
+  {
+   "id": "industrial",
+   "name": "Industrial",
+   "rank": 2
+  },
+  {
+   "id": "military",
+   "name": "Militar",
+   "rank": 3
+  }
+ ],
+ "entries": [
+  {
+   "id": "scrap_left_arm",
+   "name": "Brazo de chatarra (izquierdo)",
+   "part": "left_arm",
+   "tier": "scrap",
+   "hp_bonus": 0.5,
+   "strength_factor": 0.85,
+   "move_factor": 1.0,
+   "skill_penalty": 0.15,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 0
+   },
+   "price": 500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 1.0,
+   "weight_kg": 2.5
+  },
+  {
+   "id": "scrap_right_arm",
+   "name": "Brazo de chatarra (derecho)",
+   "part": "right_arm",
+   "tier": "scrap",
+   "hp_bonus": 0.5,
+   "strength_factor": 0.85,
+   "move_factor": 1.0,
+   "skill_penalty": 0.15,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 0
+   },
+   "price": 500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 1.0,
+   "weight_kg": 2.5
+  },
+  {
+   "id": "industrial_left_arm",
+   "name": "Brazo industrial (izquierdo)",
+   "part": "left_arm",
+   "tier": "industrial",
+   "hp_bonus": 1.0,
+   "strength_factor": 1.0,
+   "move_factor": 1.0,
+   "skill_penalty": 0.05,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 25
+   },
+   "price": 1500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 3.0,
+   "weight_kg": 3.2
+  },
+  {
+   "id": "industrial_right_arm",
+   "name": "Brazo industrial (derecho)",
+   "part": "right_arm",
+   "tier": "industrial",
+   "hp_bonus": 1.0,
+   "strength_factor": 1.0,
+   "move_factor": 1.0,
+   "skill_penalty": 0.05,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 25
+   },
+   "price": 1500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 3.0,
+   "weight_kg": 3.2
+  },
+  {
+   "id": "military_left_arm",
+   "name": "Brazo militar (izquierdo)",
+   "part": "left_arm",
+   "tier": "military",
+   "hp_bonus": 1.6,
+   "strength_factor": 1.15,
+   "move_factor": 1.0,
+   "skill_penalty": 0.0,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 50
+   },
+   "price": 4000,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 8.0,
+   "weight_kg": 2.0
+  },
+  {
+   "id": "military_right_arm",
+   "name": "Brazo militar (derecho)",
+   "part": "right_arm",
+   "tier": "military",
+   "hp_bonus": 1.6,
+   "strength_factor": 1.15,
+   "move_factor": 1.0,
+   "skill_penalty": 0.0,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 50
+   },
+   "price": 4000,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 8.0,
+   "weight_kg": 2.0
+  },
+  {
+   "id": "scrap_left_leg",
+   "name": "Pierna de chatarra (izquierda)",
+   "part": "left_leg",
+   "tier": "scrap",
+   "hp_bonus": 0.5,
+   "strength_factor": 1.0,
+   "move_factor": 0.85,
+   "skill_penalty": 0.1,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 0
+   },
+   "price": 500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 1.0,
+   "weight_kg": 3.0
+  },
+  {
+   "id": "scrap_right_leg",
+   "name": "Pierna de chatarra (derecha)",
+   "part": "right_leg",
+   "tier": "scrap",
+   "hp_bonus": 0.5,
+   "strength_factor": 1.0,
+   "move_factor": 0.85,
+   "skill_penalty": 0.1,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 0
+   },
+   "price": 500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 1.0,
+   "weight_kg": 3.0
+  },
+  {
+   "id": "industrial_left_leg",
+   "name": "Pierna industrial (izquierda)",
+   "part": "left_leg",
+   "tier": "industrial",
+   "hp_bonus": 1.0,
+   "strength_factor": 1.0,
+   "move_factor": 1.0,
+   "skill_penalty": 0.03,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 25
+   },
+   "price": 1500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 3.0,
+   "weight_kg": 4.0
+  },
+  {
+   "id": "industrial_right_leg",
+   "name": "Pierna industrial (derecha)",
+   "part": "right_leg",
+   "tier": "industrial",
+   "hp_bonus": 1.0,
+   "strength_factor": 1.0,
+   "move_factor": 1.0,
+   "skill_penalty": 0.03,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 25
+   },
+   "price": 1500,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 3.0,
+   "weight_kg": 4.0
+  },
+  {
+   "id": "military_left_leg",
+   "name": "Pierna militar (izquierda)",
+   "part": "left_leg",
+   "tier": "military",
+   "hp_bonus": 1.6,
+   "strength_factor": 1.0,
+   "move_factor": 1.1,
+   "skill_penalty": 0.0,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 50
+   },
+   "price": 4000,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 8.0,
+   "weight_kg": 2.6
+  },
+  {
+   "id": "military_right_leg",
+   "name": "Pierna militar (derecha)",
+   "part": "right_leg",
+   "tier": "military",
+   "hp_bonus": 1.6,
+   "strength_factor": 1.0,
+   "move_factor": 1.1,
+   "skill_penalty": 0.0,
+   "requires_skill": {
+    "id": "engineer",
+    "level": 50
+   },
+   "price": 4000,
+   "price_anchor": "skeleton_repair_kit",
+   "price_mult": 8.0,
+   "weight_kg": 2.6
+  }
+ ]
+}

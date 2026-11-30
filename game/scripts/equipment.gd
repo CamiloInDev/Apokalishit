@@ -57,6 +57,8 @@ const WEAPONS_PATH := "res://data/weapons.json"
 const GRADES_PATH := "res://data/weapon_grades.json"
 const ARMORS_PATH := "res://data/armors.json"
 const ARMOR_GRADES_PATH := "res://data/armor_grades.json"
+## Protesis de miembro (carril BP): el catalogo vive en `prosthetics.gd`.
+const PROSTHETICS := preload("res://scripts/prosthetics.gd")
 
 ## Misma regla que `damage.gd` (`docs/m1-equipo.md` §7): 2 x kg.
 const STRENGTH_PER_KG := 2.0
@@ -467,3 +469,45 @@ static func armor_display_name(armor: Dictionary) -> String:
 		String(armor.get("material_type", "")),
 		String(armor.get("armour_class", "")),
 	]
+
+
+# --- Protesis de miembro (carril BP) ---------------------------------------
+## Una protesis NO es un arma ni una pieza de armadura: no tiene instancia ni
+## calidad 0-100 y no ocupa slot (`armors.json` no trae un slot de protesis).
+## El catalogo esta en `data/prosthetics.json` y lo lee `prosthetics.gd`; aqui
+## solo se expone el id para que `Fighter.equip_from_inventory()` pueda
+## distinguirlo de armas y armaduras y para el HUD.
+
+## `true` si el id es una protesis del catalogo (`scrap_left_arm`, ...).
+static func is_prosthetic(item_id: String) -> bool:
+	return PROSTHETICS.has(item_id)
+
+
+## Registro de la protesis por id (`{}` si no existe, sin aviso).
+static func prosthetic_by_id(item_id: String) -> Dictionary:
+	return PROSTHETICS.by_id(item_id)
+
+
+## Parte que ocupa la protesis ("left_arm"...; "" si el id no existe).
+static func prosthetic_part(item_id: String) -> String:
+	return PROSTHETICS.part_of(item_id)
+
+
+## Nombre legible para el HUD ("Brazo de chatarra (izquierdo)").
+static func prosthetic_display_name(item_id: String) -> String:
+	return PROSTHETICS.label(item_id)
+
+
+## Atajo de instalacion desde el INVENTARIO: enruta el id del catalogo a su
+## parte y delega en `Fighter.install_prosthetic_from_inventory()` (que consume
+## la unidad solo si la instalacion tiene exito). `Equipment` no guarda estado:
+## esto existe para que el carril de equipo tenga un unico punto de entrada y no
+## tenga que conocer el catalogo. Devuelve el mismo dict del `Fighter`.
+static func install_prosthetic(fighter, item_id: String) -> Dictionary:
+	if fighter == null or not fighter.has_method("install_prosthetic_from_inventory"):
+		return {"ok": false, "id": item_id,
+				"error": "el luchador no soporta protesis"}
+	if not is_prosthetic(item_id):
+		return {"ok": false, "id": item_id,
+				"error": "protesis desconocida: " + item_id}
+	return fighter.install_prosthetic_from_inventory(prosthetic_part(item_id), item_id)

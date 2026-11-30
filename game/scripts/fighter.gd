@@ -33,6 +33,17 @@ extends RefCounted
 ##                               `armors.json`; una pieza con calidad viaja como
 ##                               su id guardado (`id@nivel`) y se reconstruye con
 ##                               `Equipment` (§1.10, carril AQ)
+##   - protesis de miembro ..... `data/prosthetics.json` (carril BP): una parte
+##                               AMPUTADA puede llevar una protesis (chatarra /
+##                               industrial / militar). Solo las 4 partes
+##                               amputables; el catalogo NO esta medido (el
+##                               volcado no trae miembros): `hp_bonus`,
+##                               `strength_factor`, `move_factor`,
+##                               `skill_penalty` y el precio son diseno y se
+##                               marcan en `docs/m1-protesis.md`. Que una
+##                               protesis destruida se pierda es comportamiento
+##                               documentado de Kenshi, no medido (SUPUESTO).
+##                               Ver `attach_prosthetic()` y `docs/m1-protesis.md`.
 ##   - aturdimiento ............ **PROTOTIPO**: `cut into stun` + `KO mult` +
 ##                               `knockout mult` + `stumble damage max`; el
 ##                               `MedicalSystem` no acumula stun ni aplica
@@ -62,6 +73,7 @@ extends RefCounted
 const DMG := preload("res://scripts/damage.gd")
 const EQ := preload("res://scripts/equipment.gd")
 const FP := preload("res://scripts/faction_profile.gd")
+const PX := preload("res://scripts/prosthetics.gd")
 
 const WEAPONS_PATH := "res://data/weapons.json"
 const ARMORS_PATH := "res://data/armors.json"
@@ -89,6 +101,11 @@ const PROVISIONAL_SKILL := 10.0
 ## Partes humanas que modela el juego (las 7 de `type_16` con variante humana).
 const PARTS := ["head", "chest", "stomach", "left_arm", "right_arm",
 		"left_leg", "right_leg"]
+
+## Partes que admiten protesis: las 4 amputables de `type_16` (sin cabeza,
+## pecho ni estomago, que son mortales). Espejo de `Prosthetics.PARTS`; el test
+## comprueba que las dos listas coinciden.
+const PROSTHETIC_PARTS := ["left_arm", "right_arm", "left_leg", "right_leg"]
 
 ## Reparto de la vida total entre partes: PROVISIONAL. En el FCS no existe vida
 ## por parte (`type_16` solo trae banderas y coeficientes); suman exactamente 1.0
@@ -255,6 +272,11 @@ var rng := RandomNumberGenerator.new()
 var part_max: Dictionary = {}
 var part_damage: Dictionary = {}
 var part_severed: Dictionary = {}
+## Protesis instaladas: `parte -> id` de `data/prosthetics.json` (carril BP).
+## Solo hay entrada en partes amputadas. La capacidad de esa parte pasa a
+## `part_max x (1 + hp_bonus)`; al destruirse la protesis se borra la entrada y
+## la parte vuelve a ser un munon (no usable). Viaja en `serialize_combat()`.
+var prosthetics: Dictionary = {}
 ## Aturdimiento acumulado y su recuperacion (`stun recovery rate` medido).
 var stun := 0.0
 ## Acumulado de KO por aturdimiento (no se gasta al tambalear).
@@ -322,6 +344,7 @@ func _init(p_label := "P1", p_weapon_id := "katana", p_armor_id := "",
 ## Reparte `max_hp` entre las partes y carga los datos medidos de `type_16`.
 func _init_parts() -> void:
 	body = data().body
+	prosthetics = {}
 	for part in PARTS:
 		part_max[part] = max_hp * float(PART_HP_FRACTION.get(part, 0.0))
 		part_damage[part] = 0.0
@@ -411,19 +434,31 @@ func stat_multiplier(skill_id: String) -> float:
 	return FP.stat_multiplier(faction_id, skill_id) if is_factional() else 1.0
 
 
-## Skill EFECTIVA = base de la plantilla x multiplicador del perfil. Es lo que
-## consume el combate (ataque, defensa, toughness, velocidad); `skills` queda
-## intacto para que el guardado y los tests sigan viendo el dato medido.
+## Skill EFECTIVA = base de la plantilla x multiplicador del perfil x factor de
+## las protesis. Es lo que consume el combate (ataque, defensa, toughness,
+## velocidad); `skills` queda intacto para que el guardado y los tests sigan
+## viendo el dato medido.
+##
+## Las protesis penalizan las skills FISICAS (`Prosthetics.PHYSICAL_SKILLS`) con
+## `1 - skill_penalty` cada una; fuerza va aparte (`strength_stat()`) y
+## toughness/medic/ingenieria no se tocan. Sin protesis el factor es 1.0 y esta
+## funcion se comporta exactamente como antes del carril BP.
 func effective_skill(skill_id: String) -> float:
-	return clampf(skill(skill_id) * stat_multiplier(skill_id), 0.0, 100.0)
+	var value := skill(skill_id) * stat_multiplier(skill_id)
+	if not prosthetics.is_empty():
+		value *= PX.skill_factor_for(skill_id, prosthetics.values())
+	return clampf(value, 0.0, 100.0)
 
 
 ## Fuerza EFECTIVA: es la que `Damage` usa para el dano contundente y para el
-## minimo de corte. La arena todavia pasa `strength = 50` (valor por defecto de
-## `Damage.hit`), asi que hoy muerde sobre todo por la skill de arma; queda
-## expuesta para cablearla sin tocar `damage.gd`.
+## minimo de corte. Ademas del multiplicador de faccion, las protesis de brazo
+## aplican su `strength_factor` (chatarra 0.85, militar 1.15). Sin protesis vale
+## lo mismo que `effective_skill("strength")`.
 func strength_stat() -> float:
-	return effective_skill("strength")
+	var value := effective_skill("strength")
+	if not prosthetics.is_empty():
+		value *= PX.strength_multiplier(prosthetics.values())
+	return maxf(0.0, value)
 
 
 ## Slots de ataque simultaneos del luchador. Con faccion manda la tactica de
@@ -600,6 +635,8 @@ static func is_known_item(item_id: String) -> bool:
 			return true
 		# `armadura@nivel`: el nivel tiene que ser numerico (se recorta a 0..100)
 		return item_id.substr(base.length() + 1).is_valid_float()
+	if PX.has(item_id):
+		return true
 	return not item_by_id(item_id).is_empty()
 
 
@@ -899,8 +936,186 @@ func is_usable(part: String) -> bool:
 
 
 ## Derribo/prono: alguna pierna no usable (`collapse part` bits 0x10/0x20).
+## Una pierna con protesis intacta SI es usable (la protesis sostiene).
 func is_collapsed() -> bool:
 	return not is_usable("left_leg") or not is_usable("right_leg")
+
+
+# --- protesis de miembro (carril BP, docs/m1-protesis.md) --------------------
+## Estado: `prosthetics` = parte -> id del catalogo. La capacidad de la parte
+## pasa a `part_max x (1 + hp_bonus)` y su dano a 0 al instalar (un miembro
+## nuevo); la parte sigue marcada como amputada (`is_severed`), que es la
+## anatomia real. Al destruirse la protesis se borra la entrada y el miembro
+## vuelve a ser un munon no usable (regla documentada de Kenshi, SUPUESTO en
+## este modelo porque el volcado no trae protesis).
+##
+## Solo se instala en una parte AMPUTADA y con la skill `engineer` suficiente.
+## No ocupa slot de armadura (`armor_by_slot` no se toca).
+
+
+## Capacidad BASE de la parte (sin protesis), la de `PART_HP_FRACTION`.
+func _base_part_capacity(part: String) -> float:
+	return max_hp * float(PART_HP_FRACTION.get(part, 0.0))
+
+
+## Capacidad de la parte con la protesis `id` ("" = sin protesis).
+func _capacity_with(part: String, id: String) -> float:
+	var base := _base_part_capacity(part)
+	if id == "":
+		return base
+	return base * PX.capacity_multiplier(id)
+
+
+func has_prosthetic(part: String) -> bool:
+	return prosthetics.has(part)
+
+
+## Id de la protesis de esa parte ("" si no lleva).
+func prosthetic_of(part: String) -> String:
+	return String(prosthetics.get(part, ""))
+
+
+## Ids instalados en orden de parte (determinista para HUD y tests).
+func prosthetic_ids() -> Array:
+	var out: Array = []
+	for part in PROSTHETIC_PARTS:
+		if prosthetics.has(part):
+			out.append(String(prosthetics[part]))
+	return out
+
+
+## Resumen para HUD/tests: "brD scrap_right_arm · piI scrap_left_leg" ("-" si no
+## hay ninguna).
+func prosthetic_text() -> String:
+	return PX.text(prosthetics, PART_SHORT)
+
+
+## Ingenieria suficiente para instalar `id` (`requires_skill`, SUPUESTO).
+func can_attach_prosthetic(part: String, id: String) -> bool:
+	if not PROSTHETIC_PARTS.has(part) or PX.by_id(id).is_empty():
+		return false
+	if String(PX.part_of(id)) != part:
+		return false
+	if not is_severed(part) or prosthetics.has(part):
+		return false
+	return skill(PX.requires_skill_id(id)) >= float(PX.requires_skill_level(id))
+
+
+## Instala una protesis en una parte AMPUTADA. Devuelve
+## `{ok, part, id, name, part_max_before/after, hp_before/after, requires_skill,
+## skill_level, error}`. `false` (sin tocar nada) si:
+##   - la parte no admite protesis (solo las 4 amputables);
+##   - el id no existe o es de otra parte (izquierda/derecha);
+##   - la parte esta SANA (no se protetiza un miembro que existe);
+##   - la parte ya lleva una protesis (primero `detach_prosthetic`);
+##   - la ingenieria no llega a `requires_skill.level`.
+##
+## El item NO se consume aqui: eso lo hace `install_prosthetic_from_inventory()`
+## (o `equip_from_inventory`). Esta es la API de estado.
+func attach_prosthetic(part: String, id: String) -> Dictionary:
+	var out := {"ok": false, "part": part, "id": id, "error": ""}
+	if not PROSTHETIC_PARTS.has(part):
+		out["error"] = "parte sin protesis: " + part
+		return out
+	var rec := PX.by_id(id)
+	if rec.is_empty():
+		out["error"] = "protesis desconocida: " + id
+		return out
+	if String(rec.get("part", "")) != part:
+		out["error"] = "la protesis %s es para %s, no para %s" % [
+				id, String(rec.get("part", "")), part]
+		return out
+	if not is_severed(part):
+		out["error"] = "parte sana: no se instala una protesis en " + part
+		return out
+	if prosthetics.has(part):
+		out["error"] = "la parte %s ya lleva protesis (%s)" % [
+				part, String(prosthetics[part])]
+		return out
+	var need := PX.requires_skill_level(id)
+	var have := skill(PX.requires_skill_id(id))
+	if have < float(need):
+		out["error"] = "ingenieria insuficiente: %s pide %d y hay %d" % [
+				id, need, roundi(have)]
+		return out
+	var hp_before := hp
+	var before := float(part_max.get(part, 0.0))
+	prosthetics[part] = id
+	part_max[part] = _capacity_with(part, id)
+	part_damage[part] = 0.0   # el miembro nuevo llega entero
+	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
+	out["ok"] = true
+	out["name"] = PX.label(id)
+	out["part_max_before"] = before
+	out["part_max_after"] = float(part_max[part])
+	out["hp_before"] = hp_before
+	out["hp_after"] = hp
+	out["requires_skill"] = PX.requires_skill_id(id)
+	out["skill_level"] = have
+	out["skill_required"] = need
+	return out
+
+
+## Quita la protesis: el miembro vuelve a ser un MUNON no usable (`part_damage`
+## se queda al menos en la capacidad base y la bandera `severed` sigue). La vida
+## total baja lo que corresponda. La protesis NO vuelve al inventario (se
+## retira/rompe; el botin no esta modelado).
+func detach_prosthetic(part: String) -> Dictionary:
+	var out := {"ok": false, "part": part, "id": "", "error": ""}
+	if not prosthetics.has(part):
+		out["error"] = "no hay protesis en " + part
+		return out
+	var hp_before := hp
+	var before := float(part_max.get(part, 0.0))
+	var id := String(prosthetics[part])
+	prosthetics.erase(part)
+	part_max[part] = _base_part_capacity(part)
+	part_damage[part] = maxf(float(part_damage.get(part, 0.0)),
+			float(part_max[part]))
+	part_severed[part] = true
+	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
+	out["ok"] = true
+	out["id"] = id
+	out["name"] = PX.label(id)
+	out["part_max_before"] = before
+	out["part_max_after"] = float(part_max[part])
+	out["hp_before"] = hp_before
+	out["hp_after"] = hp
+	return out
+
+
+## Instala desde el INVENTARIO: consume UNA unidad solo si `attach_prosthetic`
+## tuvo exito. `part` vacio = la parte que declara el catalogo. Devuelve el
+## mismo dict de `attach_prosthetic()` con `consumed` e `inventory_left`.
+func install_prosthetic_from_inventory(part: String, item_id: String) -> Dictionary:
+	var out := {"ok": false, "part": part, "id": item_id, "error": ""}
+	if inventory_count(item_id) <= 0:
+		out["error"] = "no esta en el inventario: " + item_id
+		return out
+	var rec := PX.by_id(item_id)
+	if rec.is_empty():
+		out["error"] = "protesis desconocida: " + item_id
+		return out
+	var target := part if part != "" else String(rec.get("part", ""))
+	var res := attach_prosthetic(target, item_id)
+	if not bool(res.get("ok", false)):
+		return res
+	_take_one(item_id)
+	res["consumed"] = 1
+	res["inventory_left"] = inventory_count(item_id)
+	return res
+
+
+## Pierde la protesis (la destruyo un golpe): el miembro vuelve a estar
+## amputado. El dano NO se recorta (la vida ya lo conto); solo se restaura la
+## capacidad base para que `is_usable()` sea false.
+func _lose_prosthetic(part: String) -> void:
+	prosthetics.erase(part)
+	part_max[part] = _base_part_capacity(part)
+	part_severed[part] = true
+	if float(part_damage.get(part, 0.0)) < float(part_max[part]):
+		part_damage[part] = float(part_max[part])
+
 
 
 ## Factor 0..1 de la skill de un brazo (medido: right_arm 1.0, left_arm 0.25).
@@ -925,6 +1140,8 @@ func attack_skill_effective() -> float:
 ## (velocidad 0, medido por `collapse part`); si esta entero, solo el estomago
 ## aporta su coeficiente medido de `type_16` (0.3). Con faccion se multiplica
 ## ademas por la velocidad EFECTIVA del perfil (feint, +-10 %: PROVISIONAL).
+## Las protesis de pierna aplican su `move_factor` (chatarra 0.85, militar 1.10;
+## SUPUESTO) y, al ser usables, levantan el derribo.
 func move_speed_factor() -> float:
 	if is_collapsed():
 		return 0.0
@@ -932,7 +1149,10 @@ func move_speed_factor() -> float:
 	for part in PARTS:
 		var coef := part_coef(part, "affects_move_speed")
 		factor *= 1.0 - clampf(coef, 0.0, 1.0) * part_fraction(part)
-	return clampf(factor, 0.0, 1.0) * stat_multiplier("athletics")
+	factor = clampf(factor, 0.0, 1.0) * stat_multiplier("athletics")
+	if not prosthetics.is_empty():
+		factor *= PX.move_multiplier(prosthetics.values())
+	return factor
 
 
 ## `knockout mult` por toughness (medido: 4.0 a skill 1 -> 1.0 a 99). Un
@@ -1136,6 +1356,8 @@ func parts_text() -> String:
 		var txt := "%s %d" % [String(PART_SHORT.get(part, part)), roundi(part_hp(part))]
 		if is_severed(part):
 			txt += "·sev"
+		if prosthetics.has(part):
+			txt += "·pro"
 		bits.append(txt)
 	return " · ".join(bits)
 
@@ -1177,10 +1399,13 @@ static func scale_damage(damage: Dictionary, mult: float) -> Dictionary:
 
 ## Aplica un `Damage.hit()` ya calculado (o escalado) a UNA parte. Devuelve el
 ## resumen: `{applied, before, after, ko, part, part_hp, stun, stun_gain,
-## staggered, severed, dead, blood, blood_loss, ko_blood}`. `applied` es lo que
+## staggered, severed, dead, blood, blood_loss, ko_blood, prosthetic_lost}`.
+## `applied` es lo que
 ## bajo la vida de verdad (nunca mas que la vida restante); `hp` sigue siendo la
 ## suma de las partes. `bleed_mult` es el `bleed mult` del ARMA que pega (katana
-## 1.2, maza 0.3): se aplica a la sangre, no al dano.
+## 1.2, maza 0.3): se aplica a la sangre, no al dano. `prosthetic_lost` es el id
+## de la protesis destruida por ESTE golpe ("" si no habia o aguanto): la parte
+## vuelve a estar amputada y no usable.
 func take_hit(damage: Dictionary, part := "chest", bleed_mult := 1.0) -> Dictionary:
 	var before := hp
 	var amount := maxf(0.0, float(damage.get("total", 0.0)))
@@ -1196,6 +1421,16 @@ func take_hit(damage: Dictionary, part := "chest", bleed_mult := 1.0) -> Diction
 			and float(part_damage[p]) >= float(part_max[p]) and part_flag(p, "severance"):
 		part_severed[p] = true
 		severed = true
+
+	# Protesis: aguanta como si fuera la parte (capacidad con `hp_bonus`). Al
+	# llegar a su capacidad se PIERDE y el miembro vuelve a estar amputado
+	# (`_lose_prosthetic`), que es la regla documentada de Kenshi (SUPUESTO en
+	# este modelo: el volcado no trae protesis).
+	var prosthetic_lost := ""
+	if prosthetics.has(p) and float(part_max.get(p, 0.0)) > 0.0 \
+			and float(part_damage[p]) >= float(part_max[p]):
+		prosthetic_lost = String(prosthetics[p])
+		_lose_prosthetic(p)
 
 	# Sangre: perdida inmediata al abrirse la herida (`immediate blood loss`,
 	# medido) escalada por el corte y el `bleed mult` del arma. El sangrado
@@ -1228,7 +1463,7 @@ func take_hit(damage: Dictionary, part := "chest", bleed_mult := 1.0) -> Diction
 			"part": p, "part_hp": part_hp(p), "stun": stun, "stun_gain": gain,
 			"staggered": staggered, "severed": severed, "dead": is_dead(),
 			"blood": blood, "blood_loss": blood_loss_accum,
-			"ko_blood": ko_by_blood}
+			"ko_blood": ko_by_blood, "prosthetic_lost": prosthetic_lost}
 
 
 # --- Tratamientos: venda y botiquin (docs/m2-combate.md §1.8) ----------------
@@ -1516,6 +1751,8 @@ func item_weight(item_id: String) -> float:
 		rec = item_by_id(item_id)
 	if rec.is_empty():
 		rec = item_by_id(base)
+	if rec.is_empty():
+		rec = PX.by_id(item_id)
 	return maxf(0.0, float(rec.get("weight_kg", 0.0)))
 
 
@@ -1547,18 +1784,25 @@ func inventory_text() -> String:
 	return " · ".join(bits)
 
 
-## Equipa un id DEL INVENTARIO (arma o armadura) y gasta esa unidad. Lo que
-## llevaba antes vuelve al inventario (cambio, no perdida): un arma por su
+## Equipa un id DEL INVENTARIO (arma, protesis o armadura) y gasta esa unidad.
+## Lo que llevaba antes vuelve al inventario (cambio, no perdida): un arma por su
 ## `weapon_id`, una pieza por su `id@calidad`. `false` (sin tocar nada) si el id
-## no esta en el inventario o no es un arma/armadura real.
+## no esta en el inventario o no es un arma/protesis/armadura real.
 ##
 ##   f.pick_up({"id": "wakizashi"})
 ##   f.equip_from_inventory("wakizashi")
 ##   f.pick_up({"id": "armoured_hood@40"})
 ##   f.equip_from_inventory("armoured_hood@40")   # conserva la calidad 40
+##   f.pick_up({"id": "scrap_left_arm"})
+##   f.equip_from_inventory("scrap_left_arm")     # solo si el brazo esta amputado
 ##
 ## Una armadura con id pelado entra como registro del catalogo (calidad por
 ## defecto 1.0 = grado 100, §1.9); con `id@nivel` conserva el nivel.
+##
+## Una protesis NO ocupa slot de armadura: va a la PARTE (`prosthetics`) y solo
+## se instala si esa parte esta amputada; si la instalacion falla, el item NO se
+## consume. Sin devolucion de la protesis anterior (no hay protesis previa: una
+## parte con protesis rechaza otra).
 func equip_from_inventory(item_id: String) -> bool:
 	if inventory_count(item_id) <= 0:
 		return false
@@ -1571,6 +1815,9 @@ func equip_from_inventory(item_id: String) -> bool:
 		if prev_weapon != "" and prev_weapon != item_id:
 			_add_to_inventory(prev_weapon, 1)
 		return true
+	if PX.has(item_id):
+		var res := install_prosthetic_from_inventory(String(PX.part_of(item_id)), item_id)
+		return bool(res.get("ok", false))
 	var piece := resolve_armor_piece(item_id)
 	if piece.is_empty():
 		return false
@@ -1669,9 +1916,18 @@ func load_state(state: Dictionary) -> bool:
 ## sale la sangre maxima), `blood`, `bleed_rate`, `blood_loss_accum`,
 ## `blood_ko_timer` (el UNICO reloj de KO del modelo: 75 s + heridas; no existe
 ## un `ko_timer` aparte), `ko_by_blood`, `ko_by_stun`, `stun`, `ko_buildup`,
-## `stagger_timer` (tambaleo) y `wound_bleed_mult` (sin el, el sangrado en curso
-## se cortaria al cargar). `last_damage`/`last_block_chance` NO: describen el
-## ultimo golpe, no la condicion.
+## `stagger_timer` (tambaleo), `wound_bleed_mult` (sin el, el sangrado en curso
+## se cortaria al cargar) y `prosthetics` (carril BP: `parte -> id`).
+## `last_damage`/`last_block_chance` NO: describen el ultimo golpe, no la
+## condicion.
+##
+## DECISION DE ESQUEMA (carril BP): `prosthetics` es una CLAVE NUEVA del bloque
+## `combat` y **no sube `COMBAT_STATE_VERSION`**. Un guardado v1 anterior al
+## carril no la trae y se carga igual (sin protesis): la ausencia es valida y
+## `load_combat` la trata como `{}`. Asi los 351 checks de `test_game_state.gd`
+## siguen valiendo sin migracion y un archivo viejo no se rechaza. Si la clave
+## viene, se valida ENTERA (parte amputable, protesis conocida de esa parte y
+## parte amputada en el propio bloque) antes de aplicar nada.
 func serialize_combat() -> Dictionary:
 	return {
 		"version": COMBAT_STATE_VERSION,
@@ -1680,6 +1936,7 @@ func serialize_combat() -> Dictionary:
 		"race_id": race_id,
 		"part_damage": part_damage.duplicate(true),
 		"part_severed": part_severed.duplicate(true),
+		"prosthetics": prosthetics.duplicate(true),
 		"blood": blood,
 		"bleed_rate": bleed_rate,
 		"blood_loss_accum": blood_loss_accum,
@@ -1700,10 +1957,17 @@ func serialize_combat() -> Dictionary:
 ## luchador queda **exactamente** como estaba. Asi un bloque de combate corrupto
 ## no deja media condicion aplicada.
 ##
+## `prosthetics` es OPCIONAL (decision del carril BP, ver `serialize_combat()`):
+## si falta o es `null`, se carga sin protesis; si viene, cada entrada tiene que
+## ser `parte amputable -> id conocido de ESA parte` y la parte tiene que venir
+## marcada como amputada en `part_severed`. Cualquier otra cosa -> `false` sin
+## tocar nada.
+##
 ## Al aplicar, las invariantes del motor mandan: `hp` se RECALCULA siempre como
 ## `max_hp - suma(part_damage)` (el `hp` guardado solo tiene que ser numerico),
 ## `bleed_rate` se recalcula desde `wound_bleed_mult` y las partes destruidas, y
-## si `max_hp` cambia se rehace `part_max` con `PART_HP_FRACTION`. Una `race_id`
+## `part_max` se rehace desde `PART_HP_FRACTION` (con el `hp_bonus` de la
+## protesis si la parte lleva una). Una `race_id`
 ## desconocida se descarta (se conserva la del luchador) y devuelve `false`.
 ##
 ## Devuelve `false` tambien si algun escalar llegaba negativo y hubo que
@@ -1758,14 +2022,32 @@ func load_combat(state) -> bool:
 		if not (value is bool):
 			return false
 		flags[key] = bool(value)
+	var raw_prosthetics = block.get("prosthetics", {})
+	var clean_prosthetics := {}
+	if raw_prosthetics != null:
+		if not (raw_prosthetics is Dictionary):
+			return false
+		for key in raw_prosthetics:
+			var p := String(key)
+			if not PROSTHETIC_PARTS.has(p):
+				return false
+			var pid = (raw_prosthetics as Dictionary)[key]
+			if not (pid is String) or String(pid) == "":
+				return false
+			var rec := PX.by_id(String(pid))
+			if rec.is_empty() or String(rec.get("part", "")) != p:
+				return false
+			if not bool(clean_severed[p]):
+				return false   # protesis en una parte sana: incoherente
+			clean_prosthetics[p] = String(pid)
 
 	# --- commit (ya validado) -------------------------------------------------
 	var ok := true
 	var target_max := maxf(0.0, float(new_max_hp))
-	if not is_equal_approx(max_hp, target_max):
-		max_hp = target_max
-		for part in PARTS:
-			part_max[part] = max_hp * float(PART_HP_FRACTION.get(part, 0.0))
+	max_hp = target_max
+	prosthetics = clean_prosthetics
+	for part in PARTS:
+		part_max[part] = _capacity_with(part, prosthetic_of(part))
 	part_damage = clean_damage
 	part_severed = clean_severed
 	hp = clampf(max_hp - _total_part_damage(), 0.0, max_hp)
@@ -1818,11 +2100,16 @@ func is_ko() -> bool:
 	return hp <= 0.0 or ko_by_stun or is_dead() or ko_by_blood
 
 
+## Vuelve al cuerpo SANO: vida, heridas, sangre, stun y KO a cero. Tambien quita
+## las protesis (un miembro intacto no lleva protesis y `attach_prosthetic` la
+## rechazaria). El equipo y el inventario NO se tocan (`serialize()`).
 func reset() -> void:
 	hp = max_hp
+	prosthetics = {}
 	for part in PARTS:
 		part_damage[part] = 0.0
 		part_severed[part] = false
+		part_max[part] = _base_part_capacity(part)
 	stun = 0.0
 	ko_buildup = 0.0
 	stagger_timer = 0.0

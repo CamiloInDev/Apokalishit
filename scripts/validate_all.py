@@ -21,6 +21,7 @@ CHECKS = [
     ("skills M1", ["validate_skills.py"]),
     ("gradas de arma", ["validate_weapon_grades.py"]),
     ("calidad de armadura", ["validate_armor_grades.py"]),
+    ("protesis de miembro", ["validate_prosthetics.py"]),
     ("catalogo de mecanicas", ["validate_mechanics_index.py"]),
     ("facciones", ["validate_factions.py"]),
     ("pueblos", ["validate_towns.py"]),

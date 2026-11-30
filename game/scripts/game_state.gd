@@ -46,6 +46,11 @@ extends RefCounted
 ##   lo que no existe y devuelve `false`). Aqui solo se valida la ESTRUCTURA
 ##   (tipos y rangos), que es lo que puede reventar el parseo. La condicion se
 ##   valida ENTERA antes de tocar al luchador.
+## - **`player.combat.prosthetics` es opcional** (carril BP). Un archivo anterior
+##   a la clave carga sin protesis y la version del archivo sigue siendo la 2:
+##   no hay migracion. Si viene, se valida la forma (`parte amputable -> id de
+##   texto`) y que la parte venga amputada; los ids contra el catalogo los valida
+##   `Fighter.load_combat()`.
 ##
 ## `world` es un contenedor: `faction_relations` usa la clave `"a|b"` de
 ## `Faction._pair_key` con valores -100..100 (fuera de rango se recorta) y
@@ -79,6 +84,9 @@ const COMBAT_VERSION := 1
 ## que las dos listas coinciden (si se anade una parte al motor, falla ahi).
 const BODY_PARTS := ["head", "chest", "stomach", "left_arm", "right_arm",
 		"left_leg", "right_leg"]
+## Partes que admiten protesis (carril BP; copia de `Prosthetics.PARTS`). El test
+## comprueba que coincide con el motor.
+const PROSTHETIC_PARTS := ["left_arm", "right_arm", "left_leg", "right_leg"]
 ## Copia de `Fighter.PART_HP_FRACTION` y de las partes con bandera `death`
 ## (`body_parts.json`), solo para resumir la condicion en `metadata()` sin
 ## instanciar un `Fighter`. El test comprueba que coinciden con el motor.
@@ -87,8 +95,10 @@ const PART_HP_FRACTION := {
 	"right_arm": 0.10, "left_leg": 0.125, "right_leg": 0.125,
 }
 const DEATH_PARTS := ["head", "chest", "stomach"]
+## `prosthetics` es OPCIONAL (carril BP): un guardado anterior a la clave se
+## carga sin protesis, sin subir la version del archivo ni la del bloque.
 const COMBAT_KEYS := ["version", "max_hp", "hp", "race_id", "part_damage",
-		"part_severed", "blood", "bleed_rate", "blood_loss_accum",
+		"part_severed", "prosthetics", "blood", "bleed_rate", "blood_loss_accum",
 		"blood_ko_timer", "ko_by_blood", "ko_by_stun", "stun", "ko_buildup",
 		"stagger_timer", "wound_bleed_mult"]
 const COMBAT_NUMBERS := ["max_hp", "hp", "blood", "bleed_rate", "blood_loss_accum",
@@ -232,7 +242,7 @@ static func metadata(path: String) -> Dictionary:
 		"version": 0, "created": "", "bytes": 0, "player_label": "",
 		"weapon_id": "", "armor_slots": 0, "inventory_ids": 0,
 		"inventory_units": 0, "hp": 0.0, "max_hp": 0.0, "blood": 0.0,
-		"parts_damaged": 0, "parts_severed": 0, "ko": false,
+		"parts_damaged": 0, "parts_severed": 0, "prosthetics": 0, "ko": false,
 		"migrated": false, "faction_relations": 0, "towns": 0, "warnings": [],
 	}
 	out["exists"] = exists(path)
@@ -285,6 +295,8 @@ static func _summarize_combat(out: Dictionary, combat: Dictionary) -> void:
 	out["blood"] = float(combat.get("blood", 0.0))
 	var damage: Dictionary = combat.get("part_damage", {})
 	var severed: Dictionary = combat.get("part_severed", {})
+	var prosthetics = combat.get("prosthetics", {})
+	out["prosthetics"] = (prosthetics as Dictionary).size() if prosthetics is Dictionary else 0
 	var damaged := 0
 	var severed_count := 0
 	for part in BODY_PARTS:
@@ -472,6 +484,8 @@ static func _player_from_mirrors(equipment: Dictionary, inventory: Dictionary) -
 ## un campo, un tipo no es el esperado, `max_hp <= 0`, un dano por parte negativo
 ## o falta una de las 7 partes -> `ok = false` y `GameState.load` falla sin tocar
 ## al luchador. Lo que sobra (campo o parte desconocidos) se ignora con aviso.
+## `prosthetics` es la excepcion: OPCIONAL; si falta se devuelve `{}` y si viene
+## se valida su forma (parte amputable + amputada + id de texto).
 ##
 ## El bloque limpio solo lleva las claves del esquema y las 7 partes conocidas;
 ## `hp` incoherente con las partes NO invalida (se recalcula al aplicar, que es
@@ -568,12 +582,35 @@ static func _validate_combat(raw, warnings: Array) -> Dictionary:
 			warnings.append("combat.part_severed: parte desconocida %s (se ignora)"
 					% String(part))
 
+	# Protesis (opcional, carril BP): estructura solamente; los ids contra el
+	# catalogo los valida `Fighter.load_combat()` (aqui no se conocen catalogos).
+	var prosthetics := {}
+	var raw_prosthetics = block.get("prosthetics", null)
+	if raw_prosthetics != null:
+		if not (raw_prosthetics is Dictionary):
+			bad["error"] = "combat.prosthetics no es un objeto"
+			return bad
+		for key in raw_prosthetics:
+			var part_text := String(key)
+			if not PROSTHETIC_PARTS.has(part_text):
+				bad["error"] = "combat.prosthetics: parte sin protesis %s" % part_text
+				return bad
+			if not bool(severed.get(part_text, false)):
+				bad["error"] = "combat.prosthetics: %s no esta amputada" % part_text
+				return bad
+			var pid = (raw_prosthetics as Dictionary)[key]
+			if not (pid is String) or String(pid) == "":
+				bad["error"] = "combat.prosthetics.%s no es un id de texto" % part_text
+				return bad
+			prosthetics[part_text] = String(pid)
+
 	var expected_hp := clampf(float(block["max_hp"]) - total, 0.0, float(block["max_hp"]))
 	if absf(float(block["hp"]) - expected_hp) > 0.5:
 		warnings.append("combat.hp no coincide con las partes (se recalcula)")
 
 	var clean := {"version": COMBAT_VERSION, "race_id": String(block["race_id"]),
-			"part_damage": damage, "part_severed": severed}
+			"part_damage": damage, "part_severed": severed,
+			"prosthetics": prosthetics}
 	for key in COMBAT_NUMBERS:
 		clean[String(key)] = float(block[key])
 	for key in COMBAT_FLAGS:
