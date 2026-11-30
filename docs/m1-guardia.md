@@ -176,7 +176,7 @@ suelo.
 ## 6. Verificación
 
 ```bat
-:: la suite del carril (76 checks)
+:: la suite del carril (83 checks)
 "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" ^
   --headless --path game -s scripts/test_guard_pose.gd
 
@@ -195,7 +195,7 @@ re.cmd game -Test
 **Nombre de la suite para `scripts/game.ps1`: `test_guard_pose.gd`** (no se
 edita aquí).
 
-`test_guard_pose.gd` (76 checks):
+`test_guard_pose.gd` (83 checks):
 
 | Bloque | Qué comprueba |
 |---|---|
@@ -205,7 +205,7 @@ edita aquí).
 | 4. clip | marca de guardia, 20 tracks, bucle lineal, 2,0 s, costura 0, pecho/mano/cadera animados |
 | 5. bucle | 5 muestras con el AnimationPlayer: punta, ángulo, mano, tobillos y pose final == inicial |
 | 6. integración | `is_armed` (katana/puños/nulo), `install_idle`, `sync_idle` sin cambios, al desequipar, al equipar, `play_idle` |
-| 7. arena | P1 con guardia, punta ≥ 1,1 m en el árbol real, escuadra con guardia, paso instalado, `play_walk`/`play_idle`, ida y vuelta al desequipar |
+| 7. arena | la vuelta del ataque **acaba** en la guardia (se espera la mezcla), anclaje hijo del esqueleto y la malla por el holder, anclaje 0,304 m lejos del reposo y siguiendo a `hand.R` (deriva 0,0000 m), pose pura de la guardia (punta ≥ 1,1 m), escuadra con guardia, paso instalado, `play_walk`/`play_idle`, ida y vuelta al desequipar |
 | 8. plaza / campamento | arrancan sin arma con el idle anterior; equipan y usan la guardia; desequipan y vuelven |
 
 ## 7. Qué es medido y qué es diseño

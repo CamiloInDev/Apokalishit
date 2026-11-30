@@ -366,12 +366,52 @@ func _test_arena() -> void:
 	var idle: Animation = arena.p1.ap.get_animation(GP.IDLE)
 	_check("P1 (con katana) usa la guardia como idle",
 			idle != null and bool(idle.get_meta(GP.META, false)))
+	# 1) La vuelta desde el ataque: `play_idle` mezcla 0,15 s y el primer frame
+	# aun esta cerca de la pose vieja (katana colgando). La mezcla la avanza el
+	# AnimationPlayer por frame, asi que se espera a que llegue (tope 600 frames).
 	GP.play_idle(arena.p1.ap)
+	var reached := false
+	var tip_now := 0.0
+	for i in 600:
+		await process_frame
+		tip_now = arena.p1.weapon_visual.blade_tip_world().y
+		if tip_now >= TIP_MIN_Y:
+			reached = true
+			break
+	_check("la vuelta del ataque acaba en la guardia (%.3f m)" % tip_now,
+			reached)
+	# 2) Pose PURA de la guardia: `play(GP.IDLE, 0.0)` + `seek` muestrea el clip
+	# instalado en la arena sin la mezcla de entrada (misma receta que
+	# `test_walk_cycle` para el paso puro).
+	GP.play_idle(arena.p1.ap)
+	arena.p1.ap.play(GP.IDLE, 0.0)
 	arena.p1.ap.seek(0.0, true)
 	await process_frame
-	await process_frame
 	sk = arena.p1.skeleton
-	var tip: Vector3 = arena.p1.weapon_visual.blade_tip_world()
+	var wv = arena.p1.weapon_visual
+	_check("P1 reproduce el idle en la arena (%s)"
+			% arena.p1.ap.current_animation,
+			arena.p1.ap.current_animation == GP.IDLE)
+	_check("el arma de P1 esta montada (%s)" % wv.current_id,
+			wv.has_weapon and wv.current_id == "katana")
+	var attach: BoneAttachment3D = wv.attachment
+	var hand_xf := sk.get_bone_global_pose(sk.find_bone("hand.R"))
+	var hand_world := sk.global_transform * hand_xf.origin
+	var rest_world := sk.global_transform \
+			* sk.get_bone_global_rest(sk.find_bone("hand.R")).origin
+	_check("el anclaje del arma es hijo del esqueleto animado",
+			attach != null and attach.get_parent() == sk)
+	_check("la malla cuelga del anclaje por el holder",
+			wv.holder != null and wv.weapon_node != null \
+					and wv.holder.get_parent() == attach \
+					and wv.weapon_node.get_parent() == wv.holder)
+	_check("el anclaje se mueve con la guardia y no con el reposo (%.3f m)"
+			% attach.global_position.distance_to(rest_world),
+			attach.global_position.distance_to(rest_world) > 0.05)
+	var drift := attach.global_position.distance_to(hand_world)
+	_check("el anclaje sigue al hueso hand.R animado (deriva %.4f m)" % drift,
+			drift < 0.02)
+	var tip: Vector3 = wv.blade_tip_world()
 	_check("la punta de P1 en la arena queda a %.3f m" % tip.y, tip.y >= TIP_MIN_Y)
 	var enemies_ok: bool = not arena.enemy_units.is_empty()
 	for unit in arena.enemy_units:
