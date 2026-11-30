@@ -699,7 +699,7 @@ func _money_delta(node_id: String) -> int:
 func _check(ok: bool, label: String) -> void:
 	checks += 1
 	if ok:
-		print("  ok  " + label)
+		print("  [OK] " + label)
 	else:
 		failures += 1
 		print("  FALLO  " + label)
