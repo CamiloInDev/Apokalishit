@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 55 suites de test (8.057 checks) | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 56 suites de test (8.140 checks) | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -477,6 +477,7 @@ el juego.
 | 2026-11-29 | **Armaduras propias** (carril CD): 37 piezas × 3 calidades, ropa × 6 facciones y 3 cuerpos, ≤492 tris; 1.823 + 609 checks |
 | 2026-11-30 | **Armadura visible** (carril CF): slot → huesos, cuerpo por complexión y ocultación del `M0_Body`; 150 checks; el render monta el arma equipada (+22) |
 | 2026-11-30 | **Prótesis instalables** (CE): tecla `9`, reglas del motor, consumo del ítem y guardado; 180 checks; `origins.json` corregido |
+| 2026-11-30 | **Pose de guardia** (CG): mano a 1,10 m, hoja a 34,8°, punta a 1,72 m y 1,22 m por delante; arena, plaza y campamento la usan; 83 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
