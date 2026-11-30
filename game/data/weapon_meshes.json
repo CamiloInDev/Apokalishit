@@ -132,8 +132,8 @@
    "file": "weapon_machete_peinilla.glb",
    "total_length_m": 0.64,
    "blade_length_m": 0.5,
-   "blade_width_m": 0.064,
-   "tris": 164,
+   "blade_width_m": 0.066,
+   "tris": 196,
    "grip_offset": [
     0.0,
     0.07,
@@ -178,7 +178,7 @@
     "M0_Steel",
     "M0_Edge"
    ],
-   "notes": "Machete colombiano: hoja de 50 cm y 6.4 cm, cachas de madera"
+   "notes": "Machete colombiano: 50 cm de hoja, vientre de 6.6 cm al 75 %, lomo casi recto y punta roma"
   },
   {
    "id": "cuchillo",

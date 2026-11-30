@@ -11,7 +11,7 @@
 |---|---|---|---|---|---|---|
 | `katana` | espada | **1.246 m** | 0.968 m | 4.5 cm | **152** | `weapon_katana.glb` |
 | `espada_recta` | espada | 1.078 m | 0.897 m | 4.8 cm | 176 | `weapon_espada_recta.glb` |
-| `machete_peinilla` | machete | 0.640 m | 0.500 m | **6.4 cm** | 164 | `weapon_machete_peinilla.glb` |
+| `machete_peinilla` | machete | 0.640 m | 0.500 m | **6.6 cm** | 196 | `weapon_machete_peinilla.glb` |
 | `cuchillo` | cuchillo | 0.298 m | 0.190 m | 3.0 cm | 132 | `weapon_cuchillo.glb` |
 | `navaja` | plegable | 0.220 m | 0.102 m | 1.8 cm | 124 | `weapon_navaja.glb` |
 | `maza` | contundente | 0.600 m | — | 7.6 cm (cabeza) | 136 | `weapon_maza.glb` |
@@ -90,9 +90,13 @@ los 0.118 m de las cachas.
 - **espada_recta** — hoja recta de 0.90 m y 4.8 cm, sección de bisel plano con
   lomo grueso, guarda en cruz de 15 cm y pomo. Proporción de espada de una mano.
 - **machete_peinilla** — la pieza colombiana que faltaba: **0.50 m de hoja y
-  6.4 cm de ancho** (relación 7.8, la de un machete, no la de un cuchillo
-  grande), panza curva, punta que sube hacia el lomo, cachas de madera de 13 cm y
-  virola de acero.
+  6.6 cm de ancho máximo** (relación 7.6), pero con forma de peinilla y no de
+  cuchillo grande: el **vientre** (la masa) cae al **75 %** de la hoja, el filo
+  sube en línea suave desde z=+0.025 hasta +0.055, el **lomo va casi recto**
+  hasta 3/4 y solo se curva al final (+5.4 cm) para encontrarse con el filo, y
+  la **punta es roma** (1.2 cm de frente, sobre el filo, sin simetría de lanza).
+  El eje recorre **4.6 cm** en z: curva suave, no sable. Cachas de madera de
+  13 cm y virola de acero.
 - **cuchillo** — hoja de 19 cm y 3 cm con punta caída, mango de madera y
   virola. Es el arma de la mochila, no de la mano en el combate.
 - **navaja** — plegable: cachas de 12 cm con pasador de latón y hoja de 10.2 cm
@@ -117,8 +121,11 @@ una nota quemada (nombre, largo y tris):
 | `3/4` | perspectiva encuadrada al arma: volumen, filo y guarda. |
 | `punta` | macro del último tramo: punta, bisel y lomo. |
 
-La navaja lleva un cuarto panel **`plegada`**: la hoja girada 166° en la
-bisagra, que demuestra que el pivote está donde dice el JSON.
+La navaja lleva un cuarto panel **`plegada`**: la hoja girada **180° sobre el
+eje de la bisagra** y separada 1.4 cm en X (el grueso de las cachas), de modo
+que queda **paralela a la empuñadura y apoyada en su cara**. Eso demuestra que
+el pivote está donde dice el JSON: si estuviera en otro sitio, la hoja no
+cerraría sobre las cachas.
 
 ![katana](armas/weapon_katana_hoja.png)
 
@@ -150,19 +157,24 @@ cualquier tipo sin malla cae a `meta.default_mesh` (`katana`).
 
 ## 7. Validación
 
-**`scripts/validate_weapon_meshes.py`** (stdlib, 438 checks, exit 0/1) abre cada
+**`scripts/validate_weapon_meshes.py`** (stdlib, 450 checks, exit 0/1) abre cada
 GLB y lo mide: cabecera `glTF` v2, sin texturas, triángulos del GLB iguales a
 los declarados y ≤300, AABB en Y igual al largo declarado (±2 cm), origen en la
-empunadura, punta en +Y, filo en +Z, medidas dentro de rango por arma, nodos de
-la navaja con su pivote y el cruce completo con `weapons.json`. También comprueba
-que no haya nombres de marcas ni del juego de origen en ids, ficheros ni piezas.
+empunadura, punta en +Y, medidas dentro de rango por arma, nodos de la navaja
+con su pivote y el cruce completo con `weapons.json`. También comprueba que no
+haya nombres de marcas ni del juego de origen en ids, ficheros ni piezas.
 
 El **filo en +Z no se puede probar con el AABB**, así que se mide la sección del
 primer anillo de la hoja: en el filo el bisel es largo (el vértice está a 17 mm
 de sus vecinos en la katana) y en el lomo la cara es corta (4 mm). Si alguien
 gira la hoja, la relación se invierte y el validador falla.
 
-**`game/scripts/test_weapon_meshes.gd`** (147 checks) hace lo mismo desde Godot,
+La **forma de la peinilla** también se mide, sobre los anillos de la hoja: el
+ancho máximo tiene que ser el declarado (6.6 cm), el vientre tiene que caer al
+**68–82 %** de la hoja y el eje solo puede desviarse **3–5 cm** del recto
+(hoy 4.6 cm). Así una hoja que vuelva a parecer un cuchillo recto no pasa.
+
+**`game/scripts/test_weapon_meshes.gd`** (152 checks) hace lo mismo desde Godot,
 que es lo que de verdad consume el juego: carga cada GLB como `PackedScene`,
 calcula el AABB con las transformaciones de nodo, cuenta triángulos, comprueba
 que los materiales son `M0_*` sin textura (`albedo_texture == null`), que la

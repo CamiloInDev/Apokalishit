@@ -162,13 +162,15 @@ func _una_arma(arma: Dictionary) -> void:
 
 	var largo_hoja := float(arma.get("blade_length_m", 0.0))
 	if largo_hoja > 0.0:
+		var ancho_max := _ancho_max(hojas)
+		_check("%s: ancho maximo de hoja %.3f m (declarado %.3f)"
+				% [wid, ancho_max, ancho],
+				_cerca(ancho_max, ancho, 0.01))
 		var banda := _anillo(hojas, "M0_Edge")
 		var ancho_z := banda.size.z
-		_check("%s: hoja plana: %.3f m de ancho en Z y %.3f m de grosor en X"
+		_check("%s: hoja plana: %.3f m de ancho en la base y %.3f m de grosor en X"
 				% [wid, ancho_z, banda.size.x],
-				banda.size.z > 0.004
-				and _cerca(ancho_z, ancho)
-				and banda.size.x < ancho_z * 0.5)
+				banda.size.z > 0.004 and banda.size.x < ancho_z * 0.5)
 		_check("%s: el filo mira a +Z (hoja en z %.3f..%.3f)"
 				% [wid, banda.position.z, banda.end.z],
 				banda.end.z > 0.40 * ancho_z)
@@ -304,6 +306,23 @@ func _anillo(hojas: Array, solo: String) -> AABB:
 		if p.y <= y0 + 0.0015:
 			anillo.append(p)
 	return _caja_de(anillo)
+
+
+func _ancho_max(hojas: Array) -> float:
+	"""Ancho de hoja mas grande de todos los anillos (el vientre)."""
+	var puntos := _vertices(hojas, "M0_Edge")
+	var bandas := {}
+	for p in puntos:
+		var clave := int(round(p.y * 1000.0))
+		if not bandas.has(clave):
+			bandas[clave] = [p.z, p.z]
+		else:
+			bandas[clave][0] = min(bandas[clave][0], p.z)
+			bandas[clave][1] = max(bandas[clave][1], p.z)
+	var ancho := 0.0
+	for v in bandas.values():
+		ancho = max(ancho, v[1] - v[0])
+	return ancho
 
 
 func _tope(hojas: Array) -> AABB:

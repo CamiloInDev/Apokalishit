@@ -274,14 +274,29 @@ def arma_peinilla(m):
         (0.126, 0.0262, 0.0208),
         (0.146, 0.0258, 0.0202),
     ], m["steel"], ch=0.006)
-    # 0.50 m de hoja, 6.4 cm de ancho maximo, curva suave hacia el filo
+    # Hoja de peinilla: lomo casi recto que se curva al final, filo con
+    # vientre a 3/4 y punta roma (sin punta de lanza). Cada anillo se define
+    # desde el EJE de la hoja (c, en z de Godot) y el ancho w; el lomo queda en
+    # c - w/2 y el filo en c + w/2. En Blender la seccion usa cy = -c porque el
+    # eje Y se espeja al exportar (el filo tiene que caer en +Z de Godot).
+    #   t=0.00  c=0.000  w=0.050   base, en la virola (filo en z=+0.025)
+    #   t=0.22  c=0.003  w=0.058
+    #   t=0.48  c=0.011  w=0.062
+    #   t=0.75  c=0.019  w=0.066   <- VIENTRE: 6.6 cm al 75 % (masa aqui)
+    #   t=0.87  c=0.026  w=0.060
+    #   t=0.94  c=0.032  w=0.046   el filo sigue casi recto (z=+0.055)
+    #   t=0.98  c=0.040  w=0.028   y el LOMO baja a su encuentro
+    #   t=1.00  c=0.046  w=0.012   punta roma de 1.2 cm, sobre el filo
+    # Lomo casi recto hasta 3/4 y curva al final; eje 4.6 cm, no sable.
     filas = [
-        (0.140, 0.058, 0.0028, 0.0000),
-        (0.250, 0.064, 0.0025, -0.0010),
-        (0.400, 0.064, 0.0022, -0.0030),
-        (0.520, 0.060, 0.0020, -0.0060),
-        (0.590, 0.048, 0.0018, -0.0110),   # la hoja sube hacia la punta
-        (0.640, 0.010, 0.0007, -0.0190),
+        (0.140, 0.050, 0.0028, 0.0000),
+        (0.250, 0.058, 0.0026, -0.0030),
+        (0.380, 0.062, 0.0024, -0.0110),
+        (0.515, 0.066, 0.0022, -0.0190),   # vientre (75 % de la hoja)
+        (0.575, 0.060, 0.0020, -0.0260),
+        (0.610, 0.046, 0.0016, -0.0320),
+        (0.628, 0.028, 0.0010, -0.0400),
+        (0.640, 0.012, 0.0006, -0.0460),   # punta roma
     ]
     objs = [cachas, virola, hoja("peinilla_hoja", filas, m["edge"], seccion_plana)]
     a_cota_cero(objs)
@@ -289,7 +304,7 @@ def arma_peinilla(m):
         "objetos": objs,
         "kind": "machete",
         "blade_length": 0.500,
-        "blade_width": 0.064,
+        "blade_width": 0.066,
         "grip_offset": 0.070,
         "grip_rotation": [-135.0, 0.0, 0.0],
         "partes": partes(
@@ -297,7 +312,8 @@ def arma_peinilla(m):
             ("virola", "ferrule", 0.126, None),
             ("cachas", "grip", 0.0, None),
         ),
-        "notes": "Machete colombiano: hoja de 50 cm y 6.4 cm, cachas de madera",
+        "notes": ("Machete colombiano: 50 cm de hoja, vientre de 6.6 cm al "
+                  "75 %, lomo casi recto y punta roma"),
     }
 
 

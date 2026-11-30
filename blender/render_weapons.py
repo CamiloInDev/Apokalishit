@@ -4,6 +4,10 @@ Uso:
     blender -b -P blender/render_weapons.py            (las 7 armas)
     blender -b -P blender/render_weapons.py -- --only katana,maza
 
+    BY_WEAPON_ZOOM=0.80 blender -b -P blender/render_weapons.py -- --only katana
+        acerca el panel de perfil (util para revisar una pieza de cerca); la
+        hoja que se guarda entonces NO esta a la escala de la familia.
+
 Lee `game/data/weapon_meshes.json`, importa cada GLB (`game/assets/models/
 weapons/`), monta una escena de estudio y renderiza TRES vistas por arma:
 
@@ -12,6 +16,10 @@ weapons/`), monta una escena de estudio y renderiza TRES vistas por arma:
              la escala. El filo mira a la derecha.
     3/4      perspectiva encuadrada al arma: se ve el volumen y el filo.
     punta    macro del ultimo tramo: punta, bisel y lomo.
+
+La navaja plegable lleva un cuarto panel `plegada`: la hoja girada 180 grados
+sobre la bisagra (y sacada 1.4 cm en X) para que se apoye en la cara de las
+cachas y se vea que el pivote es el correcto.
 
 Las tres vistas se pegan en una sola PNG (numpy, que viene con Blender) con
 una nota quemada en cada panel (nombre, largo y tris):
@@ -40,6 +48,8 @@ PI = math.pi
 ALTO_PANEL = 840
 ANCHO_PANEL = 620
 ESCALA_PERFIL = 1.45      # metros de alto de la vista de perfil (fija)
+# BY_WEAPON_ZOOM=0.8 renderiza el perfil mas cerca (solo para revisar una pieza)
+ESCALA_PERFIL = float(os.environ.get("BY_WEAPON_ZOOM", ESCALA_PERFIL))
 
 
 # --------------------------------------------------------------------------
@@ -258,7 +268,11 @@ def panel_tres_cuartos(glb, nota, archivo, plegar=False):
         for o in bpy.data.objects:
             if o.name.split(".")[0] == "hoja":
                 o.rotation_mode = "XYZ"
-                o.rotation_euler = (math.radians(-166.0), 0.0, 0.0)
+                # 180 grados sobre el eje de la bisagra: la hoja queda paralela
+                # a las cachas. Se separa 1.4 cm en X (el grueso de la cacha)
+                # para que se apoye en su cara y se vea plegada, no atravesada.
+                o.rotation_euler = (math.radians(180.0), 0.0, 0.0)
+                o.location.x = 0.014
         bpy.context.view_layer.update()
     lo, hi = caja(objs)
     centro = (lo + hi) * 0.5

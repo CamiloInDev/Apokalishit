@@ -61,7 +61,8 @@ SPECS = {
                          width=(0.042, 0.060), tris=(120, 200)),
     "machete_peinilla": dict(kind="machete", total=(0.58, 0.70),
                               blade=(0.45, 0.55), width=(0.050, 0.070),
-                              tris=(120, 200)),
+                              tris=(120, 200), belly=(0.68, 0.82),
+                              curve=(0.030, 0.050)),
     "cuchillo": dict(kind="knife", total=(0.22, 0.32), blade=(0.15, 0.22),
                      width=(0.025, 0.040), tris=(80, 160)),
     "navaja": dict(kind="folding", total=(0.18, 0.26), blade=(0.09, 0.11),
@@ -246,12 +247,34 @@ def read_vec3(js: dict, binc: bytes | None, idx: int, matriz=None):
     return out
 
 
+def _anillos(puntos, tol=0.0015):
+    """Agrupa los vertices de la hoja en anillos por su altura Y."""
+    orden = sorted(puntos, key=lambda p: p[1])
+    grupos = [[orden[0]]]
+    for p in orden[1:]:
+        if abs(p[1] - grupos[-1][-1][1]) <= tol:
+            grupos[-1].append(p)
+        else:
+            grupos.append([p])
+    out = []
+    for pts in grupos:
+        zs = [q[2] for q in pts]
+        out.append({"y": sum(q[1] for q in pts) / len(pts),
+                    "w": max(zs) - min(zs),
+                    "zc": (max(zs) + min(zs)) / 2.0,
+                    "zmin": min(zs), "zmax": max(zs), "pts": pts})
+    return out
+
+
 def check_filo(js, binc, v: "Validator", etiqueta: str, ancho: float,
-               largo_hoja: float) -> None:
-    """El filo va hacia +Z. En el anillo de la base de la hoja se compara la
-    punta del filo con la del lomo: el filo es un bisel largo (su vertice esta
-    lejos de los demas) y el lomo es una cara corta (su vertice esta pegado a
-    los hombros). Si la hoja se da la vuelta, la relacion se invierte."""
+               largo_hoja: float, spec: dict) -> None:
+    """Forma de la hoja medida sobre los vertices del filo (material M0_Edge):
+
+      * el filo va hacia +Z (bisel largo frente a la cara corta del lomo);
+      * el ancho maximo de los anillos es el declarado;
+      * si el arma lo pide (`belly`), el vientre cae en esa banda;
+      * si el arma lo pide (`curve`), el eje se desvia esa cantidad del recto.
+    """
     if largo_hoja <= 0.0:
         return
     nombres = [m.get("name", "") for m in js.get("materials", [])]
@@ -268,26 +291,43 @@ def check_filo(js, binc, v: "Validator", etiqueta: str, ancho: float,
     unicos = {}
     for p in puntos:
         unicos[(round(p[0], 6), round(p[1], 6), round(p[2], 6))] = p
-    unicos = list(unicos.values())
-    base = min(p[1] for p in unicos)
-    anillo = [p for p in unicos if p[1] <= base + 0.0006]
-    if len(anillo) < 4:
-        anillo = [p for p in unicos if p[1] <= base + 0.03]
-    if not v.ok(len(anillo) >= 4, "%s anillo de la base incompleto" % etiqueta):
+    anillos = _anillos(list(unicos.values()))
+    if not v.ok(len(anillos) >= 4, "%s anillos de hoja insuficientes" % etiqueta):
+        return
+    base = anillos[0]
+    if not v.ok(base["w"] > 0.004, "%s anillo de la base degenerado" % etiqueta):
         return
 
-    def vecino(p):
-        return min(math.dist(p, q) for q in anillo if q is not p)
-
-    filo = max(anillo, key=lambda p: p[2])
-    lomo = min(anillo, key=lambda p: p[2])
-    d_filo = vecino(filo)
-    d_lomo = vecino(lomo)
-    v.ok(filo[2] > 0.40 * ancho,
-         "%s el filo no llega a +Z (max z del anillo=%.4f)" % (etiqueta, filo[2]))
-    v.ok(d_filo > 0.20 * ancho and d_filo > 1.6 * d_lomo,
+    # el filo es un bisel largo y el lomo una cara corta: se compara la
+    # distancia de cada vertice extremo a sus vecinos del mismo anillo
+    filo_p = max(base["pts"], key=lambda p: p[2])
+    lomo_p = min(base["pts"], key=lambda p: p[2])
+    d_filo = min(math.dist(filo_p, q) for q in base["pts"] if q is not filo_p)
+    d_lomo = min(math.dist(lomo_p, q) for q in base["pts"] if q is not lomo_p)
+    v.ok(filo_p[2] > 0.40 * base["w"],
+         "%s el filo no llega a +Z (max z del anillo=%.4f)"
+         % (etiqueta, filo_p[2]))
+    v.ok(d_filo > 0.20 * base["w"] and d_filo > 1.6 * d_lomo,
          "%s el filo no mira a +Z (bisel del filo %.1f mm vs lomo %.1f mm)"
          % (etiqueta, d_filo * 1000.0, d_lomo * 1000.0))
+
+    # --- ancho maximo y vientre ---
+    gordo = max(anillos, key=lambda r: r["w"])
+    v.ok(abs(gordo["w"] - ancho) <= 0.006,
+         "%s ancho maximo %.3f m != declarado %.3f" % (etiqueta, gordo["w"], ancho))
+    if "belly" in spec:
+        frac = (gordo["y"] - base["y"]) / largo_hoja
+        v.ok(spec["belly"][0] <= frac <= spec["belly"][1],
+             "%s el vientre cae al %.0f %% de la hoja (se pide %.0f-%.0f %%)"
+             % (etiqueta, frac * 100.0, spec["belly"][0] * 100.0,
+                spec["belly"][1] * 100.0))
+
+    # --- curvatura del eje (centro de cada anillo) ---
+    if "curve" in spec:
+        desvio = max(abs(r["zc"] - base["zc"]) for r in anillos)
+        v.ok(spec["curve"][0] <= desvio <= spec["curve"][1],
+             "%s el eje de la hoja se desvia %.3f m (se pide %.2f-%.2f)"
+             % (etiqueta, desvio, spec["curve"][0], spec["curve"][1]))
 
 
 def triangles_gltf(js: dict) -> int:
@@ -444,7 +484,7 @@ def validate(doc, weapons_doc, v: Validator, mesh_dir: Path) -> None:
         v.ok(hi[2] > 0.004,
              "%s el AABB no tiene ancho en Z (z %.3f..%.3f)" % (etiqueta, lo[2], hi[2]))
         check_filo(js, binc, v, etiqueta, arma["blade_width_m"],
-                   arma["blade_length_m"])
+                   arma["blade_length_m"], spec)
 
         # --- navaja: nodos y pivote ---
         if wid == "navaja":
