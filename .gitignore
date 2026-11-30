@@ -50,3 +50,9 @@ blender/*.blend2
 # renders del maniqui (se regeneran con make_m0_mannequin.py --renders)
 blender/renders/
 
+
+# Assets que NO se pueden redistribuir (Mixamo, Sonniss, packs de pago):
+assets_local/
+
+# Entradas de IA o material de referencia sin decidir (no se publica por defecto):
+assets_in/
