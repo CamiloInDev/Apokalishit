@@ -66,7 +66,7 @@ texturas, sonidos ni código de Kenshi en el juego.
 | Gradas de arma | ✅ 10 fabricantes y 29 modelos/materiales con mods de precio/peso/daño | `game/data/weapon_grades.json`, `docs/m1-grades.md` |
 | Instancias de arma | ✅ tipo × fabricante × modelo, 99 checks; `Damage` las consume | `game/scripts/equipment.gd`, `docs/m1-instancias.md` |
 | Símbolos de funciones | ⚠️ 771 candidatos de 7.630 (headers = build 1.0.68) | `re/kenshi/dumps/symbols.csv` |
-| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 51 suites de test (7.029 checks) | `game/` |
+| Godot M0 (feel) | ✅ máquina de estados + selector + arena + 54 suites de test (7.857 checks) | `game/` |
 | Rig procedural | ✅ articulado por cajas (hombro-codo-mano) | `game/scripts/arena.gd` |
 | Modelo low-poly propio | ✅ maniquí v2: 1.848 tris, 20 huesos, ropa y katana real de 1.246 m (152 tris) | `blender/make_m0_mannequin.py` → `game/assets/models/m0_mannequin.glb` |
 | Retiming a los tiempos medidos | ✅ `Retimer` + clip retimeado + 40 tests | `game/scripts/retiming.gd`, `swing_clip.gd` |
@@ -471,6 +471,10 @@ el juego.
 | 2026-11-29 | **Ciclo de caminar** (carril BX): IK de 2 huesos, 0,1 mm de deriva, 100 % de apoyo, bucle 0,000° y andar/correr; 138 checks |
 | 2026-11-29 | **Armas propias** (carril BY): 7 mallas en Blender con medidas y validador de forma (450 checks); peinilla curva con vientre a 3/4 y punta roma |
 | 2026-11-29 | **Arma visible** (carril CA): lo equipado se empuña de verdad, se oculta la katana fija y se suelta si amputan el brazo; 169 checks |
+| 2026-11-29 | **Inventario de mods** (carril CC): 75 mods, 394 mallas medidas, 42 esqueletos y 2.579 clips indexados; 34.104 checks |
+| 2026-11-29 | **Integración** (carril CE): matriz de 44 mecánicas; tiendas reales (872 refs), diálogo con estado (18 condiciones) y reputación en encuentros; 130 checks |
+| 2026-11-29 | **Plaza jugable** (carril CB): Quebrada Verde 64×64 m con kit CC0 normalizado, 3 NPCs y encuentro; 89 checks |
+| 2026-11-29 | **Armaduras propias** (carril CD): 37 piezas × 3 calidades, ropa × 6 facciones y 3 cuerpos, ≤492 tris; 1.823 + 609 checks |
 | 2026-11-29 | **Skills/atributos** (carril G): 33 skills en 13 familias, 51 plantillas `STATS`, 54 razas y 647 personajes; rango real 0–3000 con outliers marcados (no se recortan); el juego aún no los consume |
 
 ## 13. Handoff — cerrar y retomar
