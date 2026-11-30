@@ -35,6 +35,7 @@ const ECON := preload("res://scripts/economy.gd")
 const F := preload("res://scripts/fighter.gd")
 const FP := preload("res://scripts/faction_profile.gd")
 const TEXT := preload("res://scripts/text_pack.gd")
+const PROG := preload("res://scripts/progression.gd")
 
 ## Relación de facción con la que se compra y se vende: la plaza NO tiene facción
 ## de P1 modelada, así que se usa 0 (neutro) en vez de inventar una.
@@ -258,7 +259,10 @@ static func treat(run) -> Dictionary:
 			return res
 		res["consumed"] = 1
 		res["item_id"] = BANDAGE_ID
-		run.log("venda: sangrado detenido")
+		var xp: Dictionary = PROG.award(run, fighter, "treat")
+		res["levelups"] = xp.get("levelups", [])
+		run.log("venda: sangrado detenido%s" % [
+				"" if String(xp.get("text", "")) == "" else " · " + String(xp["text"])])
 		return res
 	var part: String = fighter.worst_damaged_part()
 	if part == "":
@@ -272,7 +276,11 @@ static func treat(run) -> Dictionary:
 		return res2
 	res2["consumed"] = 1
 	res2["item_id"] = MEDKIT_ID
-	run.log("botiquín en %s: +%.1f" % [part, float(res2.get("healed", 0.0))])
+	# Curar sube `medic` (progresión por uso, carril BU).
+	var xp: Dictionary = PROG.award(run, fighter, "treat")
+	res2["levelups"] = xp.get("levelups", [])
+	run.log("botiquín en %s: +%.1f%s" % [part, float(res2.get("healed", 0.0)),
+			"" if String(xp.get("text", "")) == "" else " · " + String(xp["text"])])
 	return res2
 
 
@@ -396,6 +404,11 @@ static func _recruit_line(faction: String, run) -> String:
 # --- Combate -----------------------------------------------------------------
 
 ## Qué llevar a la arena y con qué enemigo. No toca la partida.
+##
+## Carril BU: si hay un encuentro de viaje pendiente (`run.pending_encounter`),
+## la facción del DESTINO manda (doctrina + arma + voz) y la escuadra sale del
+## árbitro para ese pueblo. Sin encuentro, manda la facción del origen
+## (`first_fight.faction`) con la escala de siempre por día.
 static func battle_setup(run) -> Dictionary:
 	var entry: Dictionary = run.active_member()
 	var fighter = run.p1()
@@ -426,6 +439,34 @@ static func battle_setup(run) -> Dictionary:
 			continue
 		reserves.append({"slot": String(member.get("slot", "")),
 				"name": String(member.get("name", "?"))})
+
+	# Facción enemiga: destino si hay encuentro, origen si no.
+	var theme := String((fight as Dictionary).get("faction", ""))
+	var measured := String(FP.measured_faction(theme).get("id", ""))
+	var role := "default"
+	var seed_value := int(run.seed) + int(run.day) * RUN.SEED_STEP
+	var loot_tier := ""
+	var encounter: Dictionary = run.pending_encounter
+	if not encounter.is_empty():
+		theme = String(encounter.get("theme_faction", theme))
+		measured = String(encounter.get("measured_faction", measured))
+		var squad = encounter.get("squad", {})
+		if squad is Dictionary and not (squad as Dictionary).is_empty():
+			role = String((squad as Dictionary).get("role", "default"))
+			seed_value = int((squad as Dictionary).get("seed", seed_value))
+			enemies = clampi(int((squad as Dictionary).get("size", enemies)), 1,
+					ENEMY_COUNT_MAX)
+			var squad_faction := String((squad as Dictionary).get("faction", ""))
+			if squad_faction != "":
+				measured = squad_faction
+		loot_tier = String(encounter.get("loot_tier", ""))
+		label = "Encuentro en %s" % String(encounter.get("name",
+				encounter.get("town", "")))
+	if loot_tier == "":
+		loot_tier = "low"
+	if theme != "" and measured == "":
+		measured = theme
+
 	return {
 		"ok": true,
 		"label": label,
@@ -433,13 +474,19 @@ static func battle_setup(run) -> Dictionary:
 		"enemy_quality": quality,
 		"enemy_preset": enemy_preset,
 		"enemies": enemies,
-		"enemy_faction": String((fight as Dictionary).get("faction", "")),
+		"enemy_faction": theme,
+		"enemy_measured": measured,
+		"enemy_role": role,
+		"enemy_seed": seed_value,
+		"loot_tier": loot_tier,
+		"encounter": not encounter.is_empty(),
 		"p1": {
 			"name": String(entry.get("name", "P1")),
 			"gear": fighter.serialize(),
 			"combat": fighter.serialize_combat(),
 			"preset": String(entry.get("stat_preset", "")),
 			"faction": String(entry.get("faction", "")),
+			"skills": fighter.skills.duplicate(true),
 		},
 		"reserves": reserves,
 	}
@@ -449,14 +496,15 @@ static func battle_setup(run) -> Dictionary:
 ## pelea, deja las heridas (ya viven en el `Fighter`), sube el día y descansa la
 ## noche. Si el activo murió, cierra la partida y NO descansa.
 ##
-## `outcome`: "victoria" | "derrota". Devuelve
+## `outcome`: "victoria" | "derrota". `stats` es `arena.combat_stats` (carril
+## BU): con él se reparte el XP de la pelea por uso. Devuelve
 ## `{ok, outcome, day_before, day_after, loot, loot_value, wounds, died, over,
-## rested, error}`.
-static func finish_battle(run, outcome := "victoria") -> Dictionary:
+## rested, gains, levelups, text, error}`.
+static func finish_battle(run, outcome := "victoria", stats := {}) -> Dictionary:
 	var out := {"ok": false, "outcome": outcome, "day_before": int(run.day),
 			"day_after": int(run.day), "loot": {}, "loot_value": 0,
 			"wounds": {}, "died": false, "over": bool(run.over), "rested": {},
-			"error": ""}
+			"gains": {}, "levelups": [], "text": "", "error": ""}
 	if run.over:
 		out["error"] = "la partida ya terminó"
 		return out
@@ -474,6 +522,8 @@ static func finish_battle(run, outcome := "victoria") -> Dictionary:
 		fighter.inventory.clear()
 	out["loot"] = moved
 	out["loot_value"] = _loot_value(moved)
+	# El encuentro de viaje se consume con la pelea (haya ido como haya ido).
+	run.pending_encounter = {}
 
 	run.battles += 1
 	if String(outcome) == "victoria":
@@ -489,12 +539,21 @@ static func finish_battle(run, outcome := "victoria") -> Dictionary:
 		out["died"] = true
 		out["over"] = true
 		out["wounds"] = _wounds(fighter)
+		run.last_gains = []
 		run.last_fight = {"outcome": String(outcome), "day": int(run.day),
 				"loot": moved, "wounds": out["wounds"], "died": true}
 		run.log("P1 murió el día %d" % int(run.day))
 		out["ok"] = true
 		return out
 
+	# Progresión por uso (carril BU): el XP se gana en la pelea; un muerto no
+	# aprende nada. Se reparte al activo que quedó en pie.
+	var gains := PROG.award_battle(run, fighter, stats if stats is Dictionary else {},
+			String(outcome))
+	out["gains"] = gains.get("gains", {})
+	out["levelups"] = gains.get("levelups", [])
+	out["text"] = String(gains.get("text", ""))
+	run.last_gains = (out["levelups"] as Array).duplicate(true)
 	out["wounds"] = _wounds(fighter)
 	var purse := PURSE_WIN if String(outcome) == "victoria" else PURSE_LOSS
 	run.money += purse
@@ -506,8 +565,9 @@ static func finish_battle(run, outcome := "victoria") -> Dictionary:
 	var health := "?"
 	if fighter != null:
 		health = "%.0f%%" % (100.0 * float(fighter.hp) / maxf(1.0, float(fighter.max_hp)))
-	run.log("%s · vida %s · bolsa $%d · botín %s" % [String(outcome), health, purse,
-			str(moved)])
+	run.log("%s · vida %s · bolsa $%d · botín %s%s" % [String(outcome), health,
+			purse, str(moved), "" if String(out["text"]) == ""
+			else " · subió " + String(out["text"])])
 	out["rested"] = rest(run, 1)
 	out["over"] = bool(run.over)
 	out["ok"] = true

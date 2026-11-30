@@ -28,10 +28,19 @@ extends RefCounted
 ##   - el inventario es del campamento (sin peso máximo: Kenshi lo tiene, no
 ##     está en el volcado);
 ##   - no hay movimiento libre ni mundo: el bucle es campamento <-> arena.
+##
+## CARRIL BU (progresión + viaje), CLAVES NUEVAS SIN SUBIR LA VERSIÓN:
+##   - cada entrada del roster lleva `skills` (`skill -> xp acumulado`, ver
+##     `progression.gd`); un `run_v1` anterior no lo trae y se carga con la
+##     plantilla del preset (la ausencia es válida, no hay migración);
+##   - el sobre añade `home_town`, `current_town`, `trips`, `last_travel` y
+##     `pending_encounter` (opcionales, validados si vienen). `run_v1` sigue
+##     siendo el nombre: los dos carriles escriben el mismo esquema.
 
 const ORIGINS := preload("res://scripts/origins.gd")
 const F := preload("res://scripts/fighter.gd")
 const GS := preload("res://scripts/game_state.gd")
+const PROG := preload("res://scripts/progression.gd")
 
 ## Versión del sobre de la partida. El bloque de cada luchador tiene la suya
 ## (`GameState.VERSION` = 2); son independientes.
@@ -47,6 +56,11 @@ const MAX_HP := F.PROVISIONAL_MAX_HP
 ## Semilla 0 = partida no reproducible (se sortea al crear).
 const SEED_STEP := 17
 const LOG_CAP := 40
+## Ancla medida del campamento (carril BU): colocación real de
+## `world_positions.json` que hace de "La Pausa" para las distancias. Es una
+## DECISIÓN DE DISEÑO (un puesto de trueque en un cruce de caminos); las
+## coordenadas y los pueblos vecinos sí son medidos (`docs/m3-viaje.md`).
+const HOME_TOWN := "trade_outpost"
 
 ## Partida que viaja entre escenas (`new_run` -> `camp`) sin tocar
 ## `project.godot` (no hay autoload). `camp` la consume y la pone a `null`.
@@ -72,11 +86,24 @@ var reputation: Dictionary = {}
 ## Inventario COMPARTIDO del campamento: `id -> cantidad` (enteros >= 1).
 var inventory: Dictionary = {}
 var prosthetics: Array = []
-## `[{slot, name, role, faction, stat_preset, day_joined, paid, fighter}]`.
-## El activo es siempre `roster[0]` y su slot es `p1`.
+## `[{slot, name, role, faction, stat_preset, day_joined, paid, skills, fighter}]`.
+## El activo es siempre `roster[0]` y su slot es `p1`. `skills` es el XP
+## acumulado por uso (`skill -> xp`), persistido (carril BU).
 var roster: Array = []
 var log_lines: Array = []
 var last_fight: Dictionary = {}
+## --- Viaje (carril BU) -------------------------------------------------------
+## Pueblo medido donde está acampada la partida (`HOME_TOWN` al empezar).
+var home_town := HOME_TOWN
+var current_town := HOME_TOWN
+## Viajes hechos (entra en la semilla de los encuentros).
+var trips := 0
+## Resumen del último viaje (`Travel.travel_to`), para el HUD.
+var last_travel: Dictionary = {}
+## Encuentro pendiente de pelear (`Travel`): facción, escuadra y botín.
+var pending_encounter: Dictionary = {}
+## Subidas de la última pelea (`[{skill, from, to}]`), para el HUD. No se guarda.
+var last_gains: Array = []
 
 
 # --- Creación ----------------------------------------------------------------
@@ -120,6 +147,7 @@ static func create(origin_id: String, p_seed := 0) -> RunState:
 		"stat_preset": preset,
 		"day_joined": 1,
 		"paid": 0,
+		"skills": {},
 		"fighter": fighter,
 	})
 	run.log("día 1 · empieza «%s» (%s)" % [String(run.origin.get("name", "")),
@@ -223,6 +251,7 @@ func add_member(fighter, name: String, role: String, faction: String,
 		"stat_preset": preset,
 		"day_joined": day,
 		"paid": int(paid),
+		"skills": {},
 		"fighter": fighter,
 	})
 	return {"ok": true, "slot": slot}
@@ -419,6 +448,7 @@ func serialize_shell() -> Dictionary:
 			"stat_preset": String(entry.get("stat_preset", "")),
 			"day_joined": int(entry.get("day_joined", 1)),
 			"paid": int(entry.get("paid", 0)),
+			"skills": (entry.get("skills", {}) as Dictionary).duplicate(true),
 		})
 	return {
 		"version": VERSION,
@@ -437,6 +467,11 @@ func serialize_shell() -> Dictionary:
 		"reputation": reputation.duplicate(true),
 		"inventory": inventory.duplicate(true),
 		"prosthetics": prosthetics.duplicate(true),
+		"home_town": home_town,
+		"current_town": current_town,
+		"trips": trips,
+		"last_travel": last_travel.duplicate(true),
+		"pending_encounter": pending_encounter.duplicate(true),
 		"roster": members,
 		"log": log_lines.duplicate(),
 		"last_fight": last_fight.duplicate(true),
@@ -502,7 +537,7 @@ static func load_run(path := DEFAULT_PATH) -> Dictionary:
 			return out
 		if not bool(res.get("fighter_ok", true)) or not bool(res.get("combat_ok", true)):
 			warnings.append("slot %s: se descartó equipo/condición inválida" % slot)
-		temp.append({
+		var member_entry := {
 			"slot": slot,
 			"name": String(member.get("name", "?")),
 			"role": String(member.get("role", "")),
@@ -510,8 +545,15 @@ static func load_run(path := DEFAULT_PATH) -> Dictionary:
 			"stat_preset": preset,
 			"day_joined": int(member.get("day_joined", 1)),
 			"paid": int(member.get("paid", 0)),
+			"skills": (member.get("skills", {}) as Dictionary).duplicate(true),
 			"fighter": fighter,
-		})
+		}
+		# Progresión por uso (carril BU): el bloque `skills` de la entrada manda
+		# sobre la plantilla. Sin bloque (guardado viejo) queda la plantilla.
+		var applied := PROG.apply_levels(member_entry, fighter)
+		if applied > 0 and applied < (member_entry["skills"] as Dictionary).size():
+			warnings.append("slot %s: se descartaron skills desconocidas" % slot)
+		temp.append(member_entry)
 		index += 1
 
 	# Commit: ya está todo validado y cargado.
@@ -535,6 +577,12 @@ static func load_run(path := DEFAULT_PATH) -> Dictionary:
 	run.reputation = (shell.get("reputation", {}) as Dictionary).duplicate(true)
 	run.inventory = (shell.get("inventory", {}) as Dictionary).duplicate(true)
 	run.prosthetics = (shell.get("prosthetics", []) as Array).duplicate(true)
+	run.home_town = String(shell.get("home_town", HOME_TOWN))
+	run.current_town = String(shell.get("current_town", run.home_town))
+	run.trips = int(shell.get("trips", 0))
+	run.last_travel = (shell.get("last_travel", {}) as Dictionary).duplicate(true)
+	run.pending_encounter = (shell.get("pending_encounter", {}) as Dictionary) \
+			.duplicate(true)
 	run.roster = temp
 	run.log_lines = (shell.get("log", []) as Array).duplicate()
 	run.last_fight = (shell.get("last_fight", {}) as Dictionary).duplicate(true)
@@ -652,6 +700,25 @@ static func _validate_shell(shell: Dictionary) -> Dictionary:
 			bad["message"] = "prótesis sin id"
 			return bad
 
+	# Viaje y progresión (carril BU): CLAVES OPCIONALES. Un `run_v1` anterior
+	# al carril no las trae y se carga igual (sin viaje y sin XP); si vienen, se
+	# validan. No se sube la versión del sobre: la ausencia es válida.
+	for key in ["home_town", "current_town"]:
+		if shell.has(key) and not (shell.get(key) is String):
+			bad["error"] = "viaje"
+			bad["message"] = "%s no es texto" % key
+			return bad
+	if shell.has("trips"):
+		if not _is_int(shell.get("trips")) or int(shell["trips"]) < 0:
+			bad["error"] = "viaje"
+			bad["message"] = "trips no es un entero >= 0"
+			return bad
+	for key in ["last_travel", "pending_encounter"]:
+		if shell.has(key) and not (shell.get(key) is Dictionary):
+			bad["error"] = "viaje"
+			bad["message"] = "%s no es un objeto" % key
+			return bad
+
 	var roster = shell.get("roster", [])
 	if not (roster is Array) or (roster as Array).is_empty():
 		bad["error"] = "roster"
@@ -687,6 +754,23 @@ static func _validate_shell(shell: Dictionary) -> Dictionary:
 			if not _is_int((entry as Dictionary).get(key, null)):
 				bad["error"] = "roster"
 				bad["message"] = "roster[%d].%s no es entero" % [i, key]
+				return bad
+		var skills = (entry as Dictionary).get("skills", {})
+		if not (skills is Dictionary):
+			bad["error"] = "roster"
+			bad["message"] = "roster[%d].skills no es un objeto" % i
+			return bad
+		for skill_id in skills:
+			if not PROG.has_skill(String(skill_id)):
+				warnings.append("roster[%d].skills: skill desconocida %s" % [i,
+						String(skill_id)])
+				continue
+			var total = (skills as Dictionary)[skill_id]
+			if not (total is int or total is float) or not is_finite(float(total)) \
+					or float(total) < 0.0:
+				bad["error"] = "roster"
+				bad["message"] = "roster[%d].skills.%s no es un XP válido" % [i,
+						String(skill_id)]
 				return bad
 	if not seen.has(ACTIVE_SLOT):
 		bad["error"] = "roster"

@@ -15,7 +15,12 @@ extends Node3D
 ##   tecla 4  RECLUTAR (NPC neutral del tema; paga y entra al roster)
 ##   tecla 5  PELEAR (lanza `arena_model.tscn` con tu equipo y tu condición)
 ##   tecla 6  GUARDAR   ·   tecla 7  CARGAR
+##   tecla 8  VIAJAR (4..6 destinos medidos; gasta días y tira encuentro)
 ##   ESC      salir (o cerrar el modo abierto)
+##
+## Carril BU: la pelea da XP por uso (`progression.gd`) y la facción del destino
+## (o del origen, si no se viajó) manda en la arena con su doctrina y su arma
+## (`travel.gd`, `docs/m3-progresion.md`, `docs/m3-viaje.md`).
 ##
 ## En la pelea, si el activo cae KO y hay un recluta sano, el recluta entra como
 ## RELEVO (la arena no tiene aliados simultáneos). Si el activo MUERE, la partida
@@ -29,7 +34,10 @@ const RUN := preload("res://scripts/run_state.gd")
 const LOOP := preload("res://scripts/run_loop.gd")
 const ORIGINS := preload("res://scripts/origins.gd")
 const F := preload("res://scripts/fighter.gd")
+const FP := preload("res://scripts/faction_profile.gd")
 const CS := preload("res://scripts/clip_selector.gd")
+const PROG := preload("res://scripts/progression.gd")
+const TRAVEL := preload("res://scripts/travel.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const ARENA_SCENE := "res://scenes/arena_model.tscn"
@@ -48,10 +56,14 @@ var cam: Camera3D
 var camp_root: Node3D
 var visuals: Array = []
 var status := ""
-## "camp" | "shop" | "recruit" | "over" | "battle"
+## "camp" | "shop" | "recruit" | "travel" | "over" | "battle"
 var mode := "camp"
 var shop: Array = []
 var offer: Dictionary = {}
+## Destinos del viaje abiertos con la tecla 8 (`Travel.destinations`).
+var destinations: Array = []
+## Descuento de la tienda abierta (0 = plaza; 0.8 = buhonero del camino).
+var shop_discount := 0.0
 ## Arena instanciada mientras dura la pelea (`null` en el campamento).
 var arena = null
 var battle: Dictionary = {}
@@ -231,6 +243,13 @@ func _refresh_hud() -> void:
 	var origin_name := String(run.origin.get("name", run.origin_id))
 	lines.append("CAMPAMENTO — La Pausa, año 61     día %d · %s · origen: %s" % [
 		int(run.day), run.money_text(), origin_name])
+	var here := String(run.current_town)
+	if here == "":
+		here = String(run.home_town)
+	lines.append("acampada: %s (%s) · viajes %d" % [
+		TRAVEL.name_of(here) if here != "" else "?",
+		TRAVEL.region_name(TRAVEL.region_of(here)) if here != "" else "?",
+		int(run.trips)])
 	lines.append("peleas %d (%d-%d) · muertes %d · roster %d/%d · semilla %d" % [
 		int(run.battles), int(run.won), int(run.lost), int(run.deaths),
 		run.roster.size(), MAX_SLOTS, int(run.seed)])
@@ -251,11 +270,29 @@ func _refresh_hud() -> void:
 		lines.append("P1 armadura: %s" % active.armor_set_text())
 	lines.append("baúl: %s  (%.1f kg)" % [run.stash_text(), run.stash_weight()])
 	lines.append("prótesis: %s" % _prosthetics_text())
+	if active != null:
+		lines.append("skills: %s" % PROG.snapshot_text(run, active))
+	if not (run.last_gains as Array).is_empty():
+		lines.append("última pelea: subió %s" % PROG.levelups_text(run.last_gains))
 	if mode == "camp":
 		lines.append("próxima pelea: %s" % _next_fight_text())
+	if mode == "travel":
+		lines.append("")
+		lines.append("VIAJAR — 1..%d elige · ESC vuelve al campamento" % destinations.size())
+		for entry in destinations:
+			var mark := ">" if int(entry.get("index", 0)) == 0 else " "
+			lines.append(" %s %d) %s (%s) · %s · %.2f km · %d día(s) · botín %s" % [
+					mark, int(entry.get("index", 0)) + 1, String(entry.get("name", "")),
+					String(entry.get("region_name", "")),
+					String(entry.get("faction_name", "")), float(entry.get("km", 0.0)),
+					int(entry.get("days", 1)), String(entry.get("loot_tier", "low"))])
+		lines.append("  marcha: %.1f km/día · hasta %d destinos · sin dos encuentros seguidos" % [
+				TRAVEL.MARCH_KM_PER_DAY, TRAVEL.MAX_DESTINATIONS])
 	if mode == "shop":
 		lines.append("")
-		lines.append("TIENDA — tecla 1..%d compra · ESC vuelve" % shop.size())
+		lines.append("%s — tecla 1..%d compra · ESC vuelve" % [
+				"BUHONERO DEL CAMINO (-20 %)" if shop_discount > 0.0 else "TIENDA",
+				shop.size()])
 		for entry in shop:
 			var mark := ">" if int(entry.get("index", 0)) == 0 else " "
 			lines.append(" %s %d) %s  $%d%s" % [mark, int(entry.get("index", 0)) + 1,
@@ -274,7 +311,7 @@ func _refresh_hud() -> void:
 		lines.append("")
 		lines.append("FIN DE PARTIDA — " + run.summary_text())
 	lines.append("")
-	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · ESC salir")
+	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · ESC salir")
 	lines.append("» " + status)
 	hud.text = "\n".join(lines)
 
@@ -295,9 +332,13 @@ func _next_fight_text() -> String:
 	var setup: Dictionary = LOOP.battle_setup(run)
 	if not bool(setup.get("ok", false)):
 		return "-"
-	return "%s · %d rival(es) · set %d · relevos %d" % [
-			String(setup.get("label", "")), int(setup.get("enemies", 1)),
-			int(setup.get("enemy_quality", 0)),
+	var faction := String(setup.get("enemy_faction", ""))
+	var faction_text := ""
+	if faction != "":
+		faction_text = " · contra %s" % FP.faction_name(faction)
+	return "%s%s · %d rival(es) · set %d · relevos %d" % [
+			String(setup.get("label", "")), faction_text,
+			int(setup.get("enemies", 1)), int(setup.get("enemy_quality", 0)),
 			(setup.get("reserves", []) as Array).size()]
 
 
@@ -325,6 +366,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_shop_key(key)
 		"recruit":
 			_recruit_key(key)
+		"travel":
+			_travel_key(key)
 		"over":
 			_over_key(key)
 		_:
@@ -347,8 +390,10 @@ func _camp_key(key: int) -> void:
 			save_run()
 		KEY_7:
 			load_run()
+		KEY_8:
+			open_travel()
 		_:
-			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar"
+			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar"
 			_refresh_hud()
 
 
@@ -364,6 +409,12 @@ func _recruit_key(key: int) -> void:
 		recruit_npc()
 
 
+func _travel_key(key: int) -> void:
+	var index := key - KEY_1
+	if index >= 0 and index < destinations.size():
+		choose_destination(index)
+
+
 func _over_key(key: int) -> void:
 	if key == KEY_7:
 		load_run()
@@ -374,8 +425,9 @@ func _on_escape() -> void:
 		# Durante la pelea no se sale con ESC: la pelea la cierra el resultado (y
 		# así no se pierde la partida por pulsar la tecla equivocada).
 		return
-	if mode == "shop" or mode == "recruit":
+	if mode == "shop" or mode == "recruit" or mode == "travel":
 		mode = "camp"
+		shop_discount = 0.0
 		status = "vuelta al campamento"
 		_refresh_hud()
 		return
@@ -400,6 +452,7 @@ func sell_loot() -> Dictionary:
 
 func open_shop() -> void:
 	shop = LOOP.shop_offers(run)
+	shop_discount = 0.0
 	mode = "shop"
 	status = "tienda: elige con 1..%d" % shop.size()
 	_refresh_hud()
@@ -418,7 +471,8 @@ func buy_offer(index: int) -> Dictionary:
 			int(chosen.get("total", 0)),
 			" (equipado)" if bool(res.get("equipped", false)) else "",
 			int(run.money)]
-		shop = LOOP.shop_offers(run)
+		shop = TRAVEL.merchant_offers(run) if shop_discount > 0.0 \
+				else LOOP.shop_offers(run)
 	else:
 		status = "comprar: " + String(res.get("error", "?"))
 	_refresh_hud()
@@ -488,11 +542,77 @@ func load_run() -> Dictionary:
 	run = res.get("run")
 	mode = "camp" if not bool(run.over) else "over"
 	shop = LOOP.shop_offers(run)
+	shop_discount = 0.0
+	destinations = []
 	offer = {}
 	_spawn_roster_visuals()
 	status = "cargada la partida guardada · día %d · %s" % [int(run.day),
 			run.money_text()]
 	_refresh_hud()
+	return res
+
+
+# --- Viaje (carril BU) --------------------------------------------------------
+
+## Tecla 8: lista de 4..6 destinos cercanos con distancia, región y facción.
+func open_travel() -> void:
+	if run == null:
+		return
+	if run.over:
+		status = "la partida terminó: 7 carga otra o ESC sale"
+		_refresh_hud()
+		return
+	destinations = TRAVEL.destinations(run)
+	for i in destinations.size():
+		destinations[i]["index"] = i
+	if destinations.is_empty():
+		mode = "camp"
+		status = "viajar: no hay destinos con posición y facción cerca"
+		_refresh_hud()
+		return
+	mode = "travel"
+	status = "viaje desde %s: elige con 1..%d" % [
+			TRAVEL.name_of(TRAVEL.origin_town(run)), destinations.size()]
+	_refresh_hud()
+
+
+## Viaja al destino elegido: gasta días, da atletismo y tira el encuentro. Si
+## sale pelea, la arena se monta en el acto con la facción del destino; si sale
+## buhonero, se abre su tienda con descuento.
+func choose_destination(index: int) -> Dictionary:
+	if index < 0 or index >= destinations.size():
+		status = "viaje: destino fuera de la lista"
+		_refresh_hud()
+		return {"ok": false, "error": "índice fuera de la lista"}
+	var dest: Dictionary = destinations[index]
+	var res: Dictionary = TRAVEL.travel_to(run, dest)
+	destinations = []
+	if not bool(res.get("ok", false)):
+		mode = "camp"
+		status = "viajar: " + String(res.get("error", "?"))
+		_refresh_hud()
+		return res
+	var gains := String(res.get("text", ""))
+	var base := "viaje a %s · %d día(s) · día %d" % [String(dest.get("name", "")),
+			int(res.get("days", 0)), int(run.day)]
+	match String(res.get("encounter", "nada")):
+		"pelea":
+			mode = "camp"
+			status = "%s · ENCUENTRO con %s" % [base,
+					String(dest.get("faction_name", ""))]
+			_refresh_hud()
+			start_battle()
+		"comerciante":
+			shop = res.get("offers", [])
+			shop_discount = TRAVEL.MERCHANT_DISCOUNT
+			mode = "shop"
+			status = "%s · un buhonero vende en el camino (-20 %%)" % base
+			_refresh_hud()
+		_:
+			mode = "camp"
+			status = "%s · sin novedad%s" % [base,
+					"" if gains == "" else " · subió " + gains]
+			_refresh_hud()
 	return res
 
 
@@ -525,6 +645,18 @@ func start_battle() -> Dictionary:
 		_refresh_hud()
 		return {"ok": false, "error": "arena no encontrada"}
 	arena = packed.instantiate()
+	# Escuadra del día / del destino ANTES de `add_child`: `_ready` monta los
+	# rivales con estos valores (carril BU). Sin encuentro, la facción del origen.
+	var setup_faction := String(setup.get("enemy_faction", ""))
+	if setup_faction != "":
+		arena.enemy_faction = setup_faction
+	arena.enemy_role = String(setup.get("enemy_role", "default"))
+	var setup_seed := int(setup.get("enemy_seed", 0))
+	if setup_seed != 0:
+		arena.enemy_seed = setup_seed
+	# La plantilla la reparte el campamento por unidad después (la dificultad es
+	# del día, no del preset de la facción); el arma también.
+	arena.enemy_preset = ""
 	add_child(arena)
 
 	# El activo ES el luchador de la arena: una sola verdad mientras dure la pelea.
@@ -533,14 +665,16 @@ func start_battle() -> Dictionary:
 	arena.f1.load_state(gear)
 	arena.f1.load_combat(combat)
 	# La arena crea su P1 con la plantilla de la demo (`ninja_40`): el modo
-	# partida manda. Se copian skills y facción del miembro activo para que el
-	# luchador de la arena SEA el de la partida (si no, el primer combate
-	# cambiaría el personaje).
-	var preset := String(setup.get("p1", {}).get("preset", ""))
-	if preset != "":
-		arena.f1.skills = F.preset_values(preset, F.load_presets())
-	else:
-		arena.f1.skills = {}
+	# partida manda. Se copian las SKILLS del miembro activo (con la progresión
+	# por uso, carril BU: si no, cada pelea devolvería la plantilla del preset),
+	# su facción y su condición para que el luchador de la arena SEA el de la
+	# partida.
+	var carried: Dictionary = setup.get("p1", {}).get("skills", {})
+	if carried.is_empty():
+		var preset := String(setup.get("p1", {}).get("preset", ""))
+		if preset != "":
+			carried = F.preset_values(preset, F.load_presets())
+	arena.f1.skills = carried.duplicate(true)
 	arena.f1.faction_id = String(setup.get("p1", {}).get("faction", ""))
 	if arena.f1.faction_id != "":
 		arena.f1.set_faction(arena.f1.faction_id, false)
@@ -553,21 +687,31 @@ func start_battle() -> Dictionary:
 	arena.tl = null
 	arena.feint_timer = 0.0
 	arena.hit_stop = 0.0
+	arena.reset_combat_stats()
 	if arena.p1 != null:
 		arena.p1.ap.play("idle")
 
-	# Calidad del set enemigo según el día (DISEÑO: no hay dato de progresión) y
-	# plantilla medida del día. También se recorta la escuadra: día 1 pelea uno,
-	# luego entran más (`RunLoop.battle_setup`).
+	# Calidad del set enemigo según el día (DISEÑO: no hay dato de progresión),
+	# plantilla medida del día, doctrina/arma de la facción que manda y recorte
+	# de la escuadra (`RunLoop.battle_setup`).
 	var enemy_preset := String(setup.get("enemy_preset", ""))
-	for unit in arena.enemy_units:
+	var enemy_theme := String(setup.get("enemy_faction", ""))
+	for i in arena.enemy_units.size():
+		var unit: Dictionary = arena.enemy_units[i]
 		var pieces: Array = []
 		for piece_id in F.DEFAULT_ARMOR_SET:
 			pieces.append({"id": String(piece_id),
 					"quality": float(setup.get("enemy_quality", 30.0))})
 		unit.fighter.equip_set(pieces)
+		if enemy_theme != "":
+			# Doctrina (multiplicadores y slots) de la facción del destino. Sin
+			# preset: la dificultad la marca el día.
+			unit.fighter.set_faction(enemy_theme, false)
 		if enemy_preset != "":
 			unit.fighter.skills = F.preset_values(enemy_preset, F.load_presets())
+		var weapon_id := _faction_weapon(enemy_theme, i)
+		if weapon_id != "":
+			unit.fighter.equip_weapon(weapon_id)
 	var wanted := clampi(int(setup.get("enemies", arena.enemy_units.size())), 1,
 			arena.enemy_units.size())
 	while arena.enemy_units.size() > wanted:
@@ -578,6 +722,21 @@ func start_battle() -> Dictionary:
 	arena._sync_target()
 	arena._layout_squad()
 
+	# Botín del destino (carril BU) y voz del saludo de la facción que manda.
+	var tier := String(setup.get("loot_tier", ""))
+	if tier in ["low", "mid", "high"]:
+		arena.loot_tier = tier
+		if bool(setup.get("encounter", false)):
+			arena.loot_tier_source = "travel:" + String(setup.get("label", ""))
+		else:
+			arena.loot_tier_source = "role:" + String(setup.get("enemy_role",
+					"default"))
+	if enemy_theme != "":
+		arena.talk_text_faction = enemy_theme
+	var measured := String(setup.get("enemy_measured", ""))
+	if measured != "":
+		arena.talk_faction = measured
+
 	battle = {"setup": setup, "active": true, "reserve_used": 0,
 			"start_day": int(run.day)}
 	mode = "battle"
@@ -585,6 +744,48 @@ func start_battle() -> Dictionary:
 	hud.visible = false
 	status = "pelea: " + String(setup.get("label", ""))
 	return {"ok": true, "setup": setup}
+
+
+## Arma del catálogo para una facción del tema (carril BU). El tema declara
+## etiquetas de arma (`gear.weapons`, p. ej. `machete_de_penitencia`); se traduce
+## a la CATEGORÍA medida con `FactionProfile.weapon_class` y se elige un arma de
+## esa categoría de `weapons.json` de forma determinista (hash de facción y
+## miembro). `""` si la facción no declara ninguna categoría; entonces el rival
+## conserva la katana de la demo. LIMITE: no se modela la calidad del arma.
+func _faction_weapon(theme: String, index: int) -> String:
+	if theme == "":
+		return ""
+	var profile: Dictionary = FP.profile(theme)
+	if profile.is_empty():
+		return ""
+	var classes: Dictionary = {}
+	for label in (profile.get("gear", {}) as Dictionary).get("weapons", []):
+		var category := FP.weapon_class(String(label))
+		if category != "":
+			classes[category] = true
+	if classes.is_empty():
+		return ""
+	var categories: Array = classes.keys()
+	categories.sort()
+	var category := String(categories[_hash(theme) % categories.size()])
+	var pool: Array = []
+	for record in F.data()["weapons"]:
+		if record is Dictionary and String(record.get("category", "")) == category \
+				and float(record.get("value", 0)) > 0.0:
+			pool.append(String(record.get("id", "")))
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	return String(pool[(index + _hash(theme)) % pool.size()])
+
+
+## FNV-1a de 32 bits (determinismo propio, el mismo de `run_loop.gd`).
+func _hash(text: String) -> int:
+	var value := 2166136261
+	for byte in text.to_utf8_buffer():
+		value = (value ^ int(byte)) & 0xFFFFFFFF
+		value = (value * 16777619) & 0xFFFFFFFF
+	return value
 
 
 func _process(_delta: float) -> void:
@@ -642,7 +843,11 @@ func _finish_battle(outcome: String) -> void:
 	# El luchador que quedó en la arena es el activo del roster.
 	if arena != null and arena.f1 != null:
 		run.roster[0]["fighter"] = arena.f1
-	var res: Dictionary = LOOP.finish_battle(run, outcome)
+	# Contadores de la pelea -> progresión por uso (carril BU).
+	var stats: Dictionary = {}
+	if arena != null:
+		stats = (arena.combat_stats as Dictionary).duplicate(true)
+	var res: Dictionary = LOOP.finish_battle(run, outcome, stats)
 	var label := String(battle.get("setup", {}).get("label", ""))
 	if arena != null:
 		arena.queue_free()
@@ -661,8 +866,10 @@ func _finish_battle(outcome: String) -> void:
 		mode = "camp"
 		var loot: Dictionary = res.get("loot", {})
 		var wounds: Dictionary = res.get("wounds", {})
-		status = "%s: %s · día %d · bolsa $%d · botín %d · heridas %d parte(s)" % [
+		var gains := String(res.get("text", ""))
+		status = "%s: %s · día %d · bolsa $%d · botín %d · heridas %d parte(s)%s" % [
 			label, outcome, int(run.day), int(res.get("purse", 0)),
 			(loot as Dictionary).size(),
-			int((wounds as Dictionary).get("parts_damaged", 0))]
+			int((wounds as Dictionary).get("parts_damaged", 0)),
+			"" if gains == "" else " · subió " + gains]
 	_refresh_hud()

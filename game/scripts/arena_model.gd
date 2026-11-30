@@ -234,6 +234,19 @@ var f1
 var f2
 ## Escuadra de P2: `AIDirector.squad_for(...)` tal cual (para el HUD y los tests).
 var squad: Dictionary = {}
+## Override de la escuadra para el MODO PARTIDA (carril BU): facción (medida del
+## tema), rol y semilla. Vacío = la demo (`P2_FACTION`/`P2_ROLE`/`P2_SEED`). El
+## campamento los fija ANTES de `add_child` (justo tras `instantiate()`), así que
+## `_ready` monta la escuadra del destino sin reescribir la arena.
+var enemy_faction := P2_FACTION
+var enemy_role := P2_ROLE
+var enemy_seed := P2_SEED
+var enemy_preset := P2_PRESET
+var enemy_weapon := P2_WEAPON
+## Contadores de la pelea para la progresión por uso (carril BU). Solo suman:
+## no cambian ni el daño ni la IA.
+var combat_stats := {"swings": 0, "hits": 0, "blocked_hits": 0, "blocks": 0,
+		"hits_taken": 0, "feints": 0, "treatments": 0}
 ## Unidades de P2: [{fighter, visual, index}]. `p2`/`f2` apuntan a la actual.
 var enemy_units: Array = []
 ## Cuantos rivales pueden atacar/recibir a la vez (= `attack_slots` de la raza).
@@ -359,11 +372,13 @@ func _build_scene() -> void:
 ## la arena y instancia un luchador por miembro. Solo `max_attackers` estan
 ## "en liza" (los demas esperan detras); el primero es el objetivo actual.
 func _build_enemy_squad(presets: Array) -> void:
-	squad = AI.squad_for(P2_FACTION, P2_ROLE, P2_SEED)
-	max_attackers = AI.attack_slots(P2_FACTION, p2_race, consts)
+	combat_stats = {"swings": 0, "hits": 0, "blocked_hits": 0, "blocks": 0,
+			"hits_taken": 0, "feints": 0, "treatments": 0}
+	squad = AI.squad_for(enemy_faction, enemy_role, enemy_seed)
+	max_attackers = AI.attack_slots(enemy_faction, p2_race, consts)
 	# Botin de la escuadra: nivel por rol (hipotesis) y semilla por ronda.
-	loot_tier = loot_tier_for(P2_ROLE)
-	loot_tier_source = "role:" + P2_ROLE if LOOT_TIER_BY_ROLE.has(P2_ROLE) else "fallback"
+	loot_tier = loot_tier_for(enemy_role)
+	loot_tier_source = "role:" + enemy_role if LOOT_TIER_BY_ROLE.has(enemy_role) else "fallback"
 	if not LOOT_TIERS.has(loot_tier):
 		loot_tier = LOOT_FALLBACK_TIER
 		loot_tier_source = "fallback"
@@ -373,14 +388,17 @@ func _build_enemy_squad(presets: Array) -> void:
 	if int(squad.get("size", 0)) > MAX_SQUAD:
 		push_warning("arena_model: escuadra de %d recortada a %d (tope de la arena)"
 				% [int(squad.get("size", 0)), MAX_SQUAD])
+	# `enemy_preset` vacío = la plantilla de la demo (el modo partida la reparte
+	# por unidad después; crear sin plantilla llenaría la salida de errores).
+	var preset_id := enemy_preset if enemy_preset != "" else P2_PRESET
 	for i in size:
-		var fighter = F.new("P2-%d" % (i + 1), P2_WEAPON, "",
-				F.preset_values(P2_PRESET, presets), F.PROVISIONAL_MAX_HP, 202 + i)
+		var fighter = F.new("P2-%d" % (i + 1), enemy_weapon, "",
+				F.preset_values(preset_id, presets), F.PROVISIONAL_MAX_HP, 202 + i)
 		_equip_demo(fighter)
 		var visual := _spawn_fighter(WAIT_COLOR, Vector3(0.9, 0, 0), PI / 2.0)
 		# IA determinista por miembro (semilla fija: misma escuadra = mismas
 		# decisiones) y su propio estado de ataque/animacion.
-		var ai = EAI.new(P2_SEED * 31 + i + 1, techs)
+		var ai = EAI.new(enemy_seed * 31 + i + 1, techs)
 		enemy_units.append({
 			"fighter": fighter, "visual": visual, "index": i,
 			"looted": false, "ai": ai,
@@ -869,6 +887,7 @@ func _on_enemy_impact(hit: int, index: int) -> void:
 			fighter.attack_skill_effective(), consts)
 	var res: Dictionary = f1.take_hit(dmg, part,
 			float(fighter.weapon.get("bleed_mult", 1.0)))
+	combat_stats["hits_taken"] = int(combat_stats.get("hits_taken", 0)) + 1
 	status = "%s [%s] | IMPACTO a P1 %s [%s]  -%.1f  (P1 %s, sangre %s)  t=%.3fs" % [
 		fighter.label, String(unit.get("clip_kind", "")), _part_label(part),
 		f1.armor_id_for(part), float(res.applied), f1.hp_text(), f1.blood_text(),
@@ -894,6 +913,7 @@ func _on_enemy_clash(index: int) -> void:
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	var res: Dictionary = f1.take_hit(reduced, part,
 			float(fighter.weapon.get("bleed_mult", 1.0)))
+	combat_stats["blocks"] = int(combat_stats.get("blocks", 0)) + 1
 	status = "%s [%s] | P1 BLOQUEA %s  -%.1f  (P1 %s, sangre %s)  t=%.3fs" % [
 		fighter.label, String(unit.get("clip_kind", "")), _part_label(part),
 		float(res.applied), f1.hp_text(), f1.blood_text(), etl.t]
@@ -1194,6 +1214,7 @@ func _new_attack(tech: Dictionary = {}, auto := false) -> bool:
 	tl.clash.connect(_on_clash)
 	tl.phase_changed.connect(_on_phase)
 	tl.start()
+	combat_stats["swings"] = int(combat_stats.get("swings", 0)) + 1
 	return true
 
 
@@ -1228,6 +1249,7 @@ func _on_impact(_hit: int) -> void:
 	var dmg: Dictionary = DMG.hit(f1.weapon, f2.armor_for(part), part,
 			f1.attack_skill_effective(), consts)
 	var res: Dictionary = f2.take_hit(dmg, part, _attacker_bleed_mult())
+	combat_stats["hits"] = int(combat_stats.get("hits", 0)) + 1
 	status = "%s [%s] | IMPACTO %s [%s]%s  -%.1f  (P2 %s, sangre %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
 		_part_source(), float(res.applied), f2.hp_text(), f2.blood_text(), tl.t,
@@ -1254,6 +1276,7 @@ func _on_clash() -> void:
 			f1.attack_skill_effective(), consts)
 	var reduced: Dictionary = F.scale_damage(dmg, F.PROVISIONAL_BLOCK_DAMAGE_MULT)
 	var res: Dictionary = f2.take_hit(reduced, part, _attacker_bleed_mult())
+	combat_stats["blocked_hits"] = int(combat_stats.get("blocked_hits", 0)) + 1
 	status = "%s [%s] | CLASH %s [%s]%s  -%.1f  (bloqueo, P2 %s, sangre %s)  t=%.3fs%s" % [
 		tl.tech.id, clip_kind, _part_label(part), f2.armor_id_for(part),
 		_part_source(), float(res.applied), f2.hp_text(), f2.blood_text(), tl.t,
@@ -1338,9 +1361,18 @@ func try_treatment() -> Dictionary:
 			_refresh_hud()
 			return {"ok": false, "error": "nada que tratar"}
 		res = f1.apply_treatment(TREATMENT_MEDKIT_ID, part)
+	if bool(res.get("ok", false)):
+		combat_stats["treatments"] = int(combat_stats.get("treatments", 0)) + 1
 	status = _treatment_text(res)
 	_refresh_hud()
 	return res
+
+
+## Pone a cero los contadores de progresión (el campamento lo llama al montar la
+## arena, porque `_ready` lanza una técnica de demo que no es del jugador).
+func reset_combat_stats() -> void:
+	combat_stats = {"swings": 0, "hits": 0, "blocked_hits": 0, "blocks": 0,
+			"hits_taken": 0, "feints": 0, "treatments": 0}
 
 
 ## Linea del HUD para un tratamiento: que se uso y que efecto tuvo.
@@ -1525,6 +1557,7 @@ func try_feint() -> bool:
 		return false
 	feint_timer = FEINT_RECOVERY
 	p1.ap.play("idle")
+	combat_stats["feints"] = int(combat_stats.get("feints", 0)) + 1
 	status = "%s | AMAGO t=%.3fs  (compromiso %.3fs, sin impacto ni dano)" % [
 		tl.tech.id, tl.t, tl.commit_s()]
 	_refresh_hud()
