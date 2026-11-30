@@ -10,6 +10,10 @@ extends RefCounted
 ## (mueve el `Node3D`, lanza el `AttackTimeline`, reproduce el clip de caminar);
 ## este modulo no toca nodos ni el `Fighter` (solo lo LEE).
 ##
+## EL PASO (carril BX) lo genera `walk_cycle.gd`; aqui se decide CUANDO andar y
+## con que CADENCIA (velocidad / zancada), que la arena aplica con la misma
+## formula sobre su fase de reproduccion.
+##
 ## ORDENES (`order`)
 ##   atacar    engancha: se acerca, ataca en alcance y encadena. Es la orden por
 ##             defecto, por eso "sin pulsar nada" P1 pelea (es el modelo de
@@ -54,6 +58,7 @@ extends RefCounted
 const DMG := preload("res://scripts/damage.gd")
 const SEL := preload("res://scripts/technique_selector.gd")
 const EAI := preload("res://scripts/enemy_ai.gd")
+const WC := preload("res://scripts/walk_cycle.gd")
 
 ## Las tres ordenes. Un test comprueba que el controlador nunca devuelve otra.
 const ORDER_ATTACK := "atacar"
@@ -122,6 +127,15 @@ var clock := 0.0
 var attacks := 0
 var blocks := 0
 var feints := 0
+## CICLO DE CAMINAR (carril BX): intencion de paso de este frame y la cadencia
+## con la que la arena debe reproducirlo. La fase de reproduccion la lleva la
+## arena (`p1_walk_phase`) con la MISMA formula (`WalkCycle.phase_advance`):
+##     vueltas/s = velocidad / zancada   (nada de `speed_scale` ni patinaje)
+## Aqui solo se decide CUANDO se anda (orden + alcance) y a que cadencia.
+var gait_active := false
+var gait := WC.GAIT_WALK
+var gait_speed_mps := 0.0
+var gait_stride_m := 0.0
 ## Instantes (s de `clock`) en los que arranco cada tecnica: cadencia medida.
 var attack_times: Array = []
 ## Ultima decision devuelta por `tick()` (para el HUD/estado).
@@ -226,6 +240,10 @@ func reset() -> void:
 	feints = 0
 	clock = 0.0
 	order = ORDER_ATTACK
+	gait_active = false
+	gait = WC.GAIT_WALK
+	gait_speed_mps = 0.0
+	gait_stride_m = WC.cycle_m(WC.GAIT_WALK)
 
 
 func distance() -> float:
@@ -276,6 +294,63 @@ func cooldown() -> float:
 	return maxf(0.0, _cooldown)
 
 
+## True si este frame toca andar (acercarse o retirarse).
+func is_walking() -> bool:
+	return gait_active
+
+
+## Velocidad de la fase de paso (m/s) que la arena debe reproducir. 0 parado.
+func walk_speed() -> float:
+	return gait_speed_mps
+
+
+## Zancada del perfil en uso (m, un ciclo = dos pasos).
+func walk_stride() -> float:
+	return gait_stride_m
+
+
+## Cadencia del paso: velocidad / zancada (ciclos/s). 0 parado.
+func walk_cadence_hz() -> float:
+	if gait_stride_m <= 0.0:
+		return 0.0
+	return gait_speed_mps / gait_stride_m
+
+
+## Duracion de un ciclo de paso a la velocidad actual (s). 0 parado.
+func walk_cycle_s() -> float:
+	if gait_speed_mps <= 0.0:
+		return 0.0
+	return gait_stride_m / gait_speed_mps
+
+
+## Avance de fase de este frame (vueltas). La arena aplica EXACTAMENTE la misma
+## formula sobre su `p1_walk_phase`, asi que el pie de apoyo no patina.
+func walk_phase_advance(delta: float) -> float:
+	return WC.phase_advance(gait_speed_mps, delta, gait)
+
+
+## Decide la cadencia del frame a partir de la orden y la velocidad de P1. La
+## aplica la arena: aqui solo quedan la velocidad, la zancada y el perfil.
+func _update_gait() -> void:
+	var action := String(last.get("action", ""))
+	var moving := bool(last.get("walk", false)) \
+			and (action == "acercarse" or action == "retirar")
+	if not moving:
+		gait_active = false
+		gait_speed_mps = 0.0
+		gait_stride_m = WC.cycle_m(gait)
+		return
+	var factor := 1.0
+	if own != null:
+		factor = clampf(own.move_speed_factor(), 0.0, 1.0)
+	var base := RETREAT_SPEED_MPS if action == "retirar" else APPROACH_SPEED_MPS
+	gait_speed_mps = base * factor
+	var prof := WC.profile_for_speed(gait_speed_mps)
+	gait = String(prof.get("id", WC.GAIT_WALK))
+	gait_stride_m = WC.cycle_m(gait)
+	gait_active = gait_speed_mps > 0.0
+
+
 ## Retardo de decision pendiente (s).
 func delay() -> float:
 	return maxf(0.0, _delay)
@@ -300,6 +375,7 @@ func tick(delta: float) -> Dictionary:
 	if _block_hold <= 0.0:
 		blocking = false
 	last = _decide()
+	_update_gait()
 	return last
 
 

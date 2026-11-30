@@ -10,9 +10,10 @@
 > el bloqueo es un interruptor del jugador; Kenshi lo tira por skill").
 >
 > Implementación: `game/scripts/player_controller.gd` (decisiones de P1, el
-> equivalente de `enemy_ai.gd` para el jugador) y `game/scripts/walk_clip.gd`
-> (paso procedural). La arena (`arena_model.gd`) solo **aplica** la decisión:
-> mueve el `Node3D`, lanza el `AttackTimeline` y reproduce el clip.
+> equivalente de `enemy_ai.gd` para el jugador) y `game/scripts/walk_cycle.gd`
+> (ciclo de caminar, carril BX; `walk_clip.gd` queda como envoltorio). La arena
+> (`arena_model.gd`) solo **aplica** la decisión: mueve el `Node3D`, lanza el
+> `AttackTimeline` y reproduce el clip.
 > Lo que es **medido** y lo que es **diseño** va marcado en §3.
 
 ## 1. El modelo: órdenes, no golpes
@@ -139,37 +140,37 @@ el amago forzado al 100 %: 7 ataques y 5 amagos en 12 s, **todos** dentro de la
 ventana (`fuera: 0`). El rango 0,70–2,50 es ancho a propósito para no atar la
 suite a un clip concreto.
 
-## 4. Paso procedural (`walk_clip.gd`)
+## 4. Ciclo de caminar (`walk_cycle.gd`, carril BX)
 
 **No hay clip de caminar medido.** Kenshi guarda 564 animaciones y el volcado
 solo mide las de katana (ataques y bloqueos): no hay ninguna de locomoción
-(`docs/referencia-kenshi.md`, `docs/anim-mods.md`). Así que el paso es
-**PROVISIONAL Y DE DISEÑO**: muslos y rodillas en contrafase, brazos opuestos a
-la pierna del mismo lado, cadera con bob y torso con una inclinación mínima.
+(`docs/referencia-kenshi.md`, `docs/anim-mods.md`). El ciclo es **DISEÑO**; lo
+único medido es la geometría del rig (fémur 0.43 + tibia 0.42 = 0.85 m, tobillo
+0.10 m, cadera 0.95 m). Detalle completo y números: **`docs/m0-caminar.md`**.
 
-Para que **no patine**, la geometría del paso fija la zancada y la amplitud sale
-de ella:
+Para que **no patine**, la zancada fija la velocidad de la fase y el pie de
+apoyo retrocede en el esqueleto exactamente lo que avanza el cuerpo:
 
 ```
-LEG_LEN_M   = femur 0.43 + tibia 0.42 = 0.85 m     (make_m0_mannequin.py)
-STEP_M      = 0.70 m  (un paso, provisional)
-CYCLE_M     = 2 × STEP_M = 1.40 m   (un ciclo = dos pasos)
-angulo_femur= asin(STEP_M / (2 · LEG_LEN_M)) = 0.424 rad (24°)
-fase        = (fase + delta · velocidad / CYCLE_M) mod 1
+CYCLE_M = 2 × STEP_M = 1.40 m  (andar; 2.10 m al correr)
+fase   += delta × velocidad / CYCLE_M
+pie de apoyo: +paso/2 → −paso/2, LINEAL durante el apoyo
 ```
 
-La pierna de apoyo va **recta** (la rodilla solo se flexiona en la fase de
-vuelo), así que el pie barre exactamente `STEP_M` por paso: la suite lo mide
-sobre la pose (`0.700 m == 0.700 m`) y comprueba que un ciclo entero recorre
-`CYCLE_M`. Si la velocidad sube, el ciclo dura menos (misma zancada); no hay un
-clip distinto por velocidad.
+La arena reproduce el clip por **fase** (`seek`), no por `speed_scale`; el
+`PlayerController` decide cuándo se anda y expone la cadencia
+(`velocidad / zancada`). Al pararse vuelve a `idle` con mezcla de 0.15 s y la
+fase se congela. Medido en la suite nueva: **deriva 0.1 mm** (tope 3 cm),
+**pie libre 0.094 m**, **bucle 0.000°**, **pop 1.9 °/frame**.
 
-Límites: el clip es de 1 s nominal con 13 claves y se reproduce **por fase**
-(`seek`), no por `speed_scale`; los pies no tienen IK, así que en pendientes o
-giros cerrados se notaría. Solo **P1** lo usa: la escuadra sigue moviéndose sin
-clip (`docs/m2-ia.md` §9.5). A corta distancia el acercamiento es un **paso de
-cierre** sin clip (la pose del golpe manda); el paso completo se ve al
-reenganchar desde la retirada o al perseguir a un rival lejano.
+La pierna se resuelve con IK analítico de 2 huesos (la idea de
+`clip_fit._solve_leg`), el pie va plano y el brazo derecho (la katana) lleva el
+codo más doblado para que la hoja no arrastre. Dos perfiles con la misma lógica:
+`walk` (paso 0.70 m, apoyo 50 %) y `run` (paso 1.05 m, apoyo 40 %, con 10 % de
+vuelo por paso). El juego usa `walk` porque se acerca a 1.6 m/s (1.14 ciclos/s).
+
+Límites: sin IK de punta/talón (pie plano), sin terreno irregular, sin giros
+resueltos (el pie pivota) y solo P1 (la escuadra sigue moviéndose sin clip).
 
 ## 5. HUD
 
@@ -204,6 +205,10 @@ re.cmd game -Test
 & "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" `
   --headless --path game -s scripts/test_auto_combat.gd
 :: == CONTROL AUTOMATICO OK ==  (99 checks)
+
+& "%USERPROFILE%\rea-tools\godot\Godot_v4.7.2-stable_win64_console.exe" `
+  --headless --path game -s scripts/test_walk_cycle.gd
+:: == CAMINAR OK ==  (138 checks; ver docs/m0-caminar.md)
 ```
 
 `test_auto_combat.gd` cubre, con el reloj a 1/60 s y **sin teclas** salvo cuando
@@ -216,7 +221,7 @@ una prueba pulsa una:
 | órdenes | `F` no avanza; `R` aumenta la distancia hasta 3 m y no ataca; `ESPACIO` reengancha y vuelve a atacar |
 | objetivos | `TAB`, tecla `1`, rotación al caer, el controlador hereda el objetivo, no se puede fijar un caído, HUD vivos/total |
 | manual | `M` enciende/apaga; en manual no hay ataques automáticos y `ESP` ataca a mano; al volver a AUTO vuelve a pelear |
-| paso | 10 tracks, bucle lineal, dos pasos por ciclo, amplitud = zancada, pierna de apoyo recta, un ciclo = `CYCLE_M`, fase de vuelta, contrafase de piernas/brazos, bob simétrico, el `AnimationPlayer` reproduce `walk` |
+| paso | 12 tracks, bucle lineal, dos pasos por ciclo, amplitud = zancada, pierna de apoyo recta, un ciclo = `CYCLE_M`, fase de vuelta, contrafase de piernas/brazos, bob simétrico, el `AnimationPlayer` reproduce `walk` |
 
 Suites que se adaptaron al modelo nuevo: **ninguna hizo falta**. `test_feint`
 necesitó que `_p1_free()` **no** contara `FEINT` (el controlador encadenaba otra
@@ -244,7 +249,8 @@ los tests no cambian, a propósito).
 - **La escuadra no amaga ni camina con clip**: `EnemyAI.feint_chance()` se
   expone pero `EnemyAI` no ejecuta amagos, y los miembros se deslizan (no hay
   clip de caminar para ellos). Este carril solo lo cableó en P1.
-- **IK de pies**: el paso procedural no se adapta al terreno.
+- **IK de pies**: el ciclo de caminar no se adapta al terreno (pie plano; ver
+  `docs/m0-caminar.md` §5).
 - **`attack_slots` de P1**: el modelo tiene un solo jugador, así que no se
   aplica; los slots se respetan en la escuadra (`attack_slots` de la raza).
 - **HUD/UI de órdenes**: no hay botones ni selección con el ratón sobre un panel;
