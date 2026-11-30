@@ -5,8 +5,10 @@ extends RefCounted
 ## `RunState` guarda el estado; este archivo ejecuta las ACCIONES del bucle:
 ##
 ##   sell_loot(run)            -> vende el baúl con los precios de `Economy`
-##   shop_offers(run) / buy()  -> lista corta del campamento (venda, botiquín,
-##                                arma barata, armadura, comida)
+##   shop_offers(run) / buy()  -> tienda del campamento: el puesto propio (venda,
+##                                botiquín, arma barata, armadura, comida) MÁS las
+##                                listas de vendedor MEDIDAS (`economy.json`) de
+##                                las tiendas del pueblo donde se acampa
 ##   treat(run)                -> usa `Fighter.apply_treatment` (venda/botiquín)
 ##   recruit_offer(run) /
 ##   recruit(run, offer)       -> NPC neutral del tema, precio con `Economy`
@@ -36,6 +38,7 @@ const F := preload("res://scripts/fighter.gd")
 const FP := preload("res://scripts/faction_profile.gd")
 const TEXT := preload("res://scripts/text_pack.gd")
 const PROG := preload("res://scripts/progression.gd")
+const WM := preload("res://scripts/world_map.gd")
 
 ## Relación de facción con la que se compra y se vende: la plaza NO tiene facción
 ## de P1 modelada, así que se usa 0 (neutro) en vez de inventar una.
@@ -54,6 +57,30 @@ const ENEMY_PRESET_EARLY := "15"
 const ENEMY_PRESET_MID := "30"
 const ENEMY_PRESET_LATE := "retired_soldier"
 const ENEMY_COUNT_MAX := 4
+
+## --- Tiendas medidas (carril CE) --------------------------------------------
+## Ids de `economy.json` (`SQUAD_TEMPLATE` con `vendors`) que se usan cuando el
+## pueblo medido no declara tiendas propias. Es el catálogo de un puesto de
+## trueque: puesto, plaza, caravana, hospital, armería, ropa y bar.
+const MARKET_SHOPS := ["outpost_crew", "shop_trade_adv", "caravan", "hospital",
+		"shop_weapons_uc", "shop_armor_uc", "shop_bar"]
+## Ofertas que aportan las tiendas medidas (además del puesto propio). El HUD
+## del campamento tiene teclas 1..9, así que la lista ENTERA no pasa de
+## `SHOP_LIST_MAX`.
+const MARKET_OFFERS := 5
+const SHOP_LIST_MAX := 9
+## Stock por oferta (DISEÑO: no hay campo de existencias por ítem en el volcado;
+## la tienda trae `vendor_money` y `refresh_hours`, no unidades).
+const STOCK_MIN := 1
+const STOCK_MAX := 3
+## Calidad de la pieza de armadura que pone la tienda (DISEÑO: el volcado no
+## tiene nivel de mercancía; `docs/m2-economia.md` §2).
+const SHOP_QUALITY_MIN := 25
+const SHOP_QUALITY_MAX := 85
+## Multiplicador de precio por calidad (DISEÑO: no hay campo medido que ligue
+## calidad y valor; `m1-armor-grades.md` mide la resistencia, no el precio).
+const QUALITY_PRICE_MIN := 0.6
+const QUALITY_PRICE_MAX := 1.4
 
 
 # --- Economía del campamento ------------------------------------------------
@@ -104,40 +131,230 @@ static func sell_loot(run) -> Dictionary:
 	return out
 
 
-## Lista corta de la tienda con precios de `Economy` (para el HUD y las teclas).
-static func shop_offers(run) -> Array:
+## Lista de la tienda para el HUD y las teclas. `opts` (todo opcional):
+##   shop_ids   Array de ids de `economy.json` (por defecto, las tiendas del
+##              pueblo donde se acampa; si no hay, `MARKET_SHOPS`)
+##   max_offers int (por defecto `MARKET_OFFERS`)
+##   stock      Dictionary `stored_id -> unidades` que el llamador conserva entre
+##              aperturas (lo que ya se compró se descuenta)
+##
+## El PUESTO PROPIO (`origins.json`) va delante y siempre está: es lo que vende
+## La Pausa (curación, comida, un arma barata) y no depende del pueblo. Detrás
+## van ofertas de las listas MEDIDAS: `SQUAD_TEMPLATE` del pueblo → `VENDOR_LIST`
+## → productos, con precio de `Economy`, stock y —en armadura— calidad. Si no hay
+## dato de tienda se queda la lista corta (respaldo).
+static func shop_offers(run, opts := {}) -> Array:
+	var options: Dictionary = opts if opts is Dictionary else {}
+	var ledger = options.get("stock", null)
+	var ledger_ok := ledger is Dictionary
+	var money := int(run.money) if run != null else 0
 	var out: Array = []
 	var index := 0
+	var seen := {}
 	for entry in ORIGINS.shop():
 		if not (entry is Dictionary):
 			continue
 		var item_id := String((entry as Dictionary).get("id", ""))
 		var qty := int((entry as Dictionary).get("qty", 1))
 		var quality = (entry as Dictionary).get("quality", null)
-		var stored := item_id
-		if quality != null:
-			stored = "%s@%d" % [item_id, int(quality)]
+		var stored := _stored_id(item_id, quality)
+		var base_stock := maxi(1, qty)
+		var stock := base_stock
+		if ledger_ok:
+			stock = maxi(0, int((ledger as Dictionary).get(stored, base_stock)))
+		if stock <= 0:
+			continue
 		var price := buy_price(item_id)
 		var unit := int(price.get("buy", 0))
-		var offer := {
-			"index": index,
-			"id": item_id,
-			"stored_id": stored,
-			"label": String((entry as Dictionary).get("label", item_id)),
-			"qty": qty,
-			"quality": quality,
-			"unit_price": unit,
-			"total": unit * qty,
-			"affordable": int(run.money) >= unit * qty,
-		}
-		out.append(offer)
+		out.append(_offer(index, item_id, stored,
+				String((entry as Dictionary).get("label", item_id)), qty, quality,
+				unit, stock, "stall", "la_pausa", money))
+		seen[stored] = true
+		index += 1
+	# Tiendas medidas del pueblo (o el catálogo de respaldo).
+	var shop_ids: Array = options.get("shop_ids", _shop_ids_for(run))
+	if shop_ids.is_empty():
+		shop_ids = MARKET_SHOPS.duplicate()
+	var wanted := maxi(0, int(options.get("max_offers", MARKET_OFFERS)))
+	var total_cap := mini(SHOP_LIST_MAX, ORIGINS.shop().size() + wanted)
+	var candidates := _shop_candidates(run, shop_ids)
+	for candidate in candidates:
+		if out.size() >= total_cap:
+			break
+		var item_id := String((candidate as Dictionary).get("id", ""))
+		var quality = (candidate as Dictionary).get("quality", null)
+		var stored := _stored_id(item_id, quality)
+		if seen.has(stored):
+			continue
+		var base_stock := int((candidate as Dictionary).get("stock", STOCK_MIN))
+		var stock := base_stock
+		if ledger_ok:
+			stock = maxi(0, int((ledger as Dictionary).get(stored, base_stock)))
+		if stock <= 0:
+			continue
+		var price := ECON.price(item_id, MARKET_RELATION, true,
+				{"town_id": _town_id(run)})
+		var unit := int(price.get("buy", 0))
+		if quality != null:
+			unit = maxi(1, int(roundf(float(unit)
+					* quality_price_mult(float(quality)))))
+		if unit <= 0:
+			continue
+		var label := String((candidate as Dictionary).get("name", item_id))
+		if quality != null:
+			label = "%s (calidad %d)" % [label, int(quality)]
+		out.append(_offer(index, item_id, stored, label, 1, quality, unit, stock,
+				"shop", String((candidate as Dictionary).get("shop", "")), money))
+		seen[stored] = true
 		index += 1
 	return out
 
 
-## Compra una oferta de `shop_offers`. Devuelve `{ok, offer, money, error}`.
-static func buy(run, offer: Dictionary) -> Dictionary:
-	var out := {"ok": false, "offer": offer, "money": int(run.money), "error": ""}
+static func _offer(index: int, item_id: String, stored: String, label: String,
+		qty: int, quality, unit: int, stock: int, source: String,
+		shop_id: String, money := 0) -> Dictionary:
+	return {
+		"index": index,
+		"id": item_id,
+		"stored_id": stored,
+		"label": label,
+		"qty": qty,
+		"quality": quality,
+		"unit_price": unit,
+		"total": unit * qty,
+		"affordable": int(money) >= unit * qty,
+		"stock": stock,
+		"source": source,
+		"shop": shop_id,
+	}
+
+
+## `armadura@nivel` para una pieza con calidad, id pelado para el resto.
+static func _stored_id(item_id: String, quality) -> String:
+	if quality == null:
+		return item_id
+	return "%s@%d" % [item_id, int(quality)]
+
+
+## Multiplicador de precio por calidad 0..100 (DISEÑO, ver cabecera).
+static func quality_price_mult(quality: float) -> float:
+	var t := clampf(quality, 0.0, 100.0) / 100.0
+	return QUALITY_PRICE_MIN + (QUALITY_PRICE_MAX - QUALITY_PRICE_MIN) * t
+
+
+## ¿Esta tienda vende ese ítem? (producto resuelto de alguno de sus vendedores).
+## Lo usa la auditoría de integración para defender cada oferta con el dato.
+static func shop_has_product(shop_id: String, item_id: String) -> bool:
+	var shop: Dictionary = ECON.shop_by_id(shop_id)
+	if shop.is_empty():
+		return false
+	for vendor_id in shop.get("vendors", []):
+		for product in ECON.vendor_items(String(vendor_id)):
+			if product is Dictionary \
+					and String((product as Dictionary).get("id", "")) == item_id:
+				return true
+	return false
+
+
+## Tiendas MEDIDAS del pueblo donde acampa la partida (`WorldMap.town().shops`),
+## sin las que no son comercio (`is_trader = false`). `[]` si no hay dato.
+static func _shop_ids_for(run) -> Array:
+	var out: Array = []
+	if run == null:
+		return out
+	var town_id := _town_id(run)
+	if town_id == "":
+		return out
+	var record: Dictionary = WM.town(town_id)
+	if record.is_empty():
+		return out
+	for shop in record.get("shops", []):
+		if not (shop is Dictionary):
+			continue
+		if not bool((shop as Dictionary).get("is_trader", false)):
+			continue
+		var shop_id := String((shop as Dictionary).get("id", ""))
+		if shop_id == "" or ECON.shop_by_id(shop_id).is_empty():
+			continue
+		if not out.has(shop_id):
+			out.append(shop_id)
+	return out
+
+
+static func _town_id(run) -> String:
+	if run == null:
+		return ""
+	var current := String(run.current_town)
+	return current if current != "" else String(run.home_town)
+
+
+## Productos de las tiendas dadas que existen de verdad en nuestras tablas, sin
+## repetir id, en orden determinista (hash de semilla|día|viajes|tienda|id).
+## Cada entrada lleva la calidad que la tienda le pone a una armadura.
+static func _shop_candidates(run, shop_ids: Array) -> Array:
+	var out: Array = []
+	var seen := {}
+	var seed_value := int(run.seed) if run != null else 0
+	var day := int(run.day) if run != null else 1
+	var trips := int(run.trips) if run != null else 0
+	for raw_shop in shop_ids:
+		var shop_id := String(raw_shop)
+		var shop: Dictionary = ECON.shop_by_id(shop_id)
+		if shop.is_empty():
+			continue
+		for vendor_id in shop.get("vendors", []):
+			for product in ECON.vendor_items(String(vendor_id)):
+				if not (product is Dictionary):
+					continue
+				if not bool((product as Dictionary).get("resolved", false)):
+					continue
+				var item_id := String((product as Dictionary).get("id", ""))
+				if item_id == "" or seen.has(item_id):
+					continue
+				if float((product as Dictionary).get("base_value", 0)) <= 0.0:
+					continue
+				if not F.is_known_item(item_id):
+					continue
+				# `products` de un mismo vendedor repiten ids: cuenta uno.
+				seen[item_id] = true
+				var signature := "%d|%d|%d|%s|%s" % [seed_value, day, trips,
+						shop_id, item_id]
+				var quality = null
+				if not F.armor_record(item_id).is_empty():
+					quality = _quality_for(signature)
+				out.append({
+					"id": item_id,
+					"name": String((product as Dictionary).get("name", item_id)),
+					"shop": shop_id,
+					"vendor": String(vendor_id),
+					"quality": quality,
+					"stock": STOCK_MIN + _hash("stock|" + signature)
+							% (STOCK_MAX - STOCK_MIN + 1),
+					"order": _hash(signature),
+				})
+	out.sort_custom(func(a, b):
+		var ha := int((a as Dictionary).get("order", 0))
+		var hb := int((b as Dictionary).get("order", 0))
+		if ha != hb:
+			return ha < hb
+		return String(a.get("id", "")) < String(b.get("id", "")))
+	return out
+
+
+## Calidad 25..85 determinista (DISEÑO): la misma semilla y el mismo día dan la
+## misma pieza con la misma calidad.
+static func _quality_for(signature: String) -> int:
+	var span := SHOP_QUALITY_MAX - SHOP_QUALITY_MIN
+	return SHOP_QUALITY_MIN + _hash("q|" + signature) % (span + 1)
+
+
+## Compra una oferta de `shop_offers`. `opts.stock` (Dictionary, opcional) es el
+## libro de existencias del llamador: se descuenta lo comprado para que la lista
+## siguiente no vuelva a ofrecer lo que ya no hay. Devuelve
+## `{ok, offer, money, equipped, stock, error}`.
+static func buy(run, offer: Dictionary, opts := {}) -> Dictionary:
+	var out := {"ok": false, "offer": offer, "money": int(run.money), "error": "",
+			"equipped": false, "stock": int(offer.get("stock", 0))}
 	if run.over:
 		out["error"] = "la partida terminó"
 		return out
@@ -150,6 +367,10 @@ static func buy(run, offer: Dictionary) -> Dictionary:
 	if total < 0 or qty < 1 or stored == "":
 		out["error"] = "oferta mal formada"
 		return out
+	var stock := int(offer.get("stock", 1))
+	if stock < qty:
+		out["error"] = "sin stock: quedan %d y se piden %d" % [stock, qty]
+		return out
 	if int(run.money) < total:
 		out["error"] = "$%d no alcanza para $%d" % [int(run.money), total]
 		return out
@@ -158,7 +379,14 @@ static func buy(run, offer: Dictionary) -> Dictionary:
 		return out
 	run.money -= total
 	run.stash_add(stored, qty)
-	out["equipped"] = false
+	# Existencias: la oferta y el libro del llamador.
+	offer["stock"] = stock - qty
+	out["stock"] = int(offer["stock"])
+	var ledger = null
+	if opts is Dictionary:
+		ledger = opts.get("stock", null)
+	if ledger is Dictionary:
+		(ledger as Dictionary)[stored] = int(offer["stock"])
 	if bool(offer.get("equip", true)) and qty == 1:
 		out["equipped"] = _equip_bought(run, stored)
 	out["ok"] = true

@@ -30,7 +30,21 @@ extends RefCounted
 ##   NpcTalk.apply_choice(line_id, choice_id, ctx) -> Dictionary
 ##       Avanza con `Dialogue.next` y aplica los efectos del nodo elegido con
 ##       `DialogueEffects.apply_node` (transaccional). `ctx` = {fighter, world,
-##       relation, npc, player_faction}.
+##       relation, npc, player_faction} o {run, ...}: con `run` se construye el
+##       mundo desde la partida y lo aplicado VUELVE a ella (carril CE).
+##
+## ESTADO DE MUNDO (carril CE)
+## ---------------------------
+##   NpcTalk.world_state(run, opts) -> Dictionary
+##       Construye el `world_state` de `Dialogue.available/evaluate` con lo que
+##       el juego ya sabe: dinero, reputación con la facción del PNJ, relación,
+##       nivel de tecnología (mejor skill), pueblo (nivel/población), heridas,
+##       KO, arma en mano, prótesis. Lo que no está modelado (hambre, esclavitud,
+##       ranuras de facción, eventos) NO se inventa: se deja fuera y la condición
+##       queda `sin_estado` (pasa, avisada).
+##   NpcTalk.choices_visible(line_id, world_state) -> Dictionary
+##       {visible, blocked, world_state_given}: las salidas separadas por
+##       `available`. El juego ofrece solo las visibles.
 ##
 ## LO QUE NO HACE
 ## --------------
@@ -46,7 +60,9 @@ extends RefCounted
 ##   * No toca el combate: `arena_model.gd` solo lo llama al pulsar `T`.
 ##   * No aplica efectos: eso es `DialogueEffects` (`docs/m3-dialogo.md` §12);
 ##     `apply_choice` solo lo invoca y resume el resultado.
-##   * No inventa el estado de mundo: si el llamador no lo pasa, se avisa.
+##   * No inventa el estado de mundo: si el llamador no lo pasa, se avisa. Con
+##     `opts.run` / `ctx.run` lo CONSTRUYE con datos de la partida (`world_state`)
+##     y marca cada dato no modelado como ausente en vez de suponerlo.
 ##
 ## RELACION
 ## --------
@@ -59,6 +75,23 @@ const DLG := preload("res://scripts/dialogue.gd")
 const FACTION := preload("res://scripts/faction.gd")
 const EFFECTS := preload("res://scripts/dialogue_effects.gd")
 const TEXT := preload("res://scripts/text_pack.gd")
+const PROG := preload("res://scripts/progression.gd")
+const WM := preload("res://scripts/world_map.gd")
+const FP := preload("res://scripts/faction_profile.gd")
+
+## Facción del jugador en las parejas de `faction_relations` (`a|b`): el origen
+## no declara facción propia, así que la reputación de `RunState.reputation` se
+## ancla a este id y NO se traduce a una facción medida (sería inventarla).
+const PLAYER_FACTION := "player"
+## Reputación hostil / amistosa (mismos umbrales que `Travel`, DISEÑO).
+const REP_HOSTILE_AT := -25
+const REP_FRIENDLY_AT := 25
+## Daño de una parte (fracción de su capacidad) que cuenta como "roto".
+const BROKEN_PART_FRACTION := 0.5
+## Vida por debajo de esta fracción = "casi KO".
+const NEARLY_KO_FRACTION := 0.3
+
+static var _theme_by_measured := {}
 
 ## Claves que puede traer el nodo de texto: solo metadatos, nunca la frase.
 const TEXT_KEYS := ["pages", "chars", "hash"]
@@ -71,6 +104,185 @@ const MAX_ID_LENGTH := 48
 const MAX_NAMES_IN_HUD := 3
 
 
+# --- Estado de mundo (carril CE) ----------------------------------------------
+
+## Construye el `world_state` que comen `Dialogue.available` y `Dialogue.evaluate`
+## a partir de la partida. `opts`:
+##   faction      facción del PNJ (id del tema; para la reputación y la relación)
+##   relation     relación explícita (manda sobre la reputación)
+##   town         pueblo para el nivel (`RunState.current_town` si no viene)
+##   target_type  `CharacterTypeEnum` del objetivo (si se conoce)
+##   slave_state  1/2 si el objetivo es esclavo (si se conoce)
+##   extra_flags  Dictionary de banderas propias que se suman a `flags`
+##
+## Dos bolsas, la del contrato de `Dialogue.evaluate`: `flags` = condiciones de
+## `who == 0` (el PNJ / "me") y `target_flags` = `who != 0` (el jugador). Solo se
+## ponen datos que el juego tiene de verdad; lo ausente queda `sin_estado`.
+## `Dialogue.available` (el filtro de opciones) solo mira `flags`, así que `flags`
+## lleva la UNIÓN de las dos bolsas: sin eso, una condición de dinero del jugador
+## (`who = 1`) nunca bloquearía nada.
+static func world_state(run, opts := {}) -> Dictionary:
+	var options: Dictionary = opts if opts is Dictionary else {}
+	var out := {
+		"flags": {}, "target_flags": {}, "world_states": {},
+		"strict": bool(options.get("strict", false)),
+		"money": 0, "reputation": 0, "relation": 0, "day": 1, "town": "",
+		"faction_relations": {},
+		"source": "run",
+	}
+	if run == null:
+		out["source"] = "sin_partida"
+		return out
+	var theme := String(options.get("faction", ""))
+	if theme == "":
+		theme = String(options.get("town_faction", ""))
+	var reputation := int(run.reputation_of(theme)) if theme != "" else 0
+	var relation := int(options.get("relation", reputation))
+	var money := int(run.money)
+	var fighter = run.p1()
+	var town_id := String(options.get("town", ""))
+	if town_id == "":
+		town_id = String(run.current_town)
+		if town_id == "":
+			town_id = String(run.home_town)
+	var population := int(WM.population(town_id).get("max", 0)) if town_id != "" else 0
+	var iflags := {}
+	# --- bolsa del PNJ / "me" (who == 0) ---
+	# La relación es la misma para los dos lados (dato de `Faction` o reputación).
+	iflags["c1"] = relation
+	iflags[1] = relation
+	iflags["c25"] = relation <= REP_HOSTILE_AT        # DC_IS_ENEMY
+	iflags["c24"] = relation >= REP_FRIENDLY_AT       # DC_IS_ALLY
+	iflags["c56"] = false                             # DC_IN_COMBAT: se habla fuera
+	iflags["c9"] = true                               # DC_IS_A_TRADER: hay tienda
+	iflags["c48"] = false                             # DC_IM_UNARMED
+	var extra = options.get("extra_flags", {})
+	if extra is Dictionary:
+		for key in extra:
+			iflags[String(key)] = extra[key]
+	# --- bolsa del jugador (who != 0) ---
+	var pflags := {}
+	pflags["c1"] = relation
+	pflags[1] = relation
+	pflags["c2"] = money
+	pflags[2] = money
+	pflags["c66"] = money                             # DC_CAN_AFFORD_BOUNTY (mismo dinero)
+	pflags["c3"] = reputation                         # DC_REPUTATION con esta facción
+	pflags["c10"] = 0                                 # DC_FACTION_RANK (sin rangos modelados)
+	pflags["c13"] = 0                                 # DC_NUM_DIALOG_EVENT_REPEATS
+	pflags["c40"] = 0                                 # DC_BOUNTY_AMOUNT_PERCEIVED
+	pflags["c47"] = 0                                 # DC_BOUNTY_AMOUNT_ACTUAL
+	pflags["c56"] = false                             # DC_IN_COMBAT
+	pflags["c59"] = false                             # DC_IS_SLAVE
+	pflags["c36"] = false                             # DC_IS_PLAYER: el objetivo es el PNJ
+	pflags["c73"] = population                        # DC_TOWN_LEVEL_CURRENT_LOCATION
+	pflags["c74"] = population                        # DC_PLAYERS_BEST_TOWN_LEVEL
+	if fighter != null:
+		pflags["c12"] = _tech_level(run, fighter)     # DC_PLAYER_TECH_LEVEL
+		pflags["c27"] = _broken(fighter, ["left_leg", "right_leg"])
+		pflags["c28"] = _broken(fighter, ["left_arm", "right_arm"])
+		pflags["c29"] = _broken(fighter, ["head"])
+		pflags["c30"] = _nearly_ko(fighter)           # DC_NEARLY_KO
+		pflags["c41"] = fighter.is_ko()               # DC_IS_KO
+		pflags["c44"] = fighter.is_dead()             # DC_IS_DEAD
+		pflags["c48"] = String(fighter.weapon_id) == ""  # DC_IM_UNARMED
+		pflags["c71"] = false                         # DC_STARVING: no hay hambre modelada
+		pflags["c79"] = not (run.prosthetics as Array).is_empty()  # DC_HAS_ROBOT_LIMBS
+	var extra_target = options.get("extra_target_flags", {})
+	if extra_target is Dictionary:
+		for key in extra_target:
+			pflags[String(key)] = extra_target[key]
+	out["flags"] = iflags
+	out["target_flags"] = pflags
+	# `Dialogue.available` (el filtro grueso de opciones) NO distingue `who`: solo
+	# mira `flags`. Para que las condiciones del JUGADOR (dinero, skill, heridas)
+	# puedan bloquear una opción, `flags` lleva la unión (el jugador gana en los
+	# ids repetidos) y `target_flags` se queda solo con lo suyo para
+	# `Dialogue.evaluate_node`, que sí separa por `who`.
+	var union: Dictionary = iflags.duplicate()
+	for key in pflags:
+		union[key] = pflags[key]
+	out["flags"] = union
+	# Parejas `facción|player` con la reputación ACTUAL: los efectos
+	# `DA_AFFECT_RELATIONS` / `ref.change_relations` parten de aquí y `sync_run`
+	# las devuelve a `RunState.reputation`. Los ids de los efectos son MEDIDOS
+	# (`the_holy_nation`); la reputación de la partida vive por facción del TEMA
+	# (`velados`), así que se cruzan con el puente de `FactionProfile`.
+	var relations := {}
+	for faction_id in FACTION.faction_ids():
+		var theme_equiv := _theme_for_measured(String(faction_id))
+		var seed_value := theme_equiv if theme_equiv != "" else String(faction_id)
+		relations[_pair_key(String(faction_id), PLAYER_FACTION)] = \
+				int(run.reputation_of(seed_value))
+	for theme_id in run.reputation.keys():
+		if FACTION.has_faction(String(theme_id)):
+			continue
+		relations[_pair_key(String(theme_id), PLAYER_FACTION)] = \
+				int(run.reputation_of(String(theme_id)))
+	out["faction_relations"] = relations
+	out["money"] = money
+	out["reputation"] = reputation
+	out["relation"] = relation
+	out["day"] = int(run.day)
+	out["town"] = town_id
+	out["faction"] = theme
+	if options.has("target_type"):
+		out["target_type"] = int(options["target_type"])
+	if options.has("slave_state"):
+		out["slave_state"] = int(options["slave_state"])
+	return out
+
+
+## Mejor skill del activo como "nivel de tecnología" (1..100). Es la lectura más
+## cercana que el juego puede dar de `DC_PLAYER_TECH_LEVEL`.
+static func _tech_level(run, fighter) -> int:
+	var best := 0
+	for skill_id in PROG.skill_ids():
+		best = maxi(best, PROG.level_of(run, fighter, String(skill_id)))
+	return best
+
+
+## Alguna de las partes dadas está rota (amputada o con más de la mitad de su
+## capacidad dañada). `DC_BROKEN_LEG` / `DC_BROKEN_ARM` / `DC_DAMAGED_HEAD`.
+static func _broken(fighter, parts: Array) -> bool:
+	for part in parts:
+		var name := String(part)
+		if fighter.is_severed(name):
+			return true
+		var max_part := float(fighter.part_max.get(name, 0.0))
+		if max_part <= 0.0:
+			continue
+		if float(fighter.part_damage.get(name, 0.0)) >= max_part * BROKEN_PART_FRACTION:
+			return true
+	return false
+
+
+static func _nearly_ko(fighter) -> bool:
+	if fighter.is_ko():
+		return true
+	return float(fighter.hp) <= float(fighter.max_hp) * NEARLY_KO_FRACTION
+
+
+## Clave de pareja de facciones ordenada (la misma de `Faction` y
+## `DialogueEffects`): `a|b` con `a < b`.
+static func _pair_key(a: String, b: String) -> String:
+	return a + "|" + b if a < b else b + "|" + a
+
+
+## Facción del TEMA que corresponde a una MEDIDA, con el puente declarado de
+## `FactionProfile.MEASURED_FACTION` (el mismo que usa `travel.gd`). `""` si el
+## dato no declara equivalencia: no se inventa.
+static func _theme_for_measured(measured_id: String) -> String:
+	if measured_id == "":
+		return ""
+	if _theme_by_measured.is_empty():
+		for faction_id in FACTION.faction_ids():
+			var measured := String(FP.measured_faction(String(faction_id)).get("id", ""))
+			if measured != "" and not _theme_by_measured.has(measured):
+				_theme_by_measured[measured] = String(faction_id)
+	return String(_theme_by_measured.get(measured_id, ""))
+
+
 # --- Saludo ------------------------------------------------------------------
 
 ## Saludo de `fighter` con `seed`. `opts` (todo opcional):
@@ -79,6 +291,9 @@ const MAX_NAMES_IN_HUD := 3
 ##   relation       entero explicito (manda sobre `player_faction`)
 ##   npc            id del PNJ para el hash (por defecto `fighter.label`)
 ##   world_state    dict de `Dialogue.available` (si no viene, se avisa)
+##   run            partida viva: si no hay `world_state`, se construye con
+##                  `world_state(run, opts)` y se usa para `available` y para
+##                  separar las opciones visibles (carril CE)
 ##   text_faction   faccion del TEMA para el pack (si no, puente medido->tema)
 ##   text_context   fuerza el contexto del pack (greeting/threat/trade/...)
 ##   trade          true -> contexto `trade` (vendedor, trueque)
@@ -119,6 +334,10 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 		out["note"] = "PNJ sin nombre"
 		return out
 	var faction := String(options.get("faction", _npc_faction(fighter)))
+	# Carril CE: la reputación vive por facción del TEMA (`origins.json`,
+	# `world_names.json`), no por la facción MEDIDA del grafo. `opts.theme` dice
+	# con cuál se mide la relación; si no viene, se usa la del PNJ.
+	var reputation_key := String(options.get("theme", faction))
 	var relation := 0
 	var relation_source := "default:0"
 	if options.has("relation"):
@@ -131,6 +350,10 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 			relation_source = "faction.relation"
 		else:
 			relation_source = "faccion_desconocida"
+	elif options.get("run", null) != null and reputation_key != "":
+		# Carril CE: la reputación de la partida con esa facción ES la relación.
+		relation = int((options["run"] as Object).reputation_of(reputation_key))
+		relation_source = "run.reputation"
 	# `Dialogue.pick` ya hashea npc|faccion|relacion|semilla: aqui no se remezcla.
 	var picked: Dictionary = DLG.pick(npc, faction, relation, int(seed))
 	out["npc"] = npc
@@ -169,7 +392,21 @@ static func greeting(fighter, seed := 0, opts := {}) -> Dictionary:
 	out["target_type_name"] = DLG.target_type_name(target_type)
 	out["world_state_refs"] = DLG.world_state_refs(line_id).size()
 	out["choices"] = DLG.choices(line_id).duplicate()
-	out["available"] = available(line_id, options.get("world_state", {}))
+	# Carril CE: con partida, el estado de mundo se construye aquí y las salidas
+	# se separan por `available` (lo que el PNJ puede ofrecer de verdad).
+	var ws: Dictionary = {}
+	if options.get("world_state", null) is Dictionary:
+		ws = options["world_state"]
+	elif options.get("run", null) != null:
+		var ws_opts := options.duplicate()
+		ws_opts["faction"] = reputation_key
+		ws_opts["relation"] = relation
+		ws = world_state(options["run"], ws_opts)
+	out["available"] = available(line_id, ws)
+	var split := choices_visible(line_id, ws)
+	out["visible_choices"] = split["visible"]
+	out["blocked_choices"] = split["blocked"]
+	out["world_state_given"] = bool(split.get("world_state_given", false))
 	out["note"] = "saludo elegido por Dialogue.pick"
 	# La FRASE la pone el pack propio (carril BH): el nodo medido manda el id y
 	# el contexto de la relacion; aqui solo se elige la linea.
@@ -288,23 +525,70 @@ static func choices(line_id: String, world_state = {}) -> Array:
 	return out
 
 
+## Salidas de `line_id` separadas por `available`: `{visible, blocked,
+## world_state_given, evaluated, conditions}`. `visible` son ids que el juego
+## puede ofrecer (las condiciones conocidas pasan); `blocked` trae
+## `{id, failed, warning}` con lo que falló. Sin estado de mundo todo sale
+## visible y `world_state_given = false` (se avisa, no se bloquea).
+static func choices_visible(line_id: String, world_state = {}) -> Dictionary:
+	var ws: Dictionary = world_state if world_state is Dictionary else {}
+	var visible: Array = []
+	var blocked: Array = []
+	var given := ws.has("flags") or ws.has("world_states")
+	for entry in choices(line_id, ws):
+		if not (entry is Dictionary):
+			continue
+		var choice_id := String((entry as Dictionary).get("id", ""))
+		if bool((entry as Dictionary).get("available_ok", false)):
+			visible.append(choice_id)
+			continue
+		var av: Dictionary = DLG.available(choice_id, ws)
+		blocked.append({
+			"id": choice_id,
+			"failed": av.get("failed", []),
+			"unknown": av.get("unknown", []),
+			"warning": String(av.get("warning", "")),
+		})
+	return {
+		"visible": visible,
+		"blocked": blocked,
+		"world_state_given": given,
+		"evaluated": given,
+	}
+
+
 # --- Elegir y aplicar --------------------------------------------------------
 
 ## Aplica la opcion `choice_id` de `line_id`. `choice_id` puede ser el id de la
 ## salida (String), su indice (int) o "" (la primera). Devuelve:
 ##   `{ok, line, choice, next, end, effects, applied, skipped, failed, changes,
-##     summary, note}`.
+##     summary, note, synced, sync}`.
 ## Los efectos del nodo DESTINO se aplican con `DialogueEffects.apply_node` en
 ## una transaccion; si alguno falla, no se muta nada y `ok = false` (pero el
 ## grafo `next` se informa igual). Un `world.dialogue_locked` bloquea la
 ## eleccion (`DA_LOCK_THIS_DIALOG`).
+##
+## CARRIL CE: si `ctx` trae `run` (la partida), el mundo se construye desde ella
+## (`world_state`), el luchador es su activo y, tras aplicar, lo que cambió
+## (dinero, reputación, ítems) VUELVE a `RunState` (`synced` = true).
 static func apply_choice(line_id: String, choice_id = "", ctx := {}) -> Dictionary:
 	var context: Dictionary = ctx if ctx is Dictionary else {}
 	var out := {
 		"ok": false, "line": line_id, "choice": "", "next": "", "end": false,
 		"effects": 0, "applied": [], "skipped": [], "failed": [], "changes": [],
-		"summary": "efectos: -", "note": "",
+		"summary": "efectos: -", "note": "", "synced": false,
 	}
+	var run = context.get("run", null)
+	if run != null:
+		if not (context.get("world", null) is Dictionary):
+			var ws_opts := {"faction": String(context.get("faction", ""))}
+			if context.get("relation", null) != null:
+				ws_opts["relation"] = int(context["relation"])
+			context["world"] = world_state(run, ws_opts)
+		if context.get("fighter", null) == null:
+			context["fighter"] = run.p1()
+		if String(context.get("player_faction", "")) == "":
+			context["player_faction"] = PLAYER_FACTION
 	var world = context.get("world", null)
 	if world is Dictionary and bool(world.get("dialogue_locked", false)):
 		out["note"] = "dialogo_bloqueado: DA_LOCK_THIS_DIALOG ya se aplico"
@@ -359,6 +643,77 @@ static func apply_choice(line_id: String, choice_id = "", ctx := {}) -> Dictiona
 	out["note"] = "efectos aplicados" if out["ok"] else String(
 			result.get("note", "efectos_no_aplicados"))
 	out["summary"] = _effects_line(out)
+	if run != null and out["ok"]:
+		out["sync"] = sync_run(run, context)
+		out["synced"] = true
+	return out
+
+
+## Vuelca a la partida lo que los efectos dejaron en `ctx.world` y en el
+## inventario del luchador:
+##   * `world.money`            -> `RunState.money` (nunca negativo)
+##   * `world.faction_relations`-> `RunState.reputation` (pareja `x|player`)
+##   * inventario del `fighter` -> baúl del campamento (`RunState.stash_add`)
+## Devuelve `{money, reputation, items}` con lo que cambió. Es el puente que
+## `dialogue_effects.gd` NO hace (no conoce `RunState`).
+static func sync_run(run, ctx := {}) -> Dictionary:
+	var context: Dictionary = ctx if ctx is Dictionary else {}
+	var out := {"money": 0, "reputation": {}, "items": {}}
+	if run == null:
+		return out
+	var world = context.get("world", null)
+	if world is Dictionary:
+		if world.has("money"):
+			var before := int(run.money)
+			run.money = maxi(0, int(world["money"]))
+			out["money"] = int(run.money) - before
+		var relations = world.get("faction_relations", {})
+		if relations is Dictionary:
+			for pair in relations:
+				var parts := String(pair).split("|")
+				if parts.size() != 2:
+					continue
+				var other := ""
+				if parts[0] == PLAYER_FACTION:
+					other = parts[1]
+				elif parts[1] == PLAYER_FACTION:
+					other = parts[0]
+				if other == "":
+					continue
+				# Los efectos hablan en ids MEDIDOS; la partida guarda por facción
+				# del TEMA cuando hay puente (así el viaje lo lee).
+				var theme_equiv := _theme_for_measured(other)
+				if theme_equiv != "":
+					other = theme_equiv
+				var value := clampi(int(relations[pair]), -100, 100)
+				var old := int(run.reputation_of(other))
+				if value == old:
+					continue
+				run.reputation[other] = value
+				out["reputation"][other] = value
+	var fighter = context.get("fighter", null)
+	if fighter != null and fighter is Object and fighter.get("inventory") is Dictionary:
+		var inventory: Dictionary = fighter.inventory
+		var moved := {}
+		for item_id in inventory.keys():
+			var qty := int(inventory[item_id])
+			if qty <= 0:
+				continue
+			run.stash_add(String(item_id), qty)
+			moved[String(item_id)] = qty
+		inventory.clear()
+		out["items"] = moved
+	var bits: Array = []
+	if int(out["money"]) != 0:
+		bits.append("dinero %+d" % int(out["money"]))
+	for faction in (out["reputation"] as Dictionary):
+		bits.append("%s %+d" % [String(faction),
+				int((out["reputation"] as Dictionary)[faction])])
+	for item_id in (out["items"] as Dictionary):
+		bits.append("%s ×%d" % [String(item_id),
+				int((out["items"] as Dictionary)[item_id])])
+	if not bits.is_empty():
+		run.log("diálogo: " + ", ".join(bits))
 	return out
 
 

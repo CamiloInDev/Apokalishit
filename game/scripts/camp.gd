@@ -7,15 +7,19 @@ extends Node3D
 ## El campamento es la capa de partida POR ENCIMA de la arena: mismo rig, misma
 ## cámara y misma luz que `arena_model.tscn`, pero aquí se administra el roster.
 ##
-##   día · dinero · roster (vida por partes y amputaciones) · baúl con peso
+##   día · dinero · roster (vida por partes y amputaciones) · baúl con peso ·
+##   reputación con la facción del pueblo
 ##
 ##   tecla 1  VENDER el botín del baúl    (precio de venta de `Economy`)
-##   tecla 2  COMPRAR (lista corta)       (precio de compra de `Economy`)
+##   tecla 2  COMPRAR (tienda del pueblo) (listas de `economy.json` + `Economy`)
 ##   tecla 3  TRATAR al activo            (venda / botiquín de `Fighter`)
 ##   tecla 4  RECLUTAR (NPC neutral del tema; paga y entra al roster)
 ##   tecla 5  PELEAR (lanza `arena_model.tscn` con tu equipo y tu condición)
 ##   tecla 6  GUARDAR   ·   tecla 7  CARGAR
 ##   tecla 8  VIAJAR (4..6 destinos medidos; gasta días y tira encuentro)
+##   tecla T  HABLAR con la facción del pueblo (grafo medido + frase propia);
+##            las opciones que no pasan sus condiciones NO se ofrecen y lo que
+##            dan (dinero, ítems, reputación) se aplica a la partida
 ##   ESC      salir (o cerrar el modo abierto)
 ##
 ## Carril BU: la pelea da XP por uso (`progression.gd`) y la facción del destino
@@ -38,6 +42,8 @@ const FP := preload("res://scripts/faction_profile.gd")
 const CS := preload("res://scripts/clip_selector.gd")
 const PROG := preload("res://scripts/progression.gd")
 const TRAVEL := preload("res://scripts/travel.gd")
+const NPC := preload("res://scripts/npc_talk.gd")
+const DLG := preload("res://scripts/dialogue.gd")
 
 const MODEL_PATH := "res://assets/models/m0_mannequin.glb"
 const ARENA_SCENE := "res://scenes/arena_model.tscn"
@@ -56,14 +62,25 @@ var cam: Camera3D
 var camp_root: Node3D
 var visuals: Array = []
 var status := ""
-## "camp" | "shop" | "recruit" | "travel" | "over" | "battle"
+## "camp" | "shop" | "recruit" | "travel" | "talk" | "over" | "battle"
 var mode := "camp"
 var shop: Array = []
+## Libro de existencias de la tienda abierta: `stored_id -> unidades`. Se
+## conserva mientras dure el campamento (Kenshi rellena por horas; aquí se
+## rellena al volver a entrar en la partida). No se guarda: es de la visita.
+var shop_stock := {}
 var offer: Dictionary = {}
 ## Destinos del viaje abiertos con la tecla 8 (`Travel.destinations`).
 var destinations: Array = []
 ## Descuento de la tienda abierta (0 = plaza; 0.8 = buhonero del camino).
 var shop_discount := 0.0
+## Diálogo abierto con `T`: saludo de `NpcTalk`, estado de mundo de la partida,
+## opciones que pasan sus condiciones y texto del pack propio.
+var talk: Dictionary = {}
+var talk_options: Array = []
+var talk_world: Dictionary = {}
+var talk_faction := ""
+var talk_line := ""
 ## Arena instanciada mientras dura la pelea (`null` en el campamento).
 var arena = null
 var battle: Dictionary = {}
@@ -72,7 +89,7 @@ var battle: Dictionary = {}
 func _ready() -> void:
 	_build_camp()
 	run = _initial_run()
-	shop = LOOP.shop_offers(run)
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
 	status = "empieza «%s» · día %d" % [String(run.origin.get("name", run.origin_id)),
 			int(run.day)]
 	_spawn_roster_visuals()
@@ -250,6 +267,7 @@ func _refresh_hud() -> void:
 		TRAVEL.name_of(here) if here != "" else "?",
 		TRAVEL.region_name(TRAVEL.region_of(here)) if here != "" else "?",
 		int(run.trips)])
+	lines.append("reputación: %s" % _reputation_text(here))
 	lines.append("peleas %d (%d-%d) · muertes %d · roster %d/%d · semilla %d" % [
 		int(run.battles), int(run.won), int(run.lost), int(run.deaths),
 		run.roster.size(), MAX_SLOTS, int(run.seed)])
@@ -295,9 +313,26 @@ func _refresh_hud() -> void:
 				shop.size()])
 		for entry in shop:
 			var mark := ">" if int(entry.get("index", 0)) == 0 else " "
-			lines.append(" %s %d) %s  $%d%s" % [mark, int(entry.get("index", 0)) + 1,
+			lines.append(" %s %d) %s  $%d%s%s" % [mark, int(entry.get("index", 0)) + 1,
 					String(entry.get("label", "")), int(entry.get("total", 0)),
-					"" if bool(entry.get("affordable", false)) else "  (no alcanza)"])
+					"" if bool(entry.get("affordable", false)) else "  (no alcanza)",
+					"" if int(entry.get("stock", 9)) > 1 else "  (última)"])
+	if mode == "talk":
+		lines.append("")
+		lines.append("HABLAR — %s%s" % [
+				talk_faction if talk_faction != "" else "sin facción",
+				"" if talk_line == "" else " · " + talk_line])
+		if String(talk.get("speech", "")) != "":
+			lines.append("  «%s»" % String(talk.get("speech", "")))
+		for i in talk_options.size():
+			var option: Dictionary = talk_options[i]
+			lines.append("  %d) %s%s" % [i + 1,
+					String((option as Dictionary).get("label", "")),
+					String((option as Dictionary).get("note", ""))])
+		var hidden: Array = talk.get("blocked_choices", [])
+		if not hidden.is_empty():
+			lines.append("  (%d opción(es) no disponibles por sus condiciones)" % hidden.size())
+		lines.append("  1..%d responde · ESC corta la charla" % talk_options.size())
 	if mode == "recruit" and not offer.is_empty():
 		lines.append("")
 		lines.append("RECLUTA — %s (%s) · %s · $%d" % [String(offer.get("name", "?")),
@@ -311,9 +346,24 @@ func _refresh_hud() -> void:
 		lines.append("")
 		lines.append("FIN DE PARTIDA — " + run.summary_text())
 	lines.append("")
-	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · ESC salir")
+	lines.append("1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · T hablar · ESC salir")
 	lines.append("» " + status)
 	hud.text = "\n".join(lines)
+
+
+## Reputación con la facción del pueblo: `Los Velados +25 (amistosa)`, o `-` si
+## el pueblo no declara facción del tema (`world_names.json`).
+func _reputation_text(town_id: String) -> String:
+	var theme := TRAVEL.theme_faction(town_id) if town_id != "" else ""
+	if theme == "":
+		return "- (el pueblo no declara facción)"
+	var value := int(run.reputation_of(theme))
+	var mood := "neutral"
+	if value <= NPC.REP_HOSTILE_AT:
+		mood = "hostil"
+	elif value >= NPC.REP_FRIENDLY_AT:
+		mood = "amistosa"
+	return "%s %+d (%s)" % [FP.faction_name(theme), value, mood]
 
 
 func _prosthetics_text() -> String:
@@ -368,6 +418,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_recruit_key(key)
 		"travel":
 			_travel_key(key)
+		"talk":
+			_talk_key(key)
 		"over":
 			_over_key(key)
 		_:
@@ -392,8 +444,10 @@ func _camp_key(key: int) -> void:
 			load_run()
 		KEY_8:
 			open_travel()
+		KEY_T:
+			open_talk()
 		_:
-			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar"
+			status = "teclas: 1 vender · 2 comprar · 3 tratar · 4 reclutar · 5 pelear · 6 guardar · 7 cargar · 8 viajar · T hablar"
 			_refresh_hud()
 
 
@@ -415,6 +469,12 @@ func _travel_key(key: int) -> void:
 		choose_destination(index)
 
 
+func _talk_key(key: int) -> void:
+	var index := key - KEY_1
+	if index >= 0 and index < talk_options.size():
+		choose_talk_option(index)
+
+
 func _over_key(key: int) -> void:
 	if key == KEY_7:
 		load_run()
@@ -425,9 +485,12 @@ func _on_escape() -> void:
 		# Durante la pelea no se sale con ESC: la pelea la cierra el resultado (y
 		# así no se pierde la partida por pulsar la tecla equivocada).
 		return
-	if mode == "shop" or mode == "recruit" or mode == "travel":
+	if mode == "shop" or mode == "recruit" or mode == "travel" or mode == "talk":
 		mode = "camp"
 		shop_discount = 0.0
+		talk = {}
+		talk_options = []
+		talk_line = ""
 		status = "vuelta al campamento"
 		_refresh_hud()
 		return
@@ -445,13 +508,13 @@ func sell_loot() -> Dictionary:
 				else "  (sin precio: %s)" % ", ".join(skipped)]
 	else:
 		status = "vender: " + String(res.get("error", "?"))
-	shop = LOOP.shop_offers(run)
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
 	_refresh_hud()
 	return res
 
 
 func open_shop() -> void:
-	shop = LOOP.shop_offers(run)
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
 	shop_discount = 0.0
 	mode = "shop"
 	status = "tienda: elige con 1..%d" % shop.size()
@@ -464,15 +527,15 @@ func buy_offer(index: int) -> Dictionary:
 		_refresh_hud()
 		return {"ok": false, "error": "índice fuera de la lista"}
 	var chosen: Dictionary = shop[index]
-	var res: Dictionary = LOOP.buy(run, chosen)
+	var res: Dictionary = LOOP.buy(run, chosen, {"stock": shop_stock})
 	if bool(res.get("ok", false)):
 		status = "comprado %s ×%d por $%d%s · queda $%d" % [
 			String(chosen.get("label", "")), int(chosen.get("qty", 1)),
 			int(chosen.get("total", 0)),
 			" (equipado)" if bool(res.get("equipped", false)) else "",
 			int(run.money)]
-		shop = TRAVEL.merchant_offers(run) if shop_discount > 0.0 \
-				else LOOP.shop_offers(run)
+		shop = TRAVEL.merchant_offers(run, {"stock": shop_stock}) \
+				if shop_discount > 0.0 else LOOP.shop_offers(run, {"stock": shop_stock})
 	else:
 		status = "comprar: " + String(res.get("error", "?"))
 	_refresh_hud()
@@ -541,7 +604,8 @@ func load_run() -> Dictionary:
 		return res
 	run = res.get("run")
 	mode = "camp" if not bool(run.over) else "over"
-	shop = LOOP.shop_offers(run)
+	shop_stock = {}
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
 	shop_discount = 0.0
 	destinations = []
 	offer = {}
@@ -613,6 +677,132 @@ func choose_destination(index: int) -> Dictionary:
 			status = "%s · sin novedad%s" % [base,
 					"" if gains == "" else " · subió " + gains]
 			_refresh_hud()
+	return res
+
+
+# --- Diálogo (carril CE) ------------------------------------------------------
+
+## Tecla `T`: habla con la facción del pueblo donde se acampa. Usa el grafo
+## MEDIDO (`Dialogue.pick`), el estado de mundo de la partida
+## (`NpcTalk.world_state`) y la frase PROPIA del pack (`world_text.json`). Solo
+## se ofrecen las opciones que pasan sus condiciones.
+func open_talk() -> void:
+	if run == null:
+		return
+	if run.over:
+		status = "la partida terminó: 7 carga otra o ESC sale"
+		_refresh_hud()
+		return
+	var town := String(run.current_town)
+	if town == "":
+		town = String(run.home_town)
+	var theme := TRAVEL.theme_faction(town)
+	var measured := TRAVEL.measured_faction(theme)
+	var player_name := String(run.active_member().get("name", "usted"))
+	var npc_label := "voz_de_" + (theme if theme != "" else town)
+	var npc := {"label": npc_label, "faction": measured if measured != "" else theme}
+	var opts := {
+		"run": run,
+		"faction": measured if measured != "" else theme,
+		"theme": theme,
+		"town": town,
+		"npc": npc_label,
+		"text_ctx": {
+			"player": player_name,
+			"town": TRAVEL.name_of(town),
+			"faction": FP.faction_name(theme) if theme != "" else "esta gente",
+		},
+	}
+	if theme != "":
+		opts["text_faction"] = theme
+	var seed_value := int(run.seed) + int(run.day) * 7 + int(run.trips) * 13
+	talk = NPC.greeting(npc, seed_value, opts)
+	talk_faction = FP.faction_name(theme) if theme != "" else "sin facción"
+	if not bool(talk.get("ok", false)) or String(talk.get("line", "")) == "":
+		mode = "camp"
+		talk_options = []
+		talk_line = ""
+		status = "hablar: " + String(talk.get("note", "sin diálogo para esa facción"))
+		_refresh_hud()
+		return
+	talk_world = NPC.world_state(run, {"faction": theme, "town": town})
+	talk_options = _talk_options(String(talk.get("line", "")), talk_world)
+	talk_line = "nodo %s · %d condición(es)" % [NPC.short_id(String(talk.get("line", ""))),
+			int(talk.get("conditions", 0))]
+	mode = "talk"
+	status = "habla %s: %d opción(es)" % [talk_faction, talk_options.size()]
+	_refresh_hud()
+
+
+## Opciones que el juego puede ofrecer: id, etiqueta corta propia (ids y nombres
+## de enum medidos, nunca texto de Kenshi) y nota con lo que harían.
+func _talk_options(line_id: String, world_state: Dictionary) -> Array:
+	var out: Array = []
+	var split: Dictionary = NPC.choices_visible(line_id, world_state)
+	for choice_id in split.get("visible", []):
+		var node: Dictionary = DLG.node(String(choice_id))
+		var kind := DLG.node_kind(String(choice_id))
+		var effects: Array = []
+		for name in _effect_names(String(choice_id)):
+			effects.append(String(name))
+		var note := ""
+		if not effects.is_empty():
+			note = "  · " + ", ".join(effects)
+		out.append({
+			"id": String(choice_id),
+			"label": "%s (%s)" % [NPC.short_id(String(choice_id)), kind],
+			"note": note,
+			"node": node,
+		})
+	return out
+
+
+## Nombres medidos de los efectos de un nodo (los mismos que pinta el saludo).
+func _effect_names(node_id: String) -> Array:
+	var out: Array = []
+	for effect in DLG.effects(node_id):
+		if not (effect is Dictionary):
+			continue
+		var action_id := String((effect as Dictionary).get("action", ""))
+		var name := DLG.action_name(int(DLG.effect(action_id).get("name", -1)))
+		if name != "":
+			out.append(name)
+	for ref in DLG.refs(node_id).get("give_item", []):
+		if ref is Dictionary:
+			out.append("give_item:%s" % String((ref as Dictionary).get("id", "")))
+	for ref in DLG.refs(node_id).get("change_relations", []):
+		if ref is Dictionary:
+			out.append("rel:%s" % String((ref as Dictionary).get("id", "")))
+	return out
+
+
+## Responde la opción `index` del diálogo abierto: `NpcTalk.apply_choice` aplica
+## los efectos del nodo y los devuelve a la partida (dinero, ítems, reputación).
+func choose_talk_option(index: int) -> Dictionary:
+	if index < 0 or index >= talk_options.size():
+		status = "diálogo: opción fuera de la lista"
+		_refresh_hud()
+		return {"ok": false, "error": "índice fuera de la lista"}
+	var option: Dictionary = talk_options[index]
+	var line_id := String(talk.get("line", ""))
+	var res: Dictionary = NPC.apply_choice(line_id, String(option.get("id", "")),
+			{"run": run, "world": talk_world})
+	status = "diálogo: " + String(res.get("summary", "?"))
+	if bool(res.get("ok", false)) and not bool(res.get("end", true)) \
+			and String(res.get("next", "")) != "":
+		# La charla sigue en el nodo siguiente, con el mundo ya actualizado.
+		talk["line"] = String(res.get("next", ""))
+		talk_options = _talk_options(String(talk["line"]), talk_world)
+		talk_line = "nodo %s" % NPC.short_id(String(talk["line"]))
+		mode = "talk"
+		_refresh_hud()
+		return res
+	mode = "camp"
+	talk = {}
+	talk_options = []
+	talk_line = ""
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
+	_refresh_hud()
 	return res
 
 
@@ -857,7 +1047,7 @@ func _finish_battle(outcome: String) -> void:
 		cam.make_current()
 	hud.visible = true
 	_spawn_roster_visuals()
-	shop = LOOP.shop_offers(run)
+	shop = LOOP.shop_offers(run, {"stock": shop_stock})
 	offer = {}
 	if run.over:
 		mode = "over"

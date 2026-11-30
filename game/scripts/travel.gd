@@ -56,9 +56,17 @@ const MIN_DESTINATION_KM := 0.05
 ## estricto (facción de tema + población) deja menos.
 const MAX_DESTINATIONS := 6
 const MIN_DESTINATIONS := 4
-## Reparto del encuentro sobre 100 (DISEÑO).
+## Reparto del encuentro sobre 100 (DISEÑO). Base sin reputación.
 const FIGHT_CHANCE := 40
 const MERCHANT_CHANCE := 30
+## Reputación con la facción del DESTINO (carril CE). Escala la tirada sin
+## cambiar los dados: la misma semilla da el mismo `roll`, pero las bandas se
+## mueven. Umbrales de DISEÑO (no hay constante medida de "te atacan por
+## reputación"; `Faction` solo mide relaciones entre facciones).
+const REP_HOSTILE_AT := -25
+const REP_FRIENDLY_AT := 25
+## Puntos porcentuales que mueve cada estado de ánimo (DISEÑO).
+const REP_SHIFT := 20
 ## Tope de rivales en un encuentro (el mismo del bucle de partida).
 const ENCOUNTER_MAX := 4
 ## Descuento del buhonero del camino (DISEÑO).
@@ -314,18 +322,63 @@ static func _near_first(a: Dictionary, b: Dictionary) -> bool:
 ## Tipo de encuentro del viaje SIN mutar la partida: "pelea", "comerciante" o
 ## "nada". Determinista por semilla + destino + viajes + día. Regla: después de
 ## un encuentro (pelea o comerciante) el siguiente viaje no puede traer otro.
-static func encounter_for(run, dest: Dictionary) -> String:
+##
+## La REPUTACIÓN con la facción del destino mueve las bandas, no los dados
+## (`encounter_bands`): hostil -> más pelea, amistosa -> más buhonero. `reputation`
+## explícito manda (para tests y para el HUD); si no viene, se usa la de la
+## partida con la facción del destino.
+static func encounter_for(run, dest: Dictionary, reputation = null) -> String:
 	var last := String((run.last_travel as Dictionary).get("encounter", "nada"))
 	if last == "pelea" or last == "comerciante":
 		return "nada"
+	var rep := 0
+	if reputation != null:
+		rep = int(reputation)
+	else:
+		rep = int(run.reputation_of(String(dest.get("theme_faction", ""))))
+	var bands := encounter_bands(rep)
 	var signature := "%d|%s|%d|%d" % [int(run.seed), String(dest.get("id", "")),
 			int(run.trips), int(run.day)]
 	var roll := _hash(signature) % 100
-	if roll < FIGHT_CHANCE:
+	var fight := int(bands["fight"])
+	if roll < fight:
 		return "pelea"
-	if roll < FIGHT_CHANCE + MERCHANT_CHANCE:
+	if roll < fight + int(bands["merchant"]):
 		return "comerciante"
 	return "nada"
+
+
+## Bandas de la tirada para una reputación (-100..100). DISEÑO:
+##   hostil  (<= -25): pelea 40+20 = 60, comerciante 30-20 = 10, nada 30
+##   neutral (-24..24): pelea 40, comerciante 30, nada 30 (el reparto de antes)
+##   amistosa (>= 25): pelea 40-20 = 20, comerciante 30+20 = 50, nada 30
+## Los extremos se recortan a 5..90 y el total nunca pasa de 100.
+static func encounter_bands(reputation := 0) -> Dictionary:
+	var rep := clampi(int(reputation), -100, 100)
+	var mood := "neutral"
+	if rep <= REP_HOSTILE_AT:
+		mood = "hostil"
+	elif rep >= REP_FRIENDLY_AT:
+		mood = "amistosa"
+	var fight := FIGHT_CHANCE
+	var merchant := MERCHANT_CHANCE
+	if mood == "hostil":
+		fight += REP_SHIFT
+		merchant -= REP_SHIFT
+	elif mood == "amistosa":
+		fight -= REP_SHIFT
+		merchant += REP_SHIFT
+	fight = clampi(fight, 5, 90)
+	merchant = clampi(merchant, 5, 90)
+	if fight + merchant > 100:
+		merchant = 100 - fight
+	return {
+		"reputation": rep,
+		"mood": mood,
+		"fight": fight,
+		"merchant": merchant,
+		"nothing": 100 - fight - merchant,
+	}
 
 
 ## Escuadra del destino: rol que declara el pueblo y composición del árbitro.
@@ -403,6 +456,9 @@ static func travel_to(run, dest: Dictionary) -> Dictionary:
 		return out
 	var encounter := encounter_for(run, dest)
 	var day_from := int(run.day)
+	var theme := String(dest.get("theme_faction", ""))
+	var reputation := int(run.reputation_of(theme)) if theme != "" else 0
+	var bands := encounter_bands(reputation)
 
 	# La marcha da atletismo a todos los que andan (no a los muertos).
 	var levelups: Array = []
@@ -430,6 +486,8 @@ static func travel_to(run, dest: Dictionary) -> Dictionary:
 		"day_from": day_from,
 		"day_to": int(run.day),
 		"loot_tier": String(dest.get("loot_tier", "low")),
+		"reputation": reputation,
+		"mood": String(bands["mood"]),
 	}
 	out["days"] = days
 	out["encounter"] = encounter
@@ -457,28 +515,30 @@ static func travel_to(run, dest: Dictionary) -> Dictionary:
 			setup["measured_faction"] = FALLBACK_FACTION
 		run.pending_encounter = setup
 		out["setup"] = setup
-		run.log("viaje a %s (%d días): encuentro con %s" % [
+		run.log("viaje a %s (%d días): encuentro con %s%s" % [
 				String(dest.get("name", "")), days,
-				String(dest.get("faction_name", ""))])
+				String(dest.get("faction_name", "")), _mood_note(bands)])
 
 	elif encounter == "comerciante":
 		out["offers"] = merchant_offers(run)
-		run.log("viaje a %s (%d días): buhonero en el camino" % [
-				String(dest.get("name", "")), days])
+		run.log("viaje a %s (%d días): buhonero en el camino%s" % [
+				String(dest.get("name", "")), days, _mood_note(bands)])
 
 	else:
-		run.log("viaje a %s (%d días): sin novedad" % [String(dest.get("name", "")),
-				days])
+		run.log("viaje a %s (%d días): sin novedad%s" % [
+				String(dest.get("name", "")), days, _mood_note(bands)])
 
 	out["ok"] = true
 	return out
 
 
-## Tienda del buhonero: la lista corta del campamento con un -20 % (DISEÑO). Es
-## de un solo encuentro: el campamento la cierra al salir de la tienda.
-static func merchant_offers(run) -> Array:
+## Tienda del buhonero: el catálogo MEDIDO del pueblo al que se llega (las
+## tiendas que declara `towns.json`) con un -20 % (DISEÑO). Es de un solo
+## encuentro: el campamento la cierra al salir de la tienda. `opts` se pasa tal
+## cual a `RunLoop.shop_offers` (por ejemplo el libro de existencias).
+static func merchant_offers(run, opts := {}) -> Array:
 	var out: Array = []
-	for raw in LOOP.shop_offers(run):
+	for raw in LOOP.shop_offers(run, opts):
 		if not (raw is Dictionary):
 			continue
 		var offer: Dictionary = (raw as Dictionary).duplicate(true)
@@ -495,6 +555,15 @@ static func merchant_offers(run) -> Array:
 
 
 # --- Utilidades --------------------------------------------------------------
+
+## Sufijo del diario cuando la reputación con el destino no es neutra.
+static func _mood_note(bands: Dictionary) -> String:
+	var mood := String(bands.get("mood", "neutral"))
+	if mood == "neutral":
+		return ""
+	return " · reputación %s (%+d): pelea %d %%, buhonero %d %%" % [mood,
+			int(bands.get("reputation", 0)), int(bands.get("fight", 0)),
+			int(bands.get("merchant", 0))]
 
 ## FNV-1a de 32 bits (el mismo de `run_loop.gd`; determinismo propio).
 static func _hash(text: String) -> int:
