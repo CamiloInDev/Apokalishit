@@ -39,6 +39,7 @@ CHECKS = [
     ("plan A/B (selftest)", ["ab_plan.py", "--selftest"]),
     ("keyframes OGRE", ["test_ogre_keyframes.py"]),
     ("mallas OGRE", ["test_ogre_mesh.py"]),
+    ("mallas de arma", ["validate_weapon_meshes.py"]),
 ]
 
 

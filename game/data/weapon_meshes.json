@@ -1,0 +1,429 @@
+{
+ "meta": {
+  "version": 1,
+  "generated_by": "blender/make_weapons.py",
+  "source": "geometria propia en Blender; medidas de docs/anim-mesh.md §4",
+  "convention": "origen en la empunadura (base del mango), +Y hacia la punta, +Z hacia el filo; metros, escala 1",
+  "units": "metros",
+  "default_mesh": "katana",
+  "no_mesh": [
+   "fists",
+   "fists_robo"
+  ],
+  "notes": [
+   "cada arma es un GLB separado y rigido (sin skin ni animacion)",
+   "grip_offset es el punto de agarre en espacio del arma (y = distancia desde la culata); grip_rotation_deg es la rotacion Euler XYZ en grados que lleva +Y del arma a la pose de la mano",
+   "parts trae el pivote de cada pieza; en la navaja 'hoja' y 'cachas' son nodos distintos y la hoja gira en la bisagra",
+   "las armas sin malla propia caen a default_mesh"
+  ]
+ },
+ "weapons": [
+  {
+   "id": "katana",
+   "kind": "sword",
+   "file": "weapon_katana.glb",
+   "total_length_m": 1.246,
+   "blade_length_m": 0.968,
+   "blade_width_m": 0.045,
+   "tris": 152,
+   "grip_offset": [
+    0.0,
+    0.146,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -140.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "hoja",
+     "role": "blade",
+     "pivot": [
+      0.0,
+      0.276,
+      0.0
+     ]
+    },
+    {
+     "name": "guarda",
+     "role": "guard",
+     "pivot": [
+      0.0,
+      0.26,
+      0.0
+     ]
+    },
+    {
+     "name": "mango",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Edge",
+    "M0_Steel",
+    "M0_Grip"
+   ],
+   "notes": "Misma pieza que el maniqui: medidas de docs/anim-mesh.md §4"
+  },
+  {
+   "id": "espada_recta",
+   "kind": "sword",
+   "file": "weapon_espada_recta.glb",
+   "total_length_m": 1.078,
+   "blade_length_m": 0.897,
+   "blade_width_m": 0.048,
+   "tris": 176,
+   "grip_offset": [
+    0.0,
+    0.085,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -135.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "hoja",
+     "role": "blade",
+     "pivot": [
+      0.0,
+      0.178,
+      0.0
+     ]
+    },
+    {
+     "name": "guarda",
+     "role": "guard",
+     "pivot": [
+      0.0,
+      0.163,
+      0.0
+     ]
+    },
+    {
+     "name": "mango",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Grip",
+    "M0_Steel",
+    "M0_Edge"
+   ],
+   "notes": "Hoja recta de 0.90 m, guarda en cruz de 15 cm"
+  },
+  {
+   "id": "machete_peinilla",
+   "kind": "machete",
+   "file": "weapon_machete_peinilla.glb",
+   "total_length_m": 0.64,
+   "blade_length_m": 0.5,
+   "blade_width_m": 0.064,
+   "tris": 164,
+   "grip_offset": [
+    0.0,
+    0.07,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -135.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "hoja",
+     "role": "blade",
+     "pivot": [
+      0.0,
+      0.14,
+      0.0
+     ]
+    },
+    {
+     "name": "virola",
+     "role": "ferrule",
+     "pivot": [
+      0.0,
+      0.126,
+      0.0
+     ]
+    },
+    {
+     "name": "cachas",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Wood",
+    "M0_Steel",
+    "M0_Edge"
+   ],
+   "notes": "Machete colombiano: hoja de 50 cm y 6.4 cm, cachas de madera"
+  },
+  {
+   "id": "cuchillo",
+   "kind": "knife",
+   "file": "weapon_cuchillo.glb",
+   "total_length_m": 0.298,
+   "blade_length_m": 0.19,
+   "blade_width_m": 0.03,
+   "tris": 132,
+   "grip_offset": [
+    0.0,
+    0.055,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -160.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "hoja",
+     "role": "blade",
+     "pivot": [
+      0.0,
+      0.108,
+      0.0
+     ]
+    },
+    {
+     "name": "virola",
+     "role": "ferrule",
+     "pivot": [
+      0.0,
+      0.096,
+      0.0
+     ]
+    },
+    {
+     "name": "mango",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Wood",
+    "M0_Steel",
+    "M0_Edge"
+   ],
+   "notes": "Cuchillo de campo de 19 cm de hoja con punta caida"
+  },
+  {
+   "id": "navaja",
+   "kind": "folding",
+   "file": "weapon_navaja.glb",
+   "total_length_m": 0.22,
+   "blade_length_m": 0.102,
+   "blade_width_m": 0.018,
+   "tris": 124,
+   "grip_offset": [
+    0.0,
+    0.055,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -160.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "hoja",
+     "role": "blade",
+     "pivot": [
+      0.0,
+      0.118,
+      0.0
+     ],
+     "node": "hoja",
+     "hinge": true
+    },
+    {
+     "name": "bisagra",
+     "role": "hinge",
+     "pivot": [
+      0.0,
+      0.118,
+      0.0
+     ],
+     "node": "cachas"
+    },
+    {
+     "name": "cachas",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "node": "cachas"
+    }
+   ],
+   "materials": [
+    "M0_Edge",
+    "M0_Wood",
+    "M0_Brass"
+   ],
+   "notes": "Plegable: exportada abierta (0.22 m); 'hoja' gira en la bisagra"
+  },
+  {
+   "id": "maza",
+   "kind": "blunt",
+   "file": "weapon_maza.glb",
+   "total_length_m": 0.6,
+   "blade_length_m": 0.0,
+   "blade_width_m": 0.076,
+   "tris": 136,
+   "grip_offset": [
+    0.0,
+    0.09,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -110.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "cabeza",
+     "role": "head",
+     "pivot": [
+      0.0,
+      0.462,
+      0.0
+     ]
+    },
+    {
+     "name": "virola",
+     "role": "ferrule",
+     "pivot": [
+      0.0,
+      0.44,
+      0.0
+     ]
+    },
+    {
+     "name": "mango",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Wood",
+    "M0_Steel"
+   ],
+   "notes": "Contundente: 0.60 m, cabeza facetada de 7.6 cm"
+  },
+  {
+   "id": "palo",
+   "kind": "staff",
+   "file": "weapon_palo.glb",
+   "total_length_m": 0.76,
+   "blade_length_m": 0.0,
+   "blade_width_m": 0.031,
+   "tris": 64,
+   "grip_offset": [
+    0.0,
+    0.085,
+    0.0
+   ],
+   "grip_rotation_deg": [
+    -90.0,
+    0.0,
+    0.0
+   ],
+   "parts": [
+    {
+     "name": "cuerpo",
+     "role": "shaft",
+     "pivot": [
+      0.0,
+      0.175,
+      0.0
+     ]
+    },
+    {
+     "name": "empunadura",
+     "role": "grip",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "materials": [
+    "M0_Wood",
+    "M0_Grip"
+   ],
+   "notes": "Palo de 0.76 m con empunadura de cuero"
+  }
+ ],
+ "assignments": {
+  "bull_horn_axe": "maza",
+  "combat_cleaver": "machete_peinilla",
+  "desert_sabre": "espada_recta",
+  "exile_plank": "maza",
+  "falling_sun": "maza",
+  "flesh_cleaver": "machete_peinilla",
+  "foreign_sabre": "espada_recta",
+  "fragment_axe": "maza",
+  "guardless_katana": "katana",
+  "heavy_jitte": "maza",
+  "heavy_polearm": "palo",
+  "holed_sabre": "espada_recta",
+  "horse_chopper": "espada_recta",
+  "iron_club": "maza",
+  "iron_stick": "palo",
+  "jitte": "maza",
+  "katana": "katana",
+  "long_cleaver": "machete_peinilla",
+  "longsword": "espada_recta",
+  "mercenary_club": "maza",
+  "moon_cleaver": "machete_peinilla",
+  "naginata": "palo",
+  "naginata_katana": "katana",
+  "ninja_blade": "katana",
+  "nodachi": "katana",
+  "paladin_s_cross": "machete_peinilla",
+  "plank": "maza",
+  "polearm": "palo",
+  "ringed_sabre": "espada_recta",
+  "short_cleaver": "machete_peinilla",
+  "spiked_club": "maza",
+  "staff": "palo",
+  "topper": "katana",
+  "wakizashi": "katana"
+ }
+}
